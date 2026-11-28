@@ -34,6 +34,10 @@
       box-sizing: border-box;
     }
 
+    html {
+      background: var(--bg);
+    }
+
     body {
       margin: 0;
       min-height: 100svh;
@@ -58,7 +62,11 @@
       width: min(100%, 980px);
       min-height: 100svh;
       margin: 0 auto;
-      padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      padding:
+        calc(env(safe-area-inset-top, 0px) + 16px)
+        max(16px, env(safe-area-inset-right, 0px))
+        calc(env(safe-area-inset-bottom, 0px) + 18px)
+        max(16px, env(safe-area-inset-left, 0px));
       display: grid;
       gap: 14px;
     }
@@ -473,7 +481,7 @@
 
       .hero {
         position: sticky;
-        top: 16px;
+        top: calc(env(safe-area-inset-top, 0px) + 16px);
       }
     }
 
@@ -486,6 +494,12 @@
       align-items: center;
       justify-content: center;
       gap: 20px;
+      padding:
+        calc(env(safe-area-inset-top, 0px) + 18px)
+        max(16px, env(safe-area-inset-right, 0px))
+        calc(env(safe-area-inset-bottom, 0px) + 18px)
+        max(16px, env(safe-area-inset-left, 0px));
+      overflow-y: auto;
       z-index: 100;
     }
     .lobby input {

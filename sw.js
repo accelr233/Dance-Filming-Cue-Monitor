@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cue-monitor-v2';
+const CACHE_VERSION = 'cue-monitor-v3';
 const API_CACHE = 'cue-monitor-api-v1';
 
 const APP_SHELL = [
