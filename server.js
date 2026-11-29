@@ -25,6 +25,18 @@ app.use(express.static(__dirname));
 // Keep-alive endpoint (prevents Render free tier from sleeping)
 app.get('/ping', (req, res) => res.send('ok'));
 
+// Health / environment diagnostics (helps verify Cloud Run Dockerfile deployment)
+app.get('/api/health', (req, res) => {
+  const ytdlpBin = resolveYtDlpBin();
+  res.json({
+    ok: true,
+    node: process.version,
+    ytdlpBin,
+    ytdlpFileExists: fs.existsSync('/usr/local/bin/yt-dlp'),
+    hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+  });
+});
+
 // ── Lyrics Auto-Fetch API (LRCLIB primary + NetEase fallback) ────────────────
 async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 8000) {
   const controller = new AbortController();
@@ -113,13 +125,19 @@ app.get('/api/lyrics/netease/:id', async (req, res) => {
 });
 
 // ── Video Extraction (yt-dlp) & AI Shot Analysis (Gemini 2.5 Flash) ──────────
+function resolveYtDlpBin() {
+  if (process.env.YTDLP_BIN) return process.env.YTDLP_BIN;
+  if (fs.existsSync('/usr/local/bin/yt-dlp')) return '/usr/local/bin/yt-dlp';
+  return 'yt-dlp';
+}
+
 function runYtDlp(args, cwd) {
   return new Promise((resolve, reject) => {
-    const bin = process.env.YTDLP_BIN || 'yt-dlp';
+    const bin = resolveYtDlpBin();
     execFile(bin, args, { cwd, timeout: 120000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         if (err.code === 'ENOENT') {
-          return reject(new Error('服务器未安装 yt-dlp，请使用 Dockerfile 部署到 Cloud Run 或本地安装 yt-dlp'));
+          return reject(new Error(`服务器未找到 yt-dlp（尝试路径: ${bin}），说明当前运行的容器不是用 Dockerfile 构建的`));
         }
         const msg = (stderr || err.message || '').trim().split('\n').slice(-2).join(' ');
         return reject(new Error(msg || '视频提取失败'));
