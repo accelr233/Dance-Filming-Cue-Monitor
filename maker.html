@@ -573,9 +573,12 @@
 
   <!-- ══ PHASE 3: Record ══ -->
   <div class="phase" id="phase3">
-    <!-- Media player: video shows for video files, audio shows for audio files -->
+    <!-- Media player: video shows for video files, audio shows for audio files, yt shows for YouTube direct mode -->
     <div class="video-container" id="videoContainer">
       <video id="videoPlayer" controls playsinline webkit-playsinline loop x-webkit-airplay="allow"></video>
+    </div>
+    <div class="video-container" id="ytContainer" style="display:none;aspect-ratio:16/9;">
+      <iframe id="ytIframe" style="width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
     <div class="audio-container" id="audioContainer" style="display:none;">
       <div class="audio-art" id="audioArt">🎵</div>
@@ -946,6 +949,66 @@ const VIDEO_DB_NAME = 'CueMonitorVideoCache';
 const VIDEO_STORE = 'videos';
 let currentMediaBlob = null;
 let currentMediaTitle = '';
+let currentYoutubeUrl = '';
+let currentYoutubeId = '';
+
+function extractYoutubeId(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes('youtu.be')) return u.pathname.replace(/^\//, '').split('/')[0];
+    if (u.searchParams.get('v')) return u.searchParams.get('v');
+    const m = u.pathname.match(/\/(?:shorts|embed|live)\/([^/?]+)/);
+    return m ? m[1] : '';
+  } catch {
+    return '';
+  }
+}
+
+function loadYoutubeDirect(url) {
+  const vid = extractYoutubeId(url);
+  if (!vid) return false;
+  currentMediaBlob = null;
+  currentYoutubeUrl = `https://www.youtube.com/watch?v=${vid}`;
+  currentYoutubeId = vid;
+  isAudioMode = false;
+
+  if (videoPlayer.src) { URL.revokeObjectURL(videoPlayer.src); videoPlayer.src = ''; }
+  if (audioPlayer.src) { URL.revokeObjectURL(audioPlayer.src); audioPlayer.src = ''; }
+  videoContainer.style.display = 'none';
+  audioContainer.style.display = 'none';
+  videoZones.style.display = 'none';
+  markBtn.disabled = true;
+  markBtn.style.display = 'none';
+  resumeBtn.style.display = 'none';
+  cueFormCard.style.display = 'none';
+
+  $('ytContainer').style.display = '';
+  $('ytIframe').src = `https://www.youtube.com/embed/${vid}?enablejsapi=1&playsinline=1&rel=0`;
+  $('aiAnalyzeBtn').style.display = 'flex';
+  $('aiAnalyzeStatus').style.display = 'block';
+  $('aiAnalyzeStatus').className = 'fetch-status ok';
+  $('aiAnalyzeStatus').textContent = '✓ 已启用 YouTube 直连模式：点下方按钮由 Gemini 直接观看分析分镜（无需下载视频）。';
+
+  renderNameChips();
+  renderTipChips();
+  showPhase(3);
+  return true;
+}
+
+function seekPreview(seconds) {
+  if (currentYoutubeId) {
+    const iframe = $('ytIframe');
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [seconds, true] }), '*');
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+    }
+    return;
+  }
+  if (activePlayer && activePlayer.src) {
+    activePlayer.currentTime = seconds;
+    activePlayer.play().catch(() => {});
+  }
+}
 
 function openVideoDB() {
   return new Promise((resolve, reject) => {
@@ -1088,9 +1151,17 @@ async function handleFetchVideoUrl() {
       body: JSON.stringify({ url })
     });
     if (!res.ok) {
-      let errMsg = `提取失败 (HTTP ${res.status})`;
-      try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
-      throw new Error(errMsg);
+      let errData = {};
+      try { errData = await res.json(); } catch {}
+      // Seamless fallback for YouTube datacenter bot-check: use YouTube embed + Gemini direct URL analysis
+      if (errData.code === 'YOUTUBE_BOT_CHECK' || extractYoutubeId(url)) {
+        if (loadYoutubeDirect(errData.youtubeUrl || url)) {
+          fetchStatus.className = 'fetch-status ok';
+          fetchStatus.textContent = '✓ YouTube 限制云服务器下载，已自动切换为 YouTube 直连分析模式！';
+          return;
+        }
+      }
+      throw new Error(errData.error || `提取失败 (HTTP ${res.status})`);
     }
     const titleHeader = res.headers.get('X-Video-Title');
     const title = titleHeader ? decodeURIComponent(titleHeader) : '舞蹈视频';
@@ -1131,6 +1202,11 @@ function isAudioFile(file) {
 
 function loadFile(file, customTitle = '') {
   if (!file) return;
+
+  currentYoutubeUrl = '';
+  currentYoutubeId = '';
+  $('ytContainer').style.display = 'none';
+  $('ytIframe').src = '';
 
   currentMediaBlob = file;
   currentMediaTitle = customTitle || (file.name ? file.name.replace(/\.[^.]+$/, '') : '舞蹈视频');
@@ -1426,7 +1502,7 @@ const shotCountBadge = $('shotCountBadge');
 const shotOffsetPill = $('shotOffsetPill');
 
 aiAnalyzeBtn.addEventListener('click', async () => {
-  if (!currentMediaBlob || isAudioMode) {
+  if (!currentYoutubeUrl && (!currentMediaBlob || isAudioMode)) {
     alert('请先提取或上传视频文件');
     return;
   }
@@ -1434,14 +1510,22 @@ aiAnalyzeBtn.addEventListener('click', async () => {
   aiAnalyzeBtn.innerHTML = '<span>⏳</span> AI 正在观看视频分析分镜与运镜…';
   aiAnalyzeStatus.style.display = 'block';
   aiAnalyzeStatus.className = 'fetch-status';
-  aiAnalyzeStatus.textContent = `正在上传视频（${fmtSize(currentMediaBlob.size)}）给 Gemini 2.5 Flash 分析，约需 20～45 秒…`;
+  aiAnalyzeStatus.textContent = currentYoutubeUrl
+    ? '正在让 Gemini 2.5 Flash 直接观看 YouTube 视频分析分镜与运镜（约 15～35 秒）…'
+    : `正在上传视频（${fmtSize(currentMediaBlob.size)}）给 Gemini 2.5 Flash 分析，约需 20～45 秒…`;
 
   try {
-    const res = await fetch('/api/video/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': currentMediaBlob.type || 'video/mp4' },
-      body: currentMediaBlob
-    });
+    const res = currentYoutubeUrl
+      ? await fetch('/api/video/analyze-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: currentYoutubeUrl })
+        })
+      : await fetch('/api/video/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': currentMediaBlob.type || 'video/mp4' },
+          body: currentMediaBlob
+        });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `分析失败 (HTTP ${res.status})`);
     const shots = Array.isArray(data.shots) ? data.shots : [];
@@ -1521,10 +1605,7 @@ function renderShotPanel() {
     timeBtn.title = '点击跳转离线视频到此时间点';
     timeBtn.addEventListener('click', e => {
       e.stopPropagation();
-      if (activePlayer && activePlayer.src) {
-        activePlayer.currentTime = t;
-        activePlayer.play().catch(() => {});
-      }
+      seekPreview(t);
     });
 
     const body = document.createElement('div');
@@ -1899,10 +1980,7 @@ function renderLrcPanel() {
     timeBtn.title = '点击跳转到此时间点预览';
     timeBtn.addEventListener('click', e => {
       e.stopPropagation();
-      if (activePlayer && activePlayer.src) {
-        activePlayer.currentTime = t;
-        activePlayer.play().catch(() => {});
-      }
+      seekPreview(t);
     });
 
     const body = document.createElement('div');

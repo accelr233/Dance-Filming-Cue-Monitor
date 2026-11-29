@@ -217,8 +217,94 @@ app.post('/api/video/fetch', async (req, res) => {
   } catch (e) {
     cleanup();
     if (!res.headersSent) {
+      const host = parsedUrl.hostname.toLowerCase();
+      const isYouTube = host.includes('youtube.com') || host.includes('youtu.be');
+      if (isYouTube && /Sign in to confirm|bot|cookies/i.test(e.message || '')) {
+        return res.status(422).json({
+          code: 'YOUTUBE_BOT_CHECK',
+          youtubeUrl: parsedUrl.toString(),
+          error: 'YouTube 拦截了云服务器下载，将自动切换为 YouTube 直连分析模式'
+        });
+      }
       res.status(502).json({ error: `视频提取失败：${e.message}` });
     }
+  }
+});
+
+const STORYBOARD_PROMPT = [
+  '你是一名专业的舞蹈翻跳摄影指导。请仔细观看整段舞蹈视频，按时间顺序分析每一次「镜头切换」或「明显运镜/构图变化」，生成拍摄分镜时间轴。',
+  '请严格输出合法的 JSON 对象，格式如下（不要输出任何 Markdown 代码块或多余解释）：',
+  '{',
+  '  "shots": [',
+  '    {',
+  '      "time": 0.0,',
+  '      "subject": "简短描述当前画面重点拍摄的人（用站位+衣着特征，如：全员、中间黑衣、左侧白T、右二红裙）",',
+  '      "camera": "简短的景别与运镜手法（如：全景固定、中景推近、特写跟拍、左移横摇、拉远全景、低机位仰拍、切镜特写）"',
+  '    }',
+  '  ]',
+  '}',
+  '要求：',
+  '1. time 为数字（单位：秒，可保留1位小数），按从小到大排列，从视频开始一直覆盖到结尾。',
+  '2. 如果视频有硬切镜头，精准标出每次切镜的秒数；如果是一镜到底跟拍，在焦点人物切换或运镜手法明显变化时分段。',
+  '3. 同一段视频中，尽量对同一个舞者保持一致的衣着特征称呼（例如一直叫「黑衣短发」或「白T」），方便摄影师后续一键替换成真实舞者名字。',
+  '4. subject 和 camera 必须精炼（每个不超过12个中文字），适合拍摄现场手机屏幕快速扫视。'
+].join('\n');
+
+function parseGeminiShots(genJson) {
+  const rawText = genJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+  const parsed = JSON.parse(cleaned);
+  const rawShots = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
+  return rawShots
+    .map(s => ({
+      time: Math.max(0, Number(s.time) || 0),
+      subject: String(s.subject || '').trim(),
+      camera: String(s.camera || '').trim()
+    }))
+    .filter(s => s.subject || s.camera)
+    .sort((a, b) => a.time - b.time);
+}
+
+// POST /api/video/analyze-url  { url } -> Gemini 2.5 Flash direct YouTube URL analysis (zero download!)
+app.post('/api/video/analyze-url', async (req, res) => {
+  const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
+  if (!apiKey) {
+    return res.status(503).json({
+      error: '服务器未配置 GEMINI_API_KEY 环境变量'
+    });
+  }
+  const rawUrl = String(req.body?.url || '').trim();
+  if (!rawUrl) return res.status(400).json({ error: '缺少视频链接' });
+
+  try {
+    const genRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { file_data: { mime_type: 'video/mp4', file_uri: rawUrl } },
+              { text: STORYBOARD_PROMPT }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.2
+          }
+        })
+      }
+    );
+    if (!genRes.ok) {
+      const errText = await genRes.text();
+      throw new Error(`Gemini 分析失败 (${genRes.status}): ${errText.slice(0, 200)}`);
+    }
+    const genJson = await genRes.json();
+    const shots = parseGeminiShots(genJson);
+    res.json({ shots });
+  } catch (e) {
+    res.status(502).json({ error: e.message || 'AI 分镜分析失败' });
   }
 });
 
