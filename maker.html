@@ -444,6 +444,62 @@
       font-size: 11px; padding: 1px 6px; border-radius: 999px;
       background: rgba(255,255,255,.08); color: var(--muted);
     }
+
+    /* ── Video URL Fetch, Local Cache & AI Storyboard ── */
+    .url-fetch-row { display: flex; gap: 8px; }
+    .url-fetch-btn {
+      flex-shrink: 0; padding: 0 16px; border-radius: 10px; border: none;
+      background: var(--accent-2); color: #101418; font-size: 14px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .url-fetch-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .fetch-status {
+      font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 18px;
+    }
+    .fetch-status.ok { color: var(--accent-2); }
+    .fetch-status.err { color: var(--danger); }
+
+    .cache-list { display: flex; flex-direction: column; gap: 8px; }
+    .cache-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+    }
+    .cache-info { flex: 1; min-width: 0; }
+    .cache-title {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cache-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .cache-use-btn {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 8px; border: none;
+      background: var(--accent-2); color: #101418; font-size: 13px; font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ai-analyze-btn {
+      width: 100%; height: 54px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #0b1210; font-size: 16px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .1s, opacity .15s;
+    }
+    .ai-analyze-btn:active { transform: scale(.98); }
+    .ai-analyze-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .shot-camera-pill {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 6px; margin-left: 6px;
+      background: rgba(147,197,253,.14); color: #93c5fd;
+    }
+    .shot-unassigned {
+      font-size: 12px; color: #fbbf24; margin-top: 2px; font-weight: 600;
+    }
+    .batch-map-btn {
+      padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(52,211,153,.35); background: rgba(52,211,153,.1);
+      color: var(--accent-2); cursor: pointer; text-align: left;
+    }
+    .batch-map-btn:hover { background: rgba(52,211,153,.18); }
   </style>
 </head>
 <body>
@@ -479,19 +535,37 @@
     </div>
 
     <button class="action-btn primary-green" id="startMakingBtn">
-      下一步：上传视频 →
+      下一步：提取/导入视频 →
     </button>
   </div>
 
-  <!-- ══ PHASE 2: Upload ══ -->
+  <!-- ══ PHASE 2: Fetch URL / Local Cache / Upload ══ -->
   <div class="phase" id="phase2">
-    <div class="upload-zone" id="uploadZone">
-      <span class="upload-icon">🎬</span>
-      <strong>点击上传视频或音频</strong>
+    <!-- Primary: Extract video from YouTube / Bilibili & cache locally -->
+    <div class="card">
+      <div class="card-title">🔗 从 YouTube / B站 提取视频（离线缓存）</div>
+      <div class="url-fetch-row">
+        <input type="url" id="videoUrlInput" class="text-input" placeholder="粘贴 YouTube 或 Bilibili 视频链接…" autocomplete="off">
+        <button type="button" class="url-fetch-btn" id="fetchVideoBtn">提取</button>
+      </div>
+      <p class="fetch-status" id="fetchStatus">提取后自动缓存在本机，断网也能离线播放并用于 AI 分镜分析。</p>
+    </div>
+
+    <!-- Local cached videos (IndexedDB) -->
+    <div class="card" id="cachedVideosCard" style="display:none;">
+      <div class="card-title">📦 本机已缓存视频 <span class="hint" style="text-transform:none;letter-spacing:0;">（支持离线播放）</span></div>
+      <div class="cache-list" id="cachedVideosList"></div>
+    </div>
+
+    <!-- Fallback: Local file upload -->
+    <div class="upload-zone" id="uploadZone" style="padding:22px 16px;">
+      <span class="upload-icon" style="font-size:26px;">🎬</span>
+      <strong>或上传本地视频 / 音频</strong>
       <p>支持 MP4 / MOV / MP3 / WAV 等格式</p>
       <input type="file" id="fileInput" accept=".mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav,.flac,video/*,audio/*">
     </div>
-    <button class="lrc-trigger-btn" id="skipUploadToLyricsBtn" style="height:54px;">
+
+    <button class="lrc-trigger-btn" id="skipUploadToLyricsBtn" style="height:50px;">
       🔍 不传视频，直接搜歌词自动打点
     </button>
     <button class="action-btn secondary-btn" id="backToSetupBtn">← 返回重新设置人员</button>
@@ -521,6 +595,30 @@
       <span class="hint" id="totalTimeDisplay">/ --:--</span>
       <span class="spacer"></span>
       <span class="hint" id="cueCountLabel" style="font-weight:600;"></span>
+    </div>
+
+    <!-- AI Shot / Camera Analysis button -->
+    <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button" style="display:none;">
+      <span>🤖</span> AI 自动分析分镜与运镜
+    </button>
+    <p class="fetch-status" id="aiAnalyzeStatus" style="margin-top:-8px;display:none;"></p>
+
+    <!-- AI Storyboard Timeline Panel -->
+    <div class="card lrc-panel" id="shotPanel">
+      <div class="row" style="gap:8px;">
+        <div class="card-title" style="margin:0;">🎬 AI 分镜时间轴 <span id="shotCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
+        <span class="spacer"></span>
+        <button class="btn-clear" id="shotClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空分镜</button>
+      </div>
+      <div class="lrc-toolbar">
+        <button class="lrc-nudge-btn" data-shot-nudge="-2" type="button">-2s</button>
+        <button class="lrc-nudge-btn" data-shot-nudge="-0.5" type="button">-0.5s</button>
+        <button class="lrc-nudge-btn" data-shot-nudge="0.5" type="button">+0.5s</button>
+        <button class="lrc-nudge-btn" data-shot-nudge="2" type="button">+2s</button>
+        <span class="lrc-offset-pill" id="shotOffsetPill">偏移 0s</span>
+      </div>
+      <p class="hint" style="font-size:12px;">点时间跳转离线视频核对画面，点分镜行手动填入对应翻跳舞者名字（支持同名一键批量替换）。</p>
+      <div class="lrc-list" id="shotList"></div>
     </div>
 
     <!-- Pause & mark button -->
@@ -836,14 +934,186 @@ startMakingBtn.addEventListener('click', () => {
     return;
   }
   showPhase(2);
+  renderCachedVideos();
 });
 
 // Init phase 1
 renderDancerGrid();
 renderTipPresetsEdit();
 
-// ── Phase 2: Upload ───────────────────────────────
+// ── Local Video Cache (IndexedDB for offline playback) ──
+const VIDEO_DB_NAME = 'CueMonitorVideoCache';
+const VIDEO_STORE = 'videos';
+let currentMediaBlob = null;
+let currentMediaTitle = '';
+
+function openVideoDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('浏览器不支持 IndexedDB'));
+    const req = indexedDB.open(VIDEO_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(VIDEO_STORE)) {
+        db.createObjectStore(VIDEO_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveVideoToCache({ title, sourceUrl, blob }) {
+  try {
+    const db = await openVideoDB();
+    const record = {
+      id: 'vid_' + Date.now(),
+      title: title || '舞蹈视频',
+      sourceUrl: sourceUrl || '',
+      size: blob.size || 0,
+      createdAt: Date.now(),
+      blob
+    };
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(VIDEO_STORE, 'readwrite');
+      tx.objectStore(VIDEO_STORE).put(record);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    return record;
+  } catch (e) {
+    console.warn('Video cache save skipped:', e);
+    return null;
+  }
+}
+
+async function listCachedVideos() {
+  try {
+    const db = await openVideoDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(VIDEO_STORE, 'readonly');
+      const req = tx.objectStore(VIDEO_STORE).getAll();
+      req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.createdAt - a.createdAt));
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function deleteCachedVideo(id) {
+  try {
+    const db = await openVideoDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(VIDEO_STORE, 'readwrite');
+      tx.objectStore(VIDEO_STORE).delete(id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '0 MB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+async function renderCachedVideos() {
+  const card = $('cachedVideosCard');
+  const listEl = $('cachedVideosList');
+  const items = await listCachedVideos();
+  if (!items.length) {
+    card.style.display = 'none';
+    listEl.innerHTML = '';
+    return;
+  }
+  card.style.display = '';
+  listEl.innerHTML = '';
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'cache-item';
+    row.innerHTML = `
+      <div class="cache-info">
+        <div class="cache-title">${escHtml(item.title)}</div>
+        <div class="cache-meta">${fmtSize(item.size)} · 离线可播</div>
+      </div>
+    `;
+    const useBtn = document.createElement('button');
+    useBtn.type = 'button';
+    useBtn.className = 'cache-use-btn';
+    useBtn.textContent = '使用';
+    useBtn.addEventListener('click', () => {
+      loadFile(item.blob, item.title);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'lrc-del-btn';
+    delBtn.textContent = '×';
+    delBtn.title = '删除本地缓存';
+    delBtn.addEventListener('click', async () => {
+      if (!confirm(`确定删除本地缓存「${item.title}」？`)) return;
+      await deleteCachedVideo(item.id);
+      renderCachedVideos();
+    });
+
+    row.appendChild(useBtn);
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+}
+
+// ── Phase 2: Fetch URL & Upload ───────────────────
 backToSetupBtn.addEventListener('click', () => showPhase(1));
+
+const videoUrlInput = $('videoUrlInput');
+const fetchVideoBtn = $('fetchVideoBtn');
+const fetchStatus = $('fetchStatus');
+
+async function handleFetchVideoUrl() {
+  const url = videoUrlInput.value.trim();
+  if (!url) {
+    fetchStatus.className = 'fetch-status err';
+    fetchStatus.textContent = '请先粘贴 YouTube 或 B站视频链接';
+    return;
+  }
+  fetchVideoBtn.disabled = true;
+  fetchVideoBtn.textContent = '提取中…';
+  fetchStatus.className = 'fetch-status';
+  fetchStatus.textContent = '⏳ 正在从网站提取并下载视频（约 10～30 秒），请保持页面打开…';
+
+  try {
+    const res = await fetch('/api/video/fetch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    if (!res.ok) {
+      let errMsg = `提取失败 (HTTP ${res.status})`;
+      try { const d = await res.json(); if (d.error) errMsg = d.error; } catch {}
+      throw new Error(errMsg);
+    }
+    const titleHeader = res.headers.get('X-Video-Title');
+    const title = titleHeader ? decodeURIComponent(titleHeader) : '舞蹈视频';
+    const blob = await res.blob();
+    if (!blob.size) throw new Error('下载的视频为空');
+
+    fetchStatus.className = 'fetch-status ok';
+    fetchStatus.textContent = `✓ 已提取并缓存到本地（${fmtSize(blob.size)}），正在打开…`;
+
+    await saveVideoToCache({ title, sourceUrl: url, blob });
+    renderCachedVideos();
+    loadFile(blob, title);
+  } catch (e) {
+    fetchStatus.className = 'fetch-status err';
+    fetchStatus.textContent = `❌ ${e.message || '视频提取失败'}`;
+  } finally {
+    fetchVideoBtn.disabled = false;
+    fetchVideoBtn.textContent = '提取';
+  }
+}
+
+fetchVideoBtn.addEventListener('click', handleFetchVideoUrl);
+videoUrlInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleFetchVideoUrl(); } });
 
 uploadZone.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', e => loadFile(e.target.files?.[0]));
@@ -856,11 +1126,17 @@ uploadZone.addEventListener('drop', e => {
 
 // Detect audio vs video by MIME type
 function isAudioFile(file) {
-  return file.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(file.name);
+  return (file.type && file.type.startsWith('audio/')) || /\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(file.name || '');
 }
 
-function loadFile(file) {
+function loadFile(file, customTitle = '') {
   if (!file) return;
+
+  currentMediaBlob = file;
+  currentMediaTitle = customTitle || (file.name ? file.name.replace(/\.[^.]+$/, '') : '舞蹈视频');
+  if (currentMediaTitle && !lastPickedSongMeta.title) {
+    lastPickedSongMeta = { title: currentMediaTitle, artist: '' };
+  }
 
   const audioMode = isAudioFile(file);
   isAudioMode = audioMode;
@@ -873,8 +1149,10 @@ function loadFile(file) {
     activePlayer = audioPlayer;
     videoContainer.style.display = 'none';
     audioContainer.style.display = 'flex';
-    // Hide zone buttons (no spatial zones for audio-only)
+    // Hide zone buttons & AI video analyzer (audio-only)
     videoZones.style.display = 'none';
+    $('aiAnalyzeBtn').style.display = 'none';
+    $('aiAnalyzeStatus').style.display = 'none';
   } else {
     // Revoke old audio src if any
     if (audioPlayer.src) { URL.revokeObjectURL(audioPlayer.src); audioPlayer.src = ''; }
@@ -884,6 +1162,8 @@ function loadFile(file) {
     videoContainer.style.display = '';
     audioContainer.style.display = 'none';
     videoZones.style.display = '';
+    $('aiAnalyzeBtn').style.display = 'flex';
+    $('aiAnalyzeStatus').style.display = 'none';
   }
 
   markBtn.disabled = false;
@@ -893,7 +1173,7 @@ function loadFile(file) {
   enterIdleState();
 
   // MediaSession API: allows lock-screen / background playback on iOS & Android
-  setupMediaSession(file.name.replace(/\.[^.]+$/, ''));
+  setupMediaSession(currentMediaTitle);
 }
 
 function setupMediaSession(title) {
@@ -919,6 +1199,7 @@ function setupMediaSession(title) {
 backToUploadBtn.addEventListener('click', () => {
   activePlayer.pause();
   showPhase(2);
+  renderCachedVideos();
 });
 
 // ── Phase 3: Recording ────────────────────────────
@@ -1091,7 +1372,13 @@ function getMergedCues() {
     const tipStr = tipParts.join('、');
     return { time: t, line: `${fmt(t)}, ${namePart}${tipStr ? ', ' + tipStr : ''}` };
   });
-  return [...cues, ...fromLrc].sort((a, b) => a.time - b.time);
+  const fromShots = shotItems.map(item => {
+    const t = Math.max(0, item.baseTime + shotOffset);
+    const namePart = item.dancerName.trim() || item.subject || '待分配';
+    const camPart = item.camera.trim();
+    return { time: t, line: `${fmt(t)}, ${namePart}${camPart ? ', ' + camPart : ''}` };
+  });
+  return [...cues, ...fromLrc, ...fromShots].sort((a, b) => a.time - b.time);
 }
 
 function updateOutput() {
@@ -1111,15 +1398,248 @@ copyBtn.addEventListener('click', async () => {
 });
 
 clearBtn.addEventListener('click', () => {
-  if ((!cues.length && !lrcItems.length) || confirm('确定清空所有提示词（含已导入的歌词）？')) {
+  if ((!cues.length && !lrcItems.length && !shotItems.length) || confirm('确定清空所有提示词（含 AI 分镜与歌词）？')) {
     cues = [];
     lrcItems = [];
     lrcOffset = 0;
     expandedLrcId = null;
+    shotItems = [];
+    shotOffset = 0;
+    expandedShotId = null;
     renderLrcPanel();
+    renderShotPanel();
     updateOutput();
   }
 });
+
+// ── AI Shot / Camera Analysis & Storyboard Editor ──
+let shotItems = [];       // [{ id, baseTime, subject, dancerName, camera }]
+let shotOffset = 0;
+let expandedShotId = null;
+let shotNextId = 1;
+
+const aiAnalyzeBtn = $('aiAnalyzeBtn');
+const aiAnalyzeStatus = $('aiAnalyzeStatus');
+const shotPanel = $('shotPanel');
+const shotList = $('shotList');
+const shotCountBadge = $('shotCountBadge');
+const shotOffsetPill = $('shotOffsetPill');
+
+aiAnalyzeBtn.addEventListener('click', async () => {
+  if (!currentMediaBlob || isAudioMode) {
+    alert('请先提取或上传视频文件');
+    return;
+  }
+  aiAnalyzeBtn.disabled = true;
+  aiAnalyzeBtn.innerHTML = '<span>⏳</span> AI 正在观看视频分析分镜与运镜…';
+  aiAnalyzeStatus.style.display = 'block';
+  aiAnalyzeStatus.className = 'fetch-status';
+  aiAnalyzeStatus.textContent = `正在上传视频（${fmtSize(currentMediaBlob.size)}）给 Gemini 2.5 Flash 分析，约需 20～45 秒…`;
+
+  try {
+    const res = await fetch('/api/video/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': currentMediaBlob.type || 'video/mp4' },
+      body: currentMediaBlob
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `分析失败 (HTTP ${res.status})`);
+    const shots = Array.isArray(data.shots) ? data.shots : [];
+    if (!shots.length) throw new Error('未识别出分镜结果，请重试');
+
+    shotItems = shots.map(s => ({
+      id: shotNextId++,
+      baseTime: Math.max(0, Number(s.time) || 0),
+      subject: String(s.subject || ''),
+      dancerName: '',
+      camera: String(s.camera || '')
+    }));
+    shotOffset = 0;
+    expandedShotId = shotItems[0]?.id || null;
+
+    aiAnalyzeStatus.className = 'fetch-status ok';
+    aiAnalyzeStatus.textContent = `✓ 分析完成，共识别出 ${shotItems.length} 个分镜！请点开每行填入对应翻跳舞者名字。`;
+
+    renderShotPanel();
+    updateOutput();
+    shotPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    aiAnalyzeStatus.className = 'fetch-status err';
+    aiAnalyzeStatus.textContent = `❌ ${e.message || 'AI 分镜分析失败'}`;
+  } finally {
+    aiAnalyzeBtn.disabled = false;
+    aiAnalyzeBtn.innerHTML = '<span>🤖</span> AI 自动分析分镜与运镜';
+  }
+});
+
+shotPanel.querySelectorAll('[data-shot-nudge]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const delta = parseFloat(btn.dataset.shotNudge);
+    shotOffset = Math.round((shotOffset + delta) * 10) / 10;
+    renderShotPanel();
+    updateOutput();
+  });
+});
+
+$('shotClearBtn').addEventListener('click', () => {
+  if (!shotItems.length || confirm('确定清空 AI 分镜时间轴？')) {
+    shotItems = [];
+    shotOffset = 0;
+    expandedShotId = null;
+    renderShotPanel();
+    updateOutput();
+  }
+});
+
+function renderShotPanel() {
+  shotPanel.classList.toggle('active', shotItems.length > 0);
+  if (!shotItems.length) {
+    shotList.innerHTML = '';
+    return;
+  }
+  const assignedCount = shotItems.filter(x => x.dancerName.trim()).length;
+  shotCountBadge.textContent = `（${assignedCount}/${shotItems.length} 已对应舞者）`;
+  const sign = shotOffset > 0 ? '+' : '';
+  shotOffsetPill.textContent = `偏移 ${sign}${shotOffset}s`;
+
+  shotList.innerHTML = '';
+  shotItems.forEach(item => {
+    const t = Math.max(0, item.baseTime + shotOffset);
+    const hasName = Boolean(item.dancerName.trim());
+    const isOpen = expandedShotId === item.id;
+
+    const card = document.createElement('div');
+    card.className = `lrc-item${hasName ? ' assigned' : ''}${isOpen ? ' open' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'lrc-item-head';
+
+    const timeBtn = document.createElement('button');
+    timeBtn.type = 'button';
+    timeBtn.className = 'lrc-time-btn';
+    timeBtn.textContent = fmt(t);
+    timeBtn.title = '点击跳转离线视频到此时间点';
+    timeBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (activePlayer && activePlayer.src) {
+        activePlayer.currentTime = t;
+        activePlayer.play().catch(() => {});
+      }
+    });
+
+    const body = document.createElement('div');
+    body.className = 'lrc-item-body';
+    body.innerHTML = `
+      <div class="lrc-lyric-text">原：${escHtml(item.subject || '未标注')}${item.camera ? `<span class="shot-camera-pill">${escHtml(item.camera)}</span>` : ''}</div>
+      ${hasName
+        ? `<div class="lrc-assigned-text">→ ${escHtml(item.dancerName)}</div>`
+        : `<div class="shot-unassigned">点击填入翻跳舞者名字</div>`}
+    `;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'lrc-del-btn';
+    delBtn.textContent = '×';
+    delBtn.title = '删除此分镜';
+    delBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      shotItems = shotItems.filter(x => x.id !== item.id);
+      if (expandedShotId === item.id) expandedShotId = null;
+      renderShotPanel();
+      updateOutput();
+    });
+
+    head.appendChild(timeBtn);
+    head.appendChild(body);
+    head.appendChild(delBtn);
+    head.addEventListener('click', () => {
+      expandedShotId = (expandedShotId === item.id) ? null : item.id;
+      renderShotPanel();
+    });
+    card.appendChild(head);
+
+    if (isOpen) {
+      const ed = document.createElement('div');
+      ed.className = 'lrc-editor';
+
+      // Quick dancer chips (click toggles name into manual input)
+      if (dancers.length) {
+        const nameRow = document.createElement('div');
+        nameRow.className = 'chips';
+        dancers.forEach(name => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          const parts = item.dancerName.split(/[、,，]+/).map(s => s.trim()).filter(Boolean);
+          const active = parts.includes(name);
+          chip.className = `chip name-chip${active ? ' active' : ''}`;
+          chip.textContent = name;
+          chip.addEventListener('click', () => {
+            const cur = item.dancerName.split(/[、,，]+/).map(s => s.trim()).filter(Boolean);
+            const idx = cur.indexOf(name);
+            if (idx >= 0) cur.splice(idx, 1);
+            else cur.push(name);
+            item.dancerName = cur.join('、');
+            renderShotPanel();
+            updateOutput();
+          });
+          nameRow.appendChild(chip);
+        });
+        ed.appendChild(nameRow);
+      }
+
+      // Manual dancer name input
+      const nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.className = 'text-input';
+      nameInp.style.cssText = 'padding:8px 10px;font-size:14px;';
+      nameInp.placeholder = '手动输入对应翻跳舞者名字（如：小林 或 全员）';
+      nameInp.value = item.dancerName;
+      nameInp.addEventListener('input', () => {
+        item.dancerName = nameInp.value;
+        updateOutput();
+      });
+      ed.appendChild(nameInp);
+
+      // One-click batch replace for same AI-detected subject
+      const sameCount = item.subject
+        ? shotItems.filter(x => x.subject === item.subject).length
+        : 0;
+      if (item.subject && sameCount > 1) {
+        const batchBtn = document.createElement('button');
+        batchBtn.type = 'button';
+        batchBtn.className = 'batch-map-btn';
+        batchBtn.textContent = `⚡ 将全部 ${sameCount} 处「${item.subject}」一键填入当前舞者名`;
+        batchBtn.addEventListener('click', () => {
+          const val = nameInp.value.trim();
+          if (!val) { alert('请先输入或选择舞者名字'); nameInp.focus(); return; }
+          shotItems.forEach(x => {
+            if (x.subject === item.subject) x.dancerName = val;
+          });
+          renderShotPanel();
+          updateOutput();
+        });
+        ed.appendChild(batchBtn);
+      }
+
+      // Camera movement / shot tip editable input
+      const camInp = document.createElement('input');
+      camInp.type = 'text';
+      camInp.className = 'text-input';
+      camInp.style.cssText = 'padding:8px 10px;font-size:13px;';
+      camInp.placeholder = '运镜手法 / 景别（如：中景推近、特写跟拍）';
+      camInp.value = item.camera;
+      camInp.addEventListener('input', () => {
+        item.camera = camInp.value;
+        updateOutput();
+      });
+      ed.appendChild(camInp);
+
+      card.appendChild(ed);
+    }
+
+    shotList.appendChild(card);
+  });
+}
 
 // ── Lyrics Auto-Fetch & Timeline Editor ───────────
 let lrcItems = [];        // [{ id, baseTime, lyric, names:[], tips:[], customTip:'' }]
@@ -1205,6 +1725,8 @@ $('skipUploadToLyricsBtn').addEventListener('click', () => {
   videoContainer.style.display = 'none';
   audioContainer.style.display = 'none';
   videoZones.style.display = 'none';
+  aiAnalyzeBtn.style.display = 'none';
+  aiAnalyzeStatus.style.display = 'none';
   markBtn.disabled = true;
   markBtn.style.display = 'none';
   resumeBtn.style.display = 'none';

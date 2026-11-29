@@ -1,5 +1,9 @@
 const express = require('express');
 const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFile } = require('child_process');
 const { Server } = require('socket.io');
 const mongoose = require('mongoose');
 
@@ -107,6 +111,234 @@ app.get('/api/lyrics/netease/:id', async (req, res) => {
     res.status(502).json({ error: `获取网易云歌词失败：${e.message || '网络异常'}` });
   }
 });
+
+// ── Video Extraction (yt-dlp) & AI Shot Analysis (Gemini 2.5 Flash) ──────────
+function runYtDlp(args, cwd) {
+  return new Promise((resolve, reject) => {
+    const bin = process.env.YTDLP_BIN || 'yt-dlp';
+    execFile(bin, args, { cwd, timeout: 120000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        if (err.code === 'ENOENT') {
+          return reject(new Error('服务器未安装 yt-dlp，请使用 Dockerfile 部署到 Cloud Run 或本地安装 yt-dlp'));
+        }
+        const msg = (stderr || err.message || '').trim().split('\n').slice(-2).join(' ');
+        return reject(new Error(msg || '视频提取失败'));
+      }
+      resolve({ stdout, stderr });
+    });
+  });
+}
+
+// POST /api/video/fetch  { url } -> streams compact MP4 back to browser for local caching
+app.post('/api/video/fetch', async (req, res) => {
+  const rawUrl = String(req.body?.url || '').trim();
+  if (!rawUrl) return res.status(400).json({ error: '请先粘贴 YouTube 或 B站视频链接' });
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('bad protocol');
+  } catch {
+    return res.status(400).json({ error: '无效的视频链接格式' });
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuevid-'));
+  const cleanup = () => {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  };
+
+  try {
+    const args = [
+      '--no-playlist',
+      '--no-warnings',
+      '--max-filesize', '80M',
+      '-f', 'best[height<=480][ext=mp4]/bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]/best',
+      '--merge-output-format', 'mp4',
+      '--print-to-file', 'title', 'title.txt',
+      '-o', 'video.%(ext)s',
+      '--',
+      parsedUrl.toString()
+    ];
+
+    await runYtDlp(args, tmpDir);
+
+    const files = fs.readdirSync(tmpDir).filter(f => f.startsWith('video.') && !f.endsWith('.part'));
+    if (!files.length) throw new Error('未能提取到视频文件（可能视频过大超过 80MB 或需要登录）');
+
+    const videoPath = path.join(tmpDir, files[0]);
+    const stat = fs.statSync(videoPath);
+    let title = '舞蹈视频';
+    const titlePath = path.join(tmpDir, 'title.txt');
+    if (fs.existsSync(titlePath)) {
+      title = fs.readFileSync(titlePath, 'utf8').trim() || title;
+    }
+
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('X-Video-Title', encodeURIComponent(title));
+    res.setHeader('Access-Control-Expose-Headers', 'X-Video-Title');
+
+    const stream = fs.createReadStream(videoPath);
+    stream.on('error', () => { cleanup(); if (!res.headersSent) res.status(500).end(); });
+    res.on('finish', cleanup);
+    res.on('close', cleanup);
+    stream.pipe(res);
+  } catch (e) {
+    cleanup();
+    if (!res.headersSent) {
+      res.status(502).json({ error: `视频提取失败：${e.message}` });
+    }
+  }
+});
+
+// POST /api/video/analyze  (raw video/* body) -> Gemini 2.5 Flash storyboard JSON
+app.post(
+  '/api/video/analyze',
+  express.raw({ type: ['video/*', 'application/octet-stream'], limit: '80mb' }),
+  async (req, res) => {
+    const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
+    if (!apiKey) {
+      return res.status(503).json({
+        error: '服务器未配置 GEMINI_API_KEY 环境变量（请在 Cloud Run 环境变量中配置你的 Gemini API Key）'
+      });
+    }
+
+    const videoBuf = req.body;
+    if (!Buffer.isBuffer(videoBuf) || !videoBuf.length) {
+      return res.status(400).json({ error: '未收到视频数据' });
+    }
+
+    const mimeType = (req.headers['content-type'] || 'video/mp4').split(';')[0].trim();
+    let uploadedFileName = null;
+
+    try {
+      // 1. Start Gemini Files API resumable upload
+      const startRes = await fetch(
+        `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: {
+            'X-Goog-Upload-Protocol': 'resumable',
+            'X-Goog-Upload-Command': 'start',
+            'X-Goog-Upload-Header-Content-Length': String(videoBuf.length),
+            'X-Goog-Upload-Header-Content-Type': mimeType,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ file: { display_name: 'dance-cue-video' } })
+        }
+      );
+      if (!startRes.ok) {
+        const errText = await startRes.text();
+        throw new Error(`Gemini 上传初始化失败 (${startRes.status}): ${errText.slice(0, 160)}`);
+      }
+      const uploadUrl = startRes.headers.get('x-goog-upload-url');
+      if (!uploadUrl) throw new Error('未获取到 Gemini 上传地址');
+
+      // 2. Upload video bytes
+      const upRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Length': String(videoBuf.length),
+          'X-Goog-Upload-Offset': '0',
+          'X-Goog-Upload-Command': 'upload, finalize'
+        },
+        body: videoBuf
+      });
+      if (!upRes.ok) {
+        const errText = await upRes.text();
+        throw new Error(`Gemini 上传视频失败 (${upRes.status}): ${errText.slice(0, 160)}`);
+      }
+      const upJson = await upRes.json();
+      let fileObj = upJson.file;
+      if (!fileObj?.name || !fileObj?.uri) throw new Error('Gemini 返回文件信息异常');
+      uploadedFileName = fileObj.name;
+
+      // 3. Poll until file processing is ACTIVE
+      const deadline = Date.now() + 90000;
+      while (fileObj.state === 'PROCESSING') {
+        if (Date.now() > deadline) throw new Error('Gemini 视频处理超时，请重试');
+        await new Promise(r => setTimeout(r, 2000));
+        const checkRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${fileObj.name}?key=${encodeURIComponent(apiKey)}`
+        );
+        if (!checkRes.ok) throw new Error(`检查视频处理状态失败 (${checkRes.status})`);
+        fileObj = await checkRes.json();
+      }
+      if (fileObj.state === 'FAILED') throw new Error('Gemini 无法解析该视频格式');
+
+      // 4. Ask Gemini 2.5 Flash to analyze dance shots & camera movements
+      const prompt = [
+        '你是一名专业的舞蹈翻跳摄影指导。请仔细观看整段舞蹈视频，按时间顺序分析每一次「镜头切换」或「明显运镜/构图变化」，生成拍摄分镜时间轴。',
+        '请严格输出合法的 JSON 对象，格式如下（不要输出任何 Markdown 代码块或多余解释）：',
+        '{',
+        '  "shots": [',
+        '    {',
+        '      "time": 0.0,',
+        '      "subject": "简短描述当前画面重点拍摄的人（用站位+衣着特征，如：全员、中间黑衣、左侧白T、右二红裙）",',
+        '      "camera": "简短的景别与运镜手法（如：全景固定、中景推近、特写跟拍、左移横摇、拉远全景、低机位仰拍、切镜特写）"',
+        '    }',
+        '  ]',
+        '}',
+        '要求：',
+        '1. time 为数字（单位：秒，可保留1位小数），按从小到大排列，从视频开始一直覆盖到结尾。',
+        '2. 如果视频有硬切镜头，精准标出每次切镜的秒数；如果是一镜到底跟拍，在焦点人物切换或运镜手法明显变化时分段。',
+        '3. 同一段视频中，尽量对同一个舞者保持一致的衣着特征称呼（例如一直叫「黑衣短发」或「白T」），方便摄影师后续一键替换成真实舞者名字。',
+        '4. subject 和 camera 必须精炼（每个不超过12个中文字），适合拍摄现场手机屏幕快速扫视。'
+      ].join('\n');
+
+      const genRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { file_data: { mime_type: fileObj.mimeType || mimeType, file_uri: fileObj.uri } },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.2
+            }
+          })
+        }
+      );
+
+      if (!genRes.ok) {
+        const errText = await genRes.text();
+        throw new Error(`Gemini 分析失败 (${genRes.status}): ${errText.slice(0, 200)}`);
+      }
+
+      const genJson = await genRes.json();
+      const rawText = genJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const rawShots = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
+
+      const shots = rawShots
+        .map(s => ({
+          time: Math.max(0, Number(s.time) || 0),
+          subject: String(s.subject || '').trim(),
+          camera: String(s.camera || '').trim()
+        }))
+        .filter(s => s.subject || s.camera)
+        .sort((a, b) => a.time - b.time);
+
+      res.json({ shots });
+    } catch (e) {
+      res.status(502).json({ error: e.message || 'AI 分镜分析失败' });
+    } finally {
+      if (uploadedFileName) {
+        fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${uploadedFileName}?key=${encodeURIComponent(apiKey)}`,
+          { method: 'DELETE' }
+        ).catch(() => {});
+      }
+    }
+  }
+);
 
 // ── MongoDB ─────────────────────────────────────────────────────────────────
 if (process.env.MONGODB_URI) {
