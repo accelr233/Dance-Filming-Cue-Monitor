@@ -166,17 +166,30 @@ app.post('/api/video/fetch', async (req, res) => {
   };
 
   try {
+    const host = parsedUrl.hostname.toLowerCase();
+    const isBilibili = host.includes('bilibili.com') || host.includes('b23.tv');
+    const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
     const args = [
       '--no-playlist',
       '--no-warnings',
+      '--retries', '3',
+      '--fragment-retries', '3',
       '--max-filesize', '80M',
+      '--user-agent', ua,
       '-f', 'best[height<=480][ext=mp4]/bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]/best',
       '--merge-output-format', 'mp4',
       '--print-to-file', 'title', 'title.txt',
-      '-o', 'video.%(ext)s',
-      '--',
-      parsedUrl.toString()
+      '-o', 'video.%(ext)s'
     ];
+
+    if (isBilibili) {
+      // Workaround for Bilibili CDN HTTP 567 error on cloud servers
+      args.push('--add-headers', 'Range:bytes=0-');
+      args.push('--add-headers', 'Referer:https://www.bilibili.com/');
+    }
+
+    args.push('--', parsedUrl.toString());
 
     await runYtDlp(args, tmpDir);
 
