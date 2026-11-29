@@ -1,0 +1,31 @@
+steps:
+  # 1. Build container image using Dockerfile (Node 20 + ffmpeg + yt-dlp)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/dance-filming-cue-monitor:$COMMIT_SHA'
+      - '.'
+
+  # 2. Push container image to registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/dance-filming-cue-monitor:$COMMIT_SHA'
+
+  # 3. Deploy new revision to Cloud Run (keeps existing env vars & settings)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'dance-filming-cue-monitor'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/dance-filming-cue-monitor:$COMMIT_SHA'
+      - '--region'
+      - 'asia-northeast1'
+      - '--platform'
+      - 'managed'
+
+images:
+  - 'gcr.io/$PROJECT_ID/dance-filming-cue-monitor:$COMMIT_SHA'
