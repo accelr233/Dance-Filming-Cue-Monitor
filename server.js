@@ -37,94 +37,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// ── Lyrics Auto-Fetch API (LRCLIB primary + NetEase fallback) ────────────────
-async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 8000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
-    if (!res.ok) throw new Error(`上游返回 HTTP ${res.status}`);
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// GET /api/lyrics/search?q=keyword&source=lrclib|netease
-app.get('/api/lyrics/search', async (req, res) => {
-  const q = (req.query.q || '').trim();
-  const source = (req.query.source || 'lrclib').toLowerCase();
-  if (!q) return res.status(400).json({ error: '请输入歌名或歌手关键词' });
-
-  try {
-    if (source === 'netease') {
-      const url = `https://music.163.com/api/search/get/web?s=${encodeURIComponent(q)}&type=1&limit=15`;
-      const data = await fetchJsonWithTimeout(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Referer': 'https://music.163.com/'
-        }
-      });
-      const songs = data?.result?.songs || [];
-      const results = songs.map(s => ({
-        id: String(s.id),
-        source: 'netease',
-        title: s.name || '',
-        artist: (s.artists || []).map(a => a.name).join(' / '),
-        album: s.album?.name || '',
-        duration: Math.round((s.duration || 0) / 1000),
-        hasSynced: true,
-        syncedLyrics: ''
-      }));
-      return res.json(results);
-    }
-
-    // Default: LRCLIB
-    const url = `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`;
-    const items = await fetchJsonWithTimeout(url, {
-      headers: { 'User-Agent': 'DanceFilmingCueMonitor/2.0 (https://lrclib.net)' }
-    });
-    const results = (Array.isArray(items) ? items : [])
-      .map(item => ({
-        id: String(item.id),
-        source: 'lrclib',
-        title: item.trackName || item.name || '',
-        artist: item.artistName || '',
-        album: item.albumName || '',
-        duration: Math.round(item.duration || 0),
-        hasSynced: Boolean(item.syncedLyrics),
-        syncedLyrics: item.syncedLyrics || ''
-      }))
-      // Put synced lyrics results first
-      .sort((a, b) => Number(b.hasSynced) - Number(a.hasSynced))
-      .slice(0, 20);
-    res.json(results);
-  } catch (e) {
-    res.status(502).json({ error: `歌词搜索失败：${e.message || '网络异常'}` });
-  }
-});
-
-// GET /api/lyrics/netease/:id — fetch LRC for a specific NetEase song ID
-app.get('/api/lyrics/netease/:id', async (req, res) => {
-  const id = String(req.params.id || '').replace(/[^0-9]/g, '');
-  if (!id) return res.status(400).json({ error: '无效的歌曲 ID' });
-  try {
-    const url = `https://music.163.com/api/song/lyric?id=${id}&lv=1&kv=1&tv=-1`;
-    const data = await fetchJsonWithTimeout(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Referer': 'https://music.163.com/'
-      }
-    });
-    const syncedLyrics = data?.lrc?.lyric || '';
-    if (!syncedLyrics) return res.status(404).json({ error: '该歌曲暂无带时间轴的歌词' });
-    res.json({ syncedLyrics });
-  } catch (e) {
-    res.status(502).json({ error: `获取网易云歌词失败：${e.message || '网络异常'}` });
-  }
-});
-
-// ── Video Extraction (yt-dlp) & AI Shot Analysis (Gemini 2.5 Flash) ──────────
+// ── Video Extraction (yt-dlp) & AI Shot Analysis (Gemini) ──────────────────────
 function resolveYtDlpBin() {
   if (process.env.YTDLP_BIN) return process.env.YTDLP_BIN;
   if (fs.existsSync('/usr/local/bin/yt-dlp')) return '/usr/local/bin/yt-dlp';
@@ -232,37 +145,75 @@ app.post('/api/video/fetch', async (req, res) => {
 });
 
 const STORYBOARD_PROMPT = [
-  '你是一名专业的舞蹈翻跳摄影指导。请仔细观看整段舞蹈视频，按时间顺序分析每一次「镜头切换」或「明显运镜/构图变化」，生成拍摄分镜时间轴。',
+  '你是一名专业的舞蹈翻拍现场摄影指导。请仔细观看整段舞蹈视频，为「单机位摄影师实拍提词器」生成精炼、可实操的拍摄分镜时间轴（不要做成逐秒剪辑切镜表）。',
   '请严格输出合法的 JSON 对象，格式如下（不要输出任何 Markdown 代码块或多余解释）：',
   '{',
+  '  "dancers": [',
+  '    { "id": "A·白衣长发", "desc": "白色上衣、长直发（仅用于识别的外观特征）" }',
+  '  ],',
   '  "shots": [',
   '    {',
   '      "time": 0.0,',
-  '      "subject": "简短描述当前画面重点拍摄的人（用站位+衣着特征，如：全员、中间黑衣、左侧白T、右二红裙）",',
-  '      "camera": "简短的景别与运镜手法（如：全景固定、中景推近、特写跟拍、左移横摇、拉远全景、低机位仰拍、切镜特写）"',
+  '      "subject": "全员",',
+  '      "camera": "远景推近→全景固定"',
+  '    },',
+  '    {',
+  '      "time": 5.0,',
+  '      "subject": "A·白衣长发",',
+  '      "camera": "中景推近→特写跟拍→横摇"',
   '    }',
   '  ]',
   '}',
-  '要求：',
-  '1. time 为数字（单位：秒，可保留1位小数），按从小到大排列，从视频开始一直覆盖到结尾。',
-  '2. 如果视频有硬切镜头，精准标出每次切镜的秒数；如果是一镜到底跟拍，在焦点人物切换或运镜手法明显变化时分段。',
-  '3. 同一段视频中，尽量对同一个舞者保持一致的衣着特征称呼（例如一直叫「黑衣短发」或「白T」），方便摄影师后续一键替换成真实舞者名字。',
-  '4. subject 和 camera 必须精炼（每个不超过12个中文字），适合拍摄现场手机屏幕快速扫视。'
+  '严格要求：',
+  '1. 【先识别固定人物】先在 dancers 数组中列出视频里所有舞者，每人分配一个唯一且固定的短代号，格式为「字母·外观特征」（如 A·白衣长发、B·黑卫衣短发、C·红裙马尾）。禁止使用「左/中/右/前/后/C位」等会随走位变化的词，确保同一个人从头到尾代号 100% 一致，方便后续一键分组替换成真实舞者名字。',
+  '2. 【统一 subject 格式】每条 shot 的 subject 只能填以下三种之一：「全员」、单个舞者代号（如「A·白衣长发」）、或多人组合（按字母顺序用顿号连接，如「A·白衣长发、B·黑卫衣短发」）。',
+  '3. 【绝不遗漏人物切换】从 0 秒一直完整分析到视频结尾，只要拍摄主体（人或组合）发生切换——哪怕只有 0.8～1 秒的单人特写或副歌快速轮切——都必须准确标出时间并单独记录，严禁为了减少条数而跳过任何舞者的镜头！',
+  '4. 【仅合并连续同一主体】只有当连续一段时间内都在拍同一个人或同一组人时，才合并为一条分镜，并把这段期间的所有关键景别与运镜变化按时间顺序用「→」写在 camera 里（如「中景推近→特写跟拍→拉远全景」），保留完整运镜轨迹。',
+  '5. 【仅过滤无关画面】忽略「观众」「台下」「纯舞台空镜/灯光」这类非舞者镜头，不要让它们打断前后同一主体的连续拍摄。',
+  '6. 【时间与文字规范】time 为数字（单位：秒，可保留1位小数），按从小到大排列覆盖全曲。camera 简洁精准，方便摄影师现场扫视。'
 ].join('\n');
+
+const IGNORED_SUBJECT_RE = /^(观众|台下|观众席|空镜|舞台空镜|灯光|片头|片尾|字幕)$/;
+
+function mergeCameraMoves(camA, camB) {
+  const moves = [];
+  for (const raw of [camA, camB]) {
+    const parts = String(raw || '')
+      .split(/[→\->,，、]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    for (const p of parts) {
+      if (moves[moves.length - 1] !== p) moves.push(p);
+    }
+  }
+  return moves.join('→');
+}
 
 function parseGeminiShots(genJson) {
   const rawText = genJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
   const parsed = JSON.parse(cleaned);
   const rawShots = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
-  return rawShots
+  const sorted = rawShots
     .map(s => ({
       time: Math.max(0, Number(s.time) || 0),
       subject: String(s.subject || '').trim(),
       camera: String(s.camera || '').trim()
     }))
-    .filter(s => s.subject || s.camera)
+    .filter(s => (s.subject || s.camera) && !IGNORED_SUBJECT_RE.test(s.subject))
     .sort((a, b) => a.time - b.time);
+
+  // Merge consecutive shots with the same subject into a single filming segment
+  const merged = [];
+  for (const shot of sorted) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.subject && prev.subject === shot.subject) {
+      prev.camera = mergeCameraMoves(prev.camera, shot.camera);
+    } else {
+      merged.push({ ...shot });
+    }
+  }
+  return merged;
 }
 
 const ALLOWED_GEMINI_MODELS = new Set([
@@ -278,7 +229,13 @@ function resolveGeminiModel(requested) {
   return (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').trim();
 }
 
-// POST /api/video/analyze-url  { url, model? } -> Gemini direct YouTube URL analysis (zero download!)
+function resolveVideoFps(requested) {
+  const n = Number(requested);
+  if (n === 1 || n === 2) return n;
+  return 2;
+}
+
+// POST /api/video/analyze-url  { url, model?, fps? } -> Gemini direct YouTube URL analysis (zero download!)
 app.post('/api/video/analyze-url', async (req, res) => {
   const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
   if (!apiKey) {
@@ -290,6 +247,7 @@ app.post('/api/video/analyze-url', async (req, res) => {
   if (!rawUrl) return res.status(400).json({ error: '缺少视频链接' });
 
   const model = resolveGeminiModel(req.body?.model);
+  const fps = resolveVideoFps(req.body?.fps);
 
   try {
     const genRes = await fetch(
@@ -300,7 +258,10 @@ app.post('/api/video/analyze-url', async (req, res) => {
         body: JSON.stringify({
           contents: [{
             parts: [
-              { file_data: { mime_type: 'video/mp4', file_uri: rawUrl } },
+              {
+                file_data: { mime_type: 'video/mp4', file_uri: rawUrl },
+                video_metadata: { fps }
+              },
               { text: STORYBOARD_PROMPT }
             ]
           }],
@@ -398,27 +359,9 @@ app.post(
       }
       if (fileObj.state === 'FAILED') throw new Error('Gemini 无法解析该视频格式');
 
-      // 4. Ask Gemini 3.5 Flash Lite to analyze dance shots & camera movements
-      const prompt = [
-        '你是一名专业的舞蹈翻跳摄影指导。请仔细观看整段舞蹈视频，按时间顺序分析每一次「镜头切换」或「明显运镜/构图变化」，生成拍摄分镜时间轴。',
-        '请严格输出合法的 JSON 对象，格式如下（不要输出任何 Markdown 代码块或多余解释）：',
-        '{',
-        '  "shots": [',
-        '    {',
-        '      "time": 0.0,',
-        '      "subject": "简短描述当前画面重点拍摄的人（用站位+衣着特征，如：全员、中间黑衣、左侧白T、右二红裙）",',
-        '      "camera": "简短的景别与运镜手法（如：全景固定、中景推近、特写跟拍、左移横摇、拉远全景、低机位仰拍、切镜特写）"',
-        '    }',
-        '  ]',
-        '}',
-        '要求：',
-        '1. time 为数字（单位：秒，可保留1位小数），按从小到大排列，从视频开始一直覆盖到结尾。',
-        '2. 如果视频有硬切镜头，精准标出每次切镜的秒数；如果是一镜到底跟拍，在焦点人物切换或运镜手法明显变化时分段。',
-        '3. 同一段视频中，尽量对同一个舞者保持一致的衣着特征称呼（例如一直叫「黑衣短发」或「白T」），方便摄影师后续一键替换成真实舞者名字。',
-        '4. subject 和 camera 必须精炼（每个不超过12个中文字），适合拍摄现场手机屏幕快速扫视。'
-      ].join('\n');
-
+      // 4. Ask Gemini to analyze dance shots & camera movements (reusing shared prompt & merger)
       const model = resolveGeminiModel(req.query?.model || req.headers['x-gemini-model']);
+      const fps = resolveVideoFps(req.query?.fps || req.headers['x-gemini-fps']);
       const genRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -427,8 +370,11 @@ app.post(
           body: JSON.stringify({
             contents: [{
               parts: [
-                { file_data: { mime_type: fileObj.mimeType || mimeType, file_uri: fileObj.uri } },
-                { text: prompt }
+                {
+                  file_data: { mime_type: fileObj.mimeType || mimeType, file_uri: fileObj.uri },
+                  video_metadata: { fps }
+                },
+                { text: STORYBOARD_PROMPT }
               ]
             }],
             generationConfig: {
@@ -445,20 +391,7 @@ app.post(
       }
 
       const genJson = await genRes.json();
-      const rawText = genJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
-      const rawShots = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
-
-      const shots = rawShots
-        .map(s => ({
-          time: Math.max(0, Number(s.time) || 0),
-          subject: String(s.subject || '').trim(),
-          camera: String(s.camera || '').trim()
-        }))
-        .filter(s => s.subject || s.camera)
-        .sort((a, b) => a.time - b.time);
-
+      const shots = parseGeminiShots(genJson);
       res.json({ shots });
     } catch (e) {
       res.status(502).json({ error: e.message || 'AI 分镜分析失败' });

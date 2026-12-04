@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#0e131a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cue Monitor">
@@ -16,17 +16,17 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0a0a0a;
-      --panel: #111111;
-      --panel-2: #1a1a1a;
-      --text: #ececec;
-      --muted: #525252;
-      --line: rgba(255,255,255,.09);
-      --accent: #ececec;
+      --bg: #0e131a;
+      --panel: #161d27;
+      --panel-2: #1e2734;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(148,163,184,.16);
+      --accent: #fbbf24;
       --accent-2: #34d399;
       --danger: #f87171;
-      --blue: #93c5fd;
-      --shadow: 0 24px 64px rgba(0,0,0,.6);
+      --blue: #60a5fa;
+      --shadow: 0 20px 50px rgba(0,0,0,.42);
       font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -41,7 +41,10 @@
     body {
       margin: 0;
       min-height: 100svh;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(52,211,153,.10), transparent 36rem),
+        radial-gradient(circle at 85% 15%, rgba(251,191,36,.07), transparent 28rem),
+        var(--bg);
       color: var(--text);
     }
 
@@ -665,117 +668,226 @@
     }
     #mediaPlayer.is-audio { max-height: 44px; background: transparent; }
 
-    /* Lobby name input */
-    .lobby-fields { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    .lobby-fields input { width: 200px; }
-
-    /* Maker / Library links */
-    .maker-link {
-      display: inline-flex; align-items: center; gap: 7px;
-      margin-top: 10px;
-      padding: 10px 22px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,.1);
-      background: rgba(255,255,255,.04);
+    /* ── Redesigned mobile-friendly lobby & unified slate theme ── */
+    .lobby {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% -5%, rgba(52,211,153,.12), transparent 32rem),
+        radial-gradient(circle at 85% 20%, rgba(251,191,36,.08), transparent 26rem),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding:
+        calc(env(safe-area-inset-top, 0px) + 20px)
+        max(18px, env(safe-area-inset-right, 0px))
+        calc(env(safe-area-inset-bottom, 0px) + 20px)
+        max(18px, env(safe-area-inset-left, 0px));
+      overflow-y: auto;
+    }
+    .lobby-shell {
+      width: min(100%, 400px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .lobby-brand {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .lobby-logo {
+      width: 52px; height: 52px;
+      margin: 0 auto 10px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(52,211,153,.2), rgba(251,191,36,.18));
+      border: 1px solid rgba(52,211,153,.32);
+      display: grid; place-items: center;
+      font-size: 24px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.28);
+    }
+    .lobby-brand h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -.01em;
       color: var(--text);
-      font-size: 14px; font-weight: 600;
+    }
+    .lobby-brand p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .lobby-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lobby-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    .lobby-fields input {
+      width: 100%;
+      height: 48px;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: 1px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 12px;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .lobby-fields input::placeholder { color: var(--muted); font-weight: 400; letter-spacing: 0; }
+    .lobby-fields input:focus { border-color: var(--accent-2); background: rgba(30,39,52,.95); }
+    .role-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .role-buttons button {
+      width: 100%;
+      height: 50px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      transition: transform .1s, opacity .15s, background .15s;
+    }
+    .role-buttons button:active { transform: scale(.98); }
+    .role-buttons .primary {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #0e131a;
+      box-shadow: 0 6px 20px rgba(251,191,36,.24);
+    }
+    .role-buttons .secondary {
+      background: rgba(52,211,153,.10);
+      border: 1px solid rgba(52,211,153,.38);
+      color: var(--accent-2);
+    }
+    .role-buttons .secondary:hover { background: rgba(52,211,153,.16); }
+
+    .lobby-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .maker-link {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-top: 0;
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      transition: background .15s, border-color .15s;
+      transition: background .15s, border-color .15s, transform .1s;
     }
-    .maker-link:hover {
-      background: rgba(255,255,255,.09);
-      border-color: rgba(255,255,255,.25);
+    .maker-link:active { transform: scale(.98); }
+    .maker-link:hover { background: var(--panel-2); border-color: rgba(148,163,184,.32); }
+    .maker-link .tool-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
+    .maker-link .tool-sub { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .maker-link.tool-ai {
+      border-color: rgba(52,211,153,.28);
+      background: linear-gradient(150deg, rgba(52,211,153,.10), var(--panel) 65%);
+    }
+    .maker-link.tool-lib {
+      border-color: rgba(251,191,36,.28);
+      background: linear-gradient(150deg, rgba(251,191,36,.10), var(--panel) 65%);
     }
 
-    /* ── Theme toggle button ───────────────────── */
-    .theme-toggle-btn {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid rgba(255,255,255,.12);
-      background: rgba(255,255,255,.05);
-      color: var(--muted); font-size: 15px;
-      cursor: pointer; display: grid; place-items: center;
-      transition: all .18s; flex-shrink: 0;
-    }
-    .theme-toggle-btn:hover { background: rgba(255,255,255,.12); color: var(--text); }
-    [data-theme="classic"] .theme-toggle-btn { color: var(--accent); border-color: rgba(255,204,77,.35); }
-
-    /* ── Classic theme overrides ───────────────── */
-    [data-theme="classic"] {
-      --bg: #101418; --panel: #171d22; --panel-2: #20272d;
-      --text: #f5f7f8; --muted: #9ba8af; --line: #2f3940;
-      --accent: #ffcc4d; --accent-2: #42d3a5; --danger: #ff6b6b;
-      --shadow: 0 20px 60px rgba(0,0,0,.35);
-    }
-    [data-theme="classic"] body {
+    /* Unified monitor accent polish */
+    .hero {
       background:
-        radial-gradient(circle at 14% 0%, rgba(255,204,77,.12), transparent 30rem),
-        linear-gradient(145deg, #101418 0%, #152026 45%, #101418 100%);
-    }
-    [data-theme="classic"] .hero {
-      background:
-        linear-gradient(150deg, rgba(255,204,77,.16), transparent 42%),
-        linear-gradient(0deg, rgba(0,0,0,.16), rgba(0,0,0,.16)),
+        linear-gradient(155deg, rgba(251,191,36,.10), transparent 44%),
         var(--panel);
     }
-    [data-theme="classic"] .now-playing {
-      background: rgba(66,211,165,.12); border-color: rgba(66,211,165,.3); border-radius: 12px;
+    .now-playing {
+      background: rgba(52,211,153,.12);
+      border-color: rgba(52,211,153,.32);
+      border-radius: 14px;
     }
-    [data-theme="classic"] .now-playing-dot { box-shadow: 0 0 8px rgba(66,211,165,.7); }
-    [data-theme="classic"] .now-playing-label { color: var(--accent-2); }
-    [data-theme="classic"] .now-playing-elapsed { color: rgba(66,211,165,.6); }
-    [data-theme="classic"] .now-playing-text { color: var(--accent-2); }
-    [data-theme="classic"] .now-playing-shot { color: rgba(66,211,165,.65); }
-    [data-theme="classic"] .now-playing.idle { background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.08); }
-    [data-theme="classic"] .now-playing.idle .now-playing-dot { background: var(--muted); box-shadow: none; }
-    [data-theme="classic"] .now-playing.idle .now-playing-label,
-    [data-theme="classic"] .now-playing.idle .now-playing-text { color: var(--muted); }
-    [data-theme="classic"] .countdown {
-      color: var(--accent); font-weight: 800;
-      text-shadow: 0 10px 32px rgba(255,204,77,.18);
-      letter-spacing: normal;
+    .now-playing-dot { box-shadow: 0 0 8px rgba(52,211,153,.7); }
+    .now-playing-label, .now-playing-text { color: var(--accent-2); }
+    .now-playing-elapsed, .now-playing-shot { color: rgba(52,211,153,.78); }
+    .now-playing.idle { background: rgba(148,163,184,.07); border-color: var(--line); }
+    .now-playing.idle .now-playing-dot { background: var(--muted); box-shadow: none; }
+    .now-playing.idle .now-playing-label,
+    .now-playing.idle .now-playing-text { color: var(--muted); }
+    .countdown {
+      color: var(--accent);
+      font-weight: 800;
+      text-shadow: 0 10px 28px rgba(251,191,36,.18);
     }
-    [data-theme="classic"] .primary { color: #101418; background: var(--accent); }
-    [data-theme="classic"] .secondary.blue { border-color: rgba(98,180,255,.55); color: #d9ecff; }
-    [data-theme="classic"] .secondary.active { border-color: rgba(66,211,165,.72); color: var(--accent-2); }
-    [data-theme="classic"] .cue-item.active { border-color: rgba(66,211,165,.65); background: rgba(66,211,165,.08); }
-    [data-theme="classic"] .cue-item.next { border-color: rgba(255,204,77,.65); }
-    [data-theme="classic"] .cue-time { color: var(--accent); font-weight: 800; }
-    [data-theme="classic"] .cue-item.done { opacity: .4; border-color: rgba(66,211,165,.4); }
-    [data-theme="classic"] .cue-item.done .cue-time { color: var(--accent-2); }
-    [data-theme="classic"] .client-dot { box-shadow: 0 0 6px var(--accent-2); }
-    [data-theme="classic"] .online-user-dot.host { box-shadow: 0 0 5px rgba(255,204,77,.5); }
-    [data-theme="classic"] .online-user-dot.client { box-shadow: 0 0 5px rgba(66,211,165,.5); }
-    [data-theme="classic"] .maker-link:first-of-type {
-      border: 1px dashed rgba(66,211,165,.4); background: rgba(66,211,165,.07); color: var(--accent-2);
-    }
-    [data-theme="classic"] .maker-link:first-of-type:hover {
-      background: rgba(66,211,165,.14); border-color: rgba(66,211,165,.7);
-    }
-    [data-theme="classic"] .progress-fill {
-      background: linear-gradient(90deg, var(--blue), var(--accent-2));
-    }
-    [data-theme="classic"] .play-btn { background: var(--accent); color: #101418; }
+    .primary { color: #0e131a; background: var(--accent); }
+    .secondary.blue { border-color: rgba(96,165,250,.48); color: #dbeafe; }
+    .secondary.active { border-color: rgba(52,211,153,.68); color: var(--accent-2); }
+    .cue-item.active { border-color: rgba(52,211,153,.62); background: rgba(52,211,153,.09); }
+    .cue-item.next { border-color: rgba(251,191,36,.62); }
+    .cue-time { color: var(--accent); font-weight: 800; }
+    .cue-item.done { opacity: .45; border-color: rgba(52,211,153,.32); }
+    .cue-item.done .cue-time { color: var(--accent-2); }
+    .client-dot { box-shadow: 0 0 6px var(--accent-2); }
+    .online-user-dot.host { background: var(--accent); box-shadow: 0 0 5px rgba(251,191,36,.5); }
+    .online-user-dot.client { box-shadow: 0 0 5px rgba(52,211,153,.5); }
+    .progress-fill { background: linear-gradient(90deg, var(--blue), var(--accent-2)); }
+    .play-btn { background: var(--accent); color: #0e131a; }
   </style>
-  <script>
-    (function(){var t=localStorage.getItem('cue-monitor-theme');if(t==='classic')document.documentElement.setAttribute('data-theme','classic');}());
-  </script>
 </head>
 <body>
   <div id="lobby" class="lobby">
-    <h1>舞蹈跟拍监视器</h1>
-    <div class="lobby-fields">
-      <input type="text" id="userName" placeholder="你的名字" maxlength="12" autocomplete="off">
-      <input type="text" id="roomCode" placeholder="房间号" maxlength="4" autocomplete="off">
+    <div class="lobby-shell">
+      <div class="lobby-brand">
+        <div class="lobby-logo">🎥</div>
+        <h1>舞蹈跟拍监视器</h1>
+        <p>多机位实时同步提词 · AI 智能分镜</p>
+      </div>
+
+      <div class="lobby-card">
+        <div class="lobby-fields">
+          <input type="text" id="userName" placeholder="你的名字" maxlength="12" autocomplete="off">
+          <input type="text" id="roomCode" placeholder="房间号" maxlength="4" autocomplete="off">
+        </div>
+        <div class="role-buttons">
+          <button id="joinHostBtn" class="primary">我是控制端 (Host)</button>
+          <button id="joinClientBtn" class="secondary">我是摄影师 (Client)</button>
+        </div>
+      </div>
+
+      <div class="lobby-tools">
+        <a href="/maker.html" class="maker-link tool-ai">
+          <span class="tool-icon">🎬</span>
+          <span>制作提示词</span>
+          <span class="tool-sub">AI 分析分镜 / 打点</span>
+        </a>
+        <a href="/library.html" class="maker-link tool-lib">
+          <span class="tool-icon">🎵</span>
+          <span>歌曲提示词库</span>
+          <span class="tool-sub">浏览与一键导入</span>
+        </a>
+      </div>
+
+      <div id="pwaStatus" style="margin-top:4px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6;"></div>
     </div>
-    <div class="role-buttons">
-      <button id="joinHostBtn" class="primary">我是控制端 (Host)</button>
-      <button id="joinClientBtn" class="secondary">我是摄影师 (Client)</button>
-    </div>
-    <a href="/maker.html" class="maker-link">🎬 制作提示词</a>
-    <a href="/library.html" class="maker-link" style="border-color:rgba(255,204,77,.4);background:rgba(255,204,77,.07);color:var(--accent);">🎵 歌曲提示词库</a>
-    <div id="pwaStatus" style="margin-top:14px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6;"></div>
-    <button class="theme-toggle-btn" id="themeToggleBtn" title="切换配色风格" style="margin-top:14px;width:auto;border-radius:999px;padding:0 16px;height:34px;font-size:13px;font-weight:600;letter-spacing:.02em;">◑ 切换配色</button>
   </div>
 
   <main class="app" id="app" style="display: none;">
@@ -786,7 +898,6 @@
       </div>
       <div class="icon-row">
         <span class="client-badge" id="clientBadge" title="已连接设备数"><span class="client-dot"></span><span id="clientCount">0</span> 在线</span>
-        <button class="icon-btn theme-toggle-btn" id="themeToggleBtnApp" type="button" title="切换配色">◑</button>
         <button class="icon-btn" id="fullscreenBtn" type="button" title="全屏">FS</button>
         <button class="icon-btn" id="wakeBtn" type="button" title="保持亮屏">ON</button>
       </div>
@@ -1508,33 +1619,6 @@
     }
     // Keep Render free-tier alive (ping every 5 min)
     setInterval(() => fetch('/ping').catch(() => {}), 5 * 60 * 1000);
-
-    // ── Theme toggle ───────────────────────────────
-    (function() {
-      const THEME_KEY = 'cue-monitor-theme';
-      let current = localStorage.getItem(THEME_KEY) || 'mono';
-
-      function applyTheme(t) {
-        current = t;
-        document.documentElement.setAttribute('data-theme', t === 'classic' ? 'classic' : '');
-        localStorage.setItem(THEME_KEY, t);
-        const label = t === 'classic' ? '◑ 经典配色' : '◑ 专业配色';
-        const btn1 = document.getElementById('themeToggleBtn');
-        const btn2 = document.getElementById('themeToggleBtnApp');
-        if (btn1) btn1.textContent = label;
-        if (btn2) btn2.title = t === 'classic' ? '切换至专业配色' : '切换至经典配色';
-      }
-
-      function toggle() { applyTheme(current === 'classic' ? 'mono' : 'classic'); }
-
-      const btn1 = document.getElementById('themeToggleBtn');
-      const btn2 = document.getElementById('themeToggleBtnApp');
-      if (btn1) btn1.addEventListener('click', toggle);
-      if (btn2) btn2.addEventListener('click', toggle);
-
-      // Set initial label
-      applyTheme(current);
-    })();
 
     // ── PWA Service Worker & Offline Status ─────────
     (function() {
