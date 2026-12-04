@@ -486,6 +486,20 @@
     }
     .ai-analyze-btn:active { transform: scale(.98); }
     .ai-analyze-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .ai-analyze-wrap {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ai-model-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .ai-model-select {
+      flex: 1; height: 36px; padding: 0 10px;
+      border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card-2, #161822); color: var(--text, #f3f4f6);
+      font-size: 13px; font-weight: 600; outline: none;
+    }
+    .ai-model-select:focus { border-color: #34d399; }
     .shot-camera-pill {
       display: inline-block; font-size: 11px; font-weight: 700;
       padding: 2px 7px; border-radius: 6px; margin-left: 6px;
@@ -600,10 +614,21 @@
       <span class="hint" id="cueCountLabel" style="font-weight:600;"></span>
     </div>
 
-    <!-- AI Shot / Camera Analysis button -->
-    <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button" style="display:none;">
-      <span>🤖</span> AI 自动分析分镜与运镜
-    </button>
+    <!-- AI Shot / Camera Analysis button + model selector -->
+    <div class="ai-analyze-wrap" id="aiAnalyzeWrap" style="display:none;">
+      <div class="ai-model-row">
+        <span>AI 模型</span>
+        <select class="ai-model-select" id="aiModelSelect">
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen（推荐 · 均衡高速）</option>
+          <option value="gemini-4-neon">Gemini 4 Neon（高精度 · 更细致）</option>
+          <option value="gemini-4-carbon">Gemini 4 Carbon（顶配 · 深度思考）</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite（轻量最省钱）</option>
+        </select>
+      </div>
+      <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button">
+        <span>🤖</span> AI 自动分析分镜与运镜
+      </button>
+    </div>
     <p class="fetch-status" id="aiAnalyzeStatus" style="margin-top:-8px;display:none;"></p>
 
     <!-- AI Storyboard Timeline Panel -->
@@ -984,7 +1009,7 @@ function loadYoutubeDirect(url) {
 
   $('ytContainer').style.display = '';
   $('ytIframe').src = `https://www.youtube.com/embed/${vid}?enablejsapi=1&playsinline=1&rel=0`;
-  $('aiAnalyzeBtn').style.display = 'flex';
+  $('aiAnalyzeWrap').style.display = 'flex';
   $('aiAnalyzeStatus').style.display = 'block';
   $('aiAnalyzeStatus').className = 'fetch-status ok';
   $('aiAnalyzeStatus').textContent = '✓ 已启用 YouTube 直连模式：点下方按钮由 Gemini 直接观看分析分镜（无需下载视频）。';
@@ -1227,7 +1252,7 @@ function loadFile(file, customTitle = '') {
     audioContainer.style.display = 'flex';
     // Hide zone buttons & AI video analyzer (audio-only)
     videoZones.style.display = 'none';
-    $('aiAnalyzeBtn').style.display = 'none';
+    $('aiAnalyzeWrap').style.display = 'none';
     $('aiAnalyzeStatus').style.display = 'none';
   } else {
     // Revoke old audio src if any
@@ -1238,7 +1263,7 @@ function loadFile(file, customTitle = '') {
     videoContainer.style.display = '';
     audioContainer.style.display = 'none';
     videoZones.style.display = '';
-    $('aiAnalyzeBtn').style.display = 'flex';
+    $('aiAnalyzeWrap').style.display = 'flex';
     $('aiAnalyzeStatus').style.display = 'none';
   }
 
@@ -1494,6 +1519,8 @@ let shotOffset = 0;
 let expandedShotId = null;
 let shotNextId = 1;
 
+const aiAnalyzeWrap = $('aiAnalyzeWrap');
+const aiModelSelect = $('aiModelSelect');
 const aiAnalyzeBtn = $('aiAnalyzeBtn');
 const aiAnalyzeStatus = $('aiAnalyzeStatus');
 const shotPanel = $('shotPanel');
@@ -1501,27 +1528,42 @@ const shotList = $('shotList');
 const shotCountBadge = $('shotCountBadge');
 const shotOffsetPill = $('shotOffsetPill');
 
+// Remember last selected Gemini model
+try {
+  const savedModel = localStorage.getItem('dcm_gemini_model');
+  if (savedModel && [...aiModelSelect.options].some(o => o.value === savedModel)) {
+    aiModelSelect.value = savedModel;
+  }
+} catch {}
+aiModelSelect.addEventListener('change', () => {
+  try { localStorage.setItem('dcm_gemini_model', aiModelSelect.value); } catch {}
+});
+
 aiAnalyzeBtn.addEventListener('click', async () => {
   if (!currentYoutubeUrl && (!currentMediaBlob || isAudioMode)) {
     alert('请先提取或上传视频文件');
     return;
   }
+  const selectedModel = aiModelSelect.value || 'gemini-4-hydrogen';
+  const selectedLabel = aiModelSelect.options[aiModelSelect.selectedIndex]?.text.split('（')[0] || selectedModel;
+
   aiAnalyzeBtn.disabled = true;
+  aiModelSelect.disabled = true;
   aiAnalyzeBtn.innerHTML = '<span>⏳</span> AI 正在观看视频分析分镜与运镜…';
   aiAnalyzeStatus.style.display = 'block';
   aiAnalyzeStatus.className = 'fetch-status';
   aiAnalyzeStatus.textContent = currentYoutubeUrl
-    ? '正在让 Gemini 2.5 Flash 直接观看 YouTube 视频分析分镜与运镜（约 15～35 秒）…'
-    : `正在上传视频（${fmtSize(currentMediaBlob.size)}）给 Gemini 2.5 Flash 分析，约需 20～45 秒…`;
+    ? `正在让 ${selectedLabel} 直接观看 YouTube 视频分析分镜与运镜（约 15～35 秒）…`
+    : `正在上传视频（${fmtSize(currentMediaBlob.size)}）给 ${selectedLabel} 分析，约需 20～45 秒…`;
 
   try {
     const res = currentYoutubeUrl
       ? await fetch('/api/video/analyze-url', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: currentYoutubeUrl })
+          body: JSON.stringify({ url: currentYoutubeUrl, model: selectedModel })
         })
-      : await fetch('/api/video/analyze', {
+      : await fetch(`/api/video/analyze?model=${encodeURIComponent(selectedModel)}`, {
           method: 'POST',
           headers: { 'Content-Type': currentMediaBlob.type || 'video/mp4' },
           body: currentMediaBlob
@@ -1552,6 +1594,7 @@ aiAnalyzeBtn.addEventListener('click', async () => {
     aiAnalyzeStatus.textContent = `❌ ${e.message || 'AI 分镜分析失败'}`;
   } finally {
     aiAnalyzeBtn.disabled = false;
+    aiModelSelect.disabled = false;
     aiAnalyzeBtn.innerHTML = '<span>🤖</span> AI 自动分析分镜与运镜';
   }
 });
@@ -1806,7 +1849,7 @@ $('skipUploadToLyricsBtn').addEventListener('click', () => {
   videoContainer.style.display = 'none';
   audioContainer.style.display = 'none';
   videoZones.style.display = 'none';
-  aiAnalyzeBtn.style.display = 'none';
+  aiAnalyzeWrap.style.display = 'none';
   aiAnalyzeStatus.style.display = 'none';
   markBtn.disabled = true;
   markBtn.style.display = 'none';

@@ -265,7 +265,20 @@ function parseGeminiShots(genJson) {
     .sort((a, b) => a.time - b.time);
 }
 
-// POST /api/video/analyze-url  { url } -> Gemini 2.5 Flash direct YouTube URL analysis (zero download!)
+const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-4-hydrogen',
+  'gemini-4-neon',
+  'gemini-4-carbon',
+  'gemini-3.5-flash-lite'
+]);
+
+function resolveGeminiModel(requested) {
+  const m = String(requested || '').trim();
+  if (m && ALLOWED_GEMINI_MODELS.has(m)) return m;
+  return (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').trim();
+}
+
+// POST /api/video/analyze-url  { url, model? } -> Gemini direct YouTube URL analysis (zero download!)
 app.post('/api/video/analyze-url', async (req, res) => {
   const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
   if (!apiKey) {
@@ -276,9 +289,11 @@ app.post('/api/video/analyze-url', async (req, res) => {
   const rawUrl = String(req.body?.url || '').trim();
   if (!rawUrl) return res.status(400).json({ error: '缺少视频链接' });
 
+  const model = resolveGeminiModel(req.body?.model);
+
   try {
     const genRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -383,7 +398,7 @@ app.post(
       }
       if (fileObj.state === 'FAILED') throw new Error('Gemini 无法解析该视频格式');
 
-      // 4. Ask Gemini 2.5 Flash to analyze dance shots & camera movements
+      // 4. Ask Gemini 3.5 Flash Lite to analyze dance shots & camera movements
       const prompt = [
         '你是一名专业的舞蹈翻跳摄影指导。请仔细观看整段舞蹈视频，按时间顺序分析每一次「镜头切换」或「明显运镜/构图变化」，生成拍摄分镜时间轴。',
         '请严格输出合法的 JSON 对象，格式如下（不要输出任何 Markdown 代码块或多余解释）：',
@@ -403,8 +418,9 @@ app.post(
         '4. subject 和 camera 必须精炼（每个不超过12个中文字），适合拍摄现场手机屏幕快速扫视。'
       ].join('\n');
 
+      const model = resolveGeminiModel(req.query?.model || req.headers['x-gemini-model']);
       const genRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
