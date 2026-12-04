@@ -37,6 +37,92 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// ── Lyrics Auto-Fetch API (LRCLIB primary + NetEase fallback) ────────────────
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    if (!res.ok) throw new Error(`上游返回 HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// GET /api/lyrics/search?q=keyword&source=lrclib|netease
+app.get('/api/lyrics/search', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  const source = (req.query.source || 'lrclib').toLowerCase();
+  if (!q) return res.status(400).json({ error: '请输入歌名或歌手关键词' });
+
+  try {
+    if (source === 'netease') {
+      const url = `https://music.163.com/api/search/get/web?s=${encodeURIComponent(q)}&type=1&limit=15`;
+      const data = await fetchJsonWithTimeout(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Referer': 'https://music.163.com/'
+        }
+      });
+      const songs = data?.result?.songs || [];
+      const results = songs.map(s => ({
+        id: String(s.id),
+        source: 'netease',
+        title: s.name || '',
+        artist: (s.artists || []).map(a => a.name).join(' / '),
+        album: s.album?.name || '',
+        duration: Math.round((s.duration || 0) / 1000),
+        hasSynced: true,
+        syncedLyrics: ''
+      }));
+      return res.json(results);
+    }
+
+    // Default: LRCLIB
+    const url = `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`;
+    const items = await fetchJsonWithTimeout(url, {
+      headers: { 'User-Agent': 'DanceFilmingCueMonitor/2.0 (https://lrclib.net)' }
+    });
+    const results = (Array.isArray(items) ? items : [])
+      .map(item => ({
+        id: String(item.id),
+        source: 'lrclib',
+        title: item.trackName || item.name || '',
+        artist: item.artistName || '',
+        album: item.albumName || '',
+        duration: Math.round(item.duration || 0),
+        hasSynced: Boolean(item.syncedLyrics),
+        syncedLyrics: item.syncedLyrics || ''
+      }))
+      .sort((a, b) => Number(b.hasSynced) - Number(a.hasSynced))
+      .slice(0, 20);
+    res.json(results);
+  } catch (e) {
+    res.status(502).json({ error: `歌词搜索失败：${e.message || '网络异常'}` });
+  }
+});
+
+// GET /api/lyrics/netease/:id — fetch LRC for a specific NetEase song ID
+app.get('/api/lyrics/netease/:id', async (req, res) => {
+  const id = String(req.params.id || '').replace(/[^0-9]/g, '');
+  if (!id) return res.status(400).json({ error: '无效的歌曲 ID' });
+  try {
+    const url = `https://music.163.com/api/song/lyric?id=${id}&lv=1&kv=1&tv=-1`;
+    const data = await fetchJsonWithTimeout(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Referer': 'https://music.163.com/'
+      }
+    });
+    const syncedLyrics = data?.lrc?.lyric || '';
+    if (!syncedLyrics) return res.status(404).json({ error: '该歌曲暂无带时间轴的歌词' });
+    res.json({ syncedLyrics });
+  } catch (e) {
+    res.status(502).json({ error: `获取网易云歌词失败：${e.message || '网络异常'}` });
+  }
+});
+
 // ── Video Extraction (yt-dlp) & AI Shot Analysis (Gemini) ──────────────────────
 function resolveYtDlpBin() {
   if (process.env.YTDLP_BIN) return process.env.YTDLP_BIN;

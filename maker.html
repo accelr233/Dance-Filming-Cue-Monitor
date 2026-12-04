@@ -473,6 +473,59 @@
       font-size: 13px; font-weight: 600; outline: none;
     }
     .ai-model-select:focus { border-color: #34d399; }
+
+    /* ── 3-Mode Switcher (AI / Lyrics / Manual) ── */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .mode-tab {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all .15s;
+    }
+    .mode-tab:hover { color: var(--text); background: rgba(255,255,255,.04); }
+    .mode-tab.active {
+      background: rgba(52,211,153,.14);
+      border-color: rgba(52,211,153,.42);
+      color: var(--accent-2);
+    }
+    .mode-tab[data-mode="manual"].active {
+      background: rgba(251,191,36,.14);
+      border-color: rgba(251,191,36,.42);
+      color: var(--accent);
+    }
+    .mode-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .mode-pane.active { display: flex; }
+    .mode-notice {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: rgba(148,163,184,.05);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      display: none;
+    }
     .shot-camera-pill {
       display: inline-block; font-size: 11px; font-weight: 700;
       padding: 2px 7px; border-radius: 6px; margin-left: 6px;
@@ -551,6 +604,9 @@
       <input type="file" id="fileInput" accept=".mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav,.flac,video/*,audio/*">
     </div>
 
+    <button class="lrc-trigger-btn" id="skipUploadToLyricsBtn" type="button" style="height:50px;">
+      🎵 不传视频，直接搜歌词打点
+    </button>
     <button class="action-btn secondary-btn" id="backToSetupBtn">← 返回重新设置人员</button>
   </div>
 
@@ -568,13 +624,6 @@
       <audio id="audioPlayer" controls loop x-webkit-airplay="allow"></audio>
     </div>
 
-    <!-- Zone buttons: tap to pause + auto-select position -->
-    <div class="zone-row" id="videoZones">
-      <button class="zone-btn" data-pos="左">◀ 左</button>
-      <button class="zone-btn" data-pos="中">● 中</button>
-      <button class="zone-btn" data-pos="右">右 ▶</button>
-    </div>
-
     <div class="video-time-bar">
       <span class="playing-dot" id="playingDot"></span>
       <span class="time-display" id="currentTimeDisplay">00:00</span>
@@ -583,91 +632,146 @@
       <span class="hint" id="cueCountLabel" style="font-weight:600;"></span>
     </div>
 
-    <!-- AI Shot / Camera Analysis button + model & fps selector -->
-    <div class="ai-analyze-wrap" id="aiAnalyzeWrap" style="display:none;">
-      <div class="ai-model-row">
-        <span>AI 模型</span>
-        <select class="ai-model-select" id="aiModelSelect">
-          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen（推荐 · 均衡高速）</option>
-          <option value="gemini-4-neon">Gemini 4 Neon（高精度 · 更细致）</option>
-          <option value="gemini-4-carbon">Gemini 4 Carbon（顶配 · 深度思考）</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite（轻量最省钱）</option>
-        </select>
+    <!-- 3-Mode Switcher: AI / Lyrics / Manual -->
+    <div class="mode-switcher" id="modeSwitcher" role="tablist">
+      <button type="button" class="mode-tab active" data-mode="ai" role="tab">🤖 AI 分镜</button>
+      <button type="button" class="mode-tab" data-mode="lyrics" role="tab">🎵 歌词打点</button>
+      <button type="button" class="mode-tab" data-mode="manual" role="tab">✋ 手动打点</button>
+    </div>
+
+    <!-- Mode 1: AI Storyboard -->
+    <div class="mode-pane active" id="modePaneAi">
+      <div class="mode-notice" id="aiUnavailableNotice">
+        当前未加载视频文件（纯音频或未传视频），请返回上传视频或粘贴 YouTube / B站链接以使用 AI 分镜分析。
       </div>
-      <div class="ai-model-row">
-        <span>抽帧精度</span>
-        <select class="ai-model-select" id="aiFpsSelect">
-          <option value="2">精细 2fps（推荐 · 不漏快切与短特写）</option>
-          <option value="1">标准 1fps（更省额度 · 适合慢歌）</option>
-        </select>
+      <!-- AI Shot / Camera Analysis button + model & fps selector -->
+      <div class="ai-analyze-wrap" id="aiAnalyzeWrap" style="display:none;">
+        <div class="ai-model-row">
+          <span>AI 模型</span>
+          <select class="ai-model-select" id="aiModelSelect">
+            <option value="gemini-4-hydrogen">Gemini 4 Hydrogen（推荐 · 均衡高速）</option>
+            <option value="gemini-4-neon">Gemini 4 Neon（高精度 · 更细致）</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon（顶配 · 深度思考）</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite（轻量最省钱）</option>
+          </select>
+        </div>
+        <div class="ai-model-row">
+          <span>抽帧精度</span>
+          <select class="ai-model-select" id="aiFpsSelect">
+            <option value="2">精细 2fps（推荐 · 不漏快切与短特写）</option>
+            <option value="1">标准 1fps（更省额度 · 适合慢歌）</option>
+          </select>
+        </div>
+        <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button">
+          <span>🤖</span> AI 自动分析分镜与运镜
+        </button>
       </div>
-      <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button">
-        <span>🤖</span> AI 自动分析分镜与运镜
+      <p class="fetch-status" id="aiAnalyzeStatus" style="margin-top:-6px;display:none;"></p>
+
+      <!-- AI Storyboard Timeline Panel -->
+      <div class="card lrc-panel" id="shotPanel">
+        <div class="row" style="gap:8px;">
+          <div class="card-title" style="margin:0;">🎬 AI 分镜时间轴 <span id="shotCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
+          <span class="spacer"></span>
+          <button class="btn-clear" id="shotClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空分镜</button>
+        </div>
+        <div class="lrc-toolbar">
+          <button class="lrc-nudge-btn" data-shot-nudge="-2" type="button">-2s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="-0.5" type="button">-0.5s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="0.5" type="button">+0.5s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="2" type="button">+2s</button>
+          <span class="lrc-offset-pill" id="shotOffsetPill">偏移 0s</span>
+        </div>
+        <p class="hint" style="font-size:12px;">点时间跳转离线视频核对画面，点分镜行手动填入对应翻跳舞者名字（支持同名一键批量替换）。</p>
+        <div class="lrc-list" id="shotList"></div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Lyrics Auto-Cue -->
+    <div class="mode-pane" id="modePaneLyrics">
+      <button class="lrc-trigger-btn" id="openLyricsModalBtn" type="button">
+        🔍 搜索歌词自动打点（LRCLIB / 网易云 / 粘贴 LRC）
+      </button>
+
+      <div class="card lrc-panel" id="lyricsPanel">
+        <div class="row" style="gap:8px;">
+          <div class="card-title" style="margin:0;">🎵 歌词时间轴 <span id="lrcCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
+          <span class="spacer"></span>
+          <button class="btn-clear" id="lrcClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空歌词</button>
+        </div>
+        <div class="lrc-toolbar">
+          <button class="lrc-nudge-btn" data-nudge="-2" type="button">-2s</button>
+          <button class="lrc-nudge-btn" data-nudge="-0.5" type="button">-0.5s</button>
+          <button class="lrc-nudge-btn" data-nudge="0.5" type="button">+0.5s</button>
+          <button class="lrc-nudge-btn" data-nudge="2" type="button">+2s</button>
+          <span class="lrc-offset-pill" id="lrcOffsetPill">偏移 0s</span>
+          <span class="spacer"></span>
+          <label class="lrc-toggle-label">
+            <input type="checkbox" id="lrcIncludeTextCb"> 备注带歌词
+          </label>
+        </div>
+        <p class="hint" style="font-size:12px;">点时间可跳转预览，点歌词行可快速分配「拍谁」和「镜头」，点 × 删掉不需要的分句。</p>
+        <div class="lrc-list" id="lrcList"></div>
+      </div>
+    </div>
+
+    <!-- Mode 3: Manual Cueing -->
+    <div class="mode-pane" id="modePaneManual">
+      <div class="mode-notice" id="manualUnavailableNotice">
+        手动打点需要播放本地视频或音频（YouTube 直连模式不支持读取精确播放秒数），请返回上传本地文件。
+      </div>
+
+      <!-- Zone buttons: tap to pause + auto-select position -->
+      <div class="zone-row" id="videoZones">
+        <button class="zone-btn" data-pos="左">◀ 左</button>
+        <button class="zone-btn" data-pos="中">● 中</button>
+        <button class="zone-btn" data-pos="右">右 ▶</button>
+      </div>
+
+      <!-- Pause & mark button -->
+      <button class="action-btn primary-yellow" id="markBtn" disabled>
+        <span>⏸</span> 暂停并记录
+      </button>
+
+      <!-- Cue form (shown when paused) -->
+      <div class="card" id="cueFormCard" style="display:none; gap:16px; flex-direction:column;">
+        <div class="row">
+          <div class="marked-badge">
+            <span style="font-size:13px;color:var(--muted);">📍</span>
+            <span class="marked-badge-time" id="markedTimeEl">00:00</span>
+          </div>
+          <span class="hint">记录时间点</span>
+        </div>
+
+        <hr class="divider">
+
+        <!-- Name chips -->
+        <div>
+          <label class="field-label">要拍谁 <span style="color:var(--danger);font-size:10px;" id="nameError"></span></label>
+          <div class="chips" id="nameChips" style="margin-bottom:10px;"></div>
+          <div class="selection-summary" id="nameSummary">未选择</div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- Tip chips -->
+        <div>
+          <label class="field-label">拍摄提示</label>
+          <div class="chips" id="tipChips" style="margin-bottom:10px;"></div>
+          <input type="text" class="text-input" id="tipInput" placeholder="可不填，或直接输入自定义内容" autocomplete="off" style="margin-top:2px;">
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-skip" id="skipBtn">跳过</button>
+          <button class="btn-add" id="addBtn">✓ 添加这条</button>
+        </div>
+      </div>
+
+      <!-- Resume button -->
+      <button class="action-btn primary-green" id="resumeBtn" style="display:none;">
+        <span>▶</span> 继续播放
       </button>
     </div>
-    <p class="fetch-status" id="aiAnalyzeStatus" style="margin-top:-8px;display:none;"></p>
-
-    <!-- AI Storyboard Timeline Panel -->
-    <div class="card lrc-panel" id="shotPanel">
-      <div class="row" style="gap:8px;">
-        <div class="card-title" style="margin:0;">🎬 AI 分镜时间轴 <span id="shotCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
-        <span class="spacer"></span>
-        <button class="btn-clear" id="shotClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空分镜</button>
-      </div>
-      <div class="lrc-toolbar">
-        <button class="lrc-nudge-btn" data-shot-nudge="-2" type="button">-2s</button>
-        <button class="lrc-nudge-btn" data-shot-nudge="-0.5" type="button">-0.5s</button>
-        <button class="lrc-nudge-btn" data-shot-nudge="0.5" type="button">+0.5s</button>
-        <button class="lrc-nudge-btn" data-shot-nudge="2" type="button">+2s</button>
-        <span class="lrc-offset-pill" id="shotOffsetPill">偏移 0s</span>
-      </div>
-      <p class="hint" style="font-size:12px;">点时间跳转离线视频核对画面，点分镜行手动填入对应翻跳舞者名字（支持同名一键批量替换）。</p>
-      <div class="lrc-list" id="shotList"></div>
-    </div>
-
-    <!-- Pause & mark button -->
-    <button class="action-btn primary-yellow" id="markBtn" disabled>
-      <span>⏸</span> 暂停并记录
-    </button>
-
-    <!-- Cue form (shown when paused) -->
-    <div class="card" id="cueFormCard" style="display:none; gap:16px; flex-direction:column;">
-      <div class="row">
-        <div class="marked-badge">
-          <span style="font-size:13px;color:var(--muted);">📍</span>
-          <span class="marked-badge-time" id="markedTimeEl">00:00</span>
-        </div>
-        <span class="hint">记录时间点</span>
-      </div>
-
-      <hr class="divider">
-
-      <!-- Name chips -->
-      <div>
-        <label class="field-label">要拍谁 <span style="color:var(--danger);font-size:10px;" id="nameError"></span></label>
-        <div class="chips" id="nameChips" style="margin-bottom:10px;"></div>
-        <div class="selection-summary" id="nameSummary">未选择</div>
-      </div>
-
-      <hr class="divider">
-
-      <!-- Tip chips -->
-      <div>
-        <label class="field-label">拍摄提示</label>
-        <div class="chips" id="tipChips" style="margin-bottom:10px;"></div>
-        <input type="text" class="text-input" id="tipInput" placeholder="可不填，或直接输入自定义内容" autocomplete="off" style="margin-top:2px;">
-      </div>
-
-      <div class="form-actions">
-        <button class="btn-skip" id="skipBtn">跳过</button>
-        <button class="btn-add" id="addBtn">✓ 添加这条</button>
-      </div>
-    </div>
-
-    <!-- Resume button -->
-    <button class="action-btn primary-green" id="resumeBtn" style="display:none;">
-      <span>▶</span> 继续播放
-    </button>
 
     <hr class="divider">
 
@@ -683,6 +787,37 @@
       <textarea class="text-output" id="outputArea" readonly placeholder="添加提示词后显示在这里…"></textarea>
       <p class="hint">复制后可粘贴到监控界面的「批量编辑」框中直接导入。</p>
       <button class="action-btn secondary-btn" id="saveToLibraryBtn" style="height:52px;font-size:15px;border-color:rgba(66,211,165,.3);color:var(--accent-2);">🎵 保存到歌曲库</button>
+    </div>
+
+    <!-- Lyrics Search & Paste Modal -->
+    <div class="lrc-modal" id="lyricsModal">
+      <div class="lrc-modal-box">
+        <div class="row">
+          <h2 style="font-size:17px;font-weight:800;">🔍 歌词自动打点</h2>
+          <span class="spacer"></span>
+          <button type="button" id="lrcModalClose" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;">×</button>
+        </div>
+        <div class="lrc-tabs">
+          <button type="button" class="lrc-tab active" data-src="lrclib">LRCLIB 推荐</button>
+          <button type="button" class="lrc-tab" data-src="netease">网易云 备用</button>
+          <button type="button" class="lrc-tab" data-src="paste">手动粘贴 LRC</button>
+        </div>
+
+        <div id="lrcSearchPane" style="display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;">
+          <div class="lrc-search-row">
+            <input type="text" id="lrcQueryInput" class="text-input" placeholder="输入歌名或歌手（如 NMIXX / シュガー）" autocomplete="off">
+            <button type="button" class="lrc-search-btn" id="lrcSearchBtn">搜索</button>
+          </div>
+          <div class="lrc-results" id="lrcResults">
+            <p class="hint" style="text-align:center;padding:28px 0;">输入歌名搜索，点击结果即可自动按每句歌词生成时间点</p>
+          </div>
+        </div>
+
+        <div id="lrcPastePane" style="display:none;flex-direction:column;gap:10px;">
+          <textarea id="lrcPasteArea" class="text-output" style="min-height:160px;" placeholder="[00:12.50] 第一句歌词&#10;[00:16.80] 第二句歌词"></textarea>
+          <button type="button" class="btn-add" id="lrcPasteImportBtn" style="height:46px;">导入 LRC 生成提示词</button>
+        </div>
+      </div>
     </div>
 
     <!-- Save to Library Modal -->
@@ -928,12 +1063,15 @@ function loadYoutubeDirect(url) {
   $('ytContainer').style.display = '';
   $('ytIframe').src = `https://www.youtube.com/embed/${vid}?enablejsapi=1&playsinline=1&rel=0`;
   $('aiAnalyzeWrap').style.display = 'flex';
+  $('aiUnavailableNotice').style.display = 'none';
+  $('manualUnavailableNotice').style.display = 'block';
   $('aiAnalyzeStatus').style.display = 'block';
   $('aiAnalyzeStatus').className = 'fetch-status ok';
   $('aiAnalyzeStatus').textContent = '✓ 已启用 YouTube 直连模式：点下方按钮由 Gemini 直接观看分析分镜（无需下载视频）。';
 
   renderNameChips();
   renderTipChips();
+  setMakerMode('ai');
   showPhase(3);
   return true;
 }
@@ -1130,7 +1268,11 @@ fetchVideoBtn.addEventListener('click', handleFetchVideoUrl);
 videoUrlInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleFetchVideoUrl(); } });
 
 uploadZone.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', e => loadFile(e.target.files?.[0]));
+fileInput.addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  if (f) loadFile(f);
+  fileInput.value = '';
+});
 uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
 uploadZone.addEventListener('drop', e => {
@@ -1171,7 +1313,10 @@ function loadFile(file, customTitle = '') {
     // Hide zone buttons & AI video analyzer (audio-only)
     videoZones.style.display = 'none';
     $('aiAnalyzeWrap').style.display = 'none';
+    $('aiUnavailableNotice').style.display = 'block';
     $('aiAnalyzeStatus').style.display = 'none';
+    $('manualUnavailableNotice').style.display = 'none';
+    markBtn.style.display = 'flex';
   } else {
     // Revoke old audio src if any
     if (audioPlayer.src) { URL.revokeObjectURL(audioPlayer.src); audioPlayer.src = ''; }
@@ -1182,12 +1327,16 @@ function loadFile(file, customTitle = '') {
     audioContainer.style.display = 'none';
     videoZones.style.display = '';
     $('aiAnalyzeWrap').style.display = 'flex';
+    $('aiUnavailableNotice').style.display = 'none';
     $('aiAnalyzeStatus').style.display = 'none';
+    $('manualUnavailableNotice').style.display = 'none';
+    markBtn.style.display = 'flex';
   }
 
   markBtn.disabled = false;
   renderNameChips();
   renderTipChips();
+  setMakerMode(audioMode ? 'manual' : 'ai');
   showPhase(3);
   enterIdleState();
 
@@ -1379,15 +1528,40 @@ addBtn.addEventListener('click', () => {
   enterSavedState();
 });
 
+// ── 3-Mode Switcher (AI / Lyrics / Manual) ──
+let activeMakerMode = 'ai';
+function setMakerMode(mode) {
+  activeMakerMode = ['ai', 'lyrics', 'manual'].includes(mode) ? mode : 'ai';
+  document.querySelectorAll('#modeSwitcher .mode-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.mode === activeMakerMode);
+  });
+  $('modePaneAi').classList.toggle('active', activeMakerMode === 'ai');
+  $('modePaneLyrics').classList.toggle('active', activeMakerMode === 'lyrics');
+  $('modePaneManual').classList.toggle('active', activeMakerMode === 'manual');
+}
+document.querySelectorAll('#modeSwitcher .mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => setMakerMode(tab.dataset.mode));
+});
+
 // Output
 function getMergedCues() {
+  const fromLrc = lrcItems.map(item => {
+    const t = Math.max(0, item.baseTime + lrcOffset);
+    const orderedNames = dancers.filter(n => item.names.includes(n));
+    const namePart = orderedNames.length ? orderedNames.join('、') : item.lyric;
+    const tipParts = [...item.tips];
+    if (item.customTip.trim()) tipParts.push(item.customTip.trim());
+    if (lrcIncludeText && orderedNames.length) tipParts.push(item.lyric);
+    const tipStr = tipParts.join('、');
+    return { time: t, line: `${fmt(t)}, ${namePart}${tipStr ? ', ' + tipStr : ''}` };
+  });
   const fromShots = shotItems.map(item => {
     const t = Math.max(0, item.baseTime + shotOffset);
     const namePart = item.dancerName.trim() || item.subject || '待分配';
     const camPart = item.camera.trim();
     return { time: t, line: `${fmt(t)}, ${namePart}${camPart ? ', ' + camPart : ''}` };
   });
-  return [...cues, ...fromShots].sort((a, b) => a.time - b.time);
+  return [...cues, ...fromLrc, ...fromShots].sort((a, b) => a.time - b.time);
 }
 
 function updateOutput() {
@@ -1407,11 +1581,15 @@ copyBtn.addEventListener('click', async () => {
 });
 
 clearBtn.addEventListener('click', () => {
-  if ((!cues.length && !shotItems.length) || confirm('确定清空所有提示词（含 AI 分镜）？')) {
+  if ((!cues.length && !lrcItems.length && !shotItems.length) || confirm('确定清空所有提示词（含 AI 分镜、歌词与手动打点）？')) {
     cues = [];
+    lrcItems = [];
+    lrcOffset = 0;
+    expandedLrcId = null;
     shotItems = [];
     shotOffset = 0;
     expandedShotId = null;
+    renderLrcPanel();
     renderShotPanel();
     updateOutput();
   }
@@ -1680,15 +1858,373 @@ function renderShotPanel() {
   });
 }
 
+// ── Lyrics Auto-Fetch & Timeline Editor ───────────
+let lrcItems = [];        // [{ id, baseTime, lyric, names:[], tips:[], customTip:'' }]
+let lrcOffset = 0;        // seconds
+let lrcIncludeText = false;
+let expandedLrcId = null;
+let lrcSearchSource = 'lrclib';
+let lrcNextId = 1;
+let lastPickedSongMeta = { title: '', artist: '' };
+
+const lyricsModal = $('lyricsModal');
+const lyricsPanel = $('lyricsPanel');
+const lrcList = $('lrcList');
+const lrcResults = $('lrcResults');
+const lrcQueryInput = $('lrcQueryInput');
+const lrcSearchPane = $('lrcSearchPane');
+const lrcPastePane = $('lrcPastePane');
+const lrcOffsetPill = $('lrcOffsetPill');
+const lrcCountBadge = $('lrcCountBadge');
+
 function escHtml(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 }
 
-// Keyboard: Space = mark / resume
+function parseLrcText(raw) {
+  const lines = String(raw || '').split(/\r?\n/);
+  let metaOffsetSec = 0;
+  const parsed = [];
+  const timeTagRe = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+
+  for (const line of lines) {
+    const offMatch = line.match(/^\s*\[offset\s*:\s*([+-]?\d+)\s*\]\s*$/i);
+    if (offMatch) {
+      metaOffsetSec = parseInt(offMatch[1], 10) / 1000;
+      continue;
+    }
+    const times = [];
+    let m;
+    timeTagRe.lastIndex = 0;
+    while ((m = timeTagRe.exec(line)) !== null) {
+      const min = parseInt(m[1], 10);
+      const sec = parseInt(m[2], 10);
+      let frac = 0;
+      if (m[3]) {
+        frac = m[3].length === 3 ? parseInt(m[3], 10) / 1000 : parseInt(m[3], 10) / 100;
+      }
+      times.push(min * 60 + sec + frac);
+    }
+    if (!times.length) continue;
+    const text = line.replace(timeTagRe, '').trim();
+    if (!text) continue;
+    for (const t of times) {
+      parsed.push({
+        id: lrcNextId++,
+        baseTime: Math.max(0, t + metaOffsetSec),
+        lyric: text,
+        names: [],
+        tips: [],
+        customTip: ''
+      });
+    }
+  }
+  parsed.sort((a, b) => a.baseTime - b.baseTime);
+  return parsed;
+}
+
+function openLyricsModal() {
+  lyricsModal.classList.add('open');
+  if (lrcSearchSource !== 'paste') {
+    setTimeout(() => lrcQueryInput.focus(), 60);
+  }
+}
+function closeLyricsModal() {
+  lyricsModal.classList.remove('open');
+}
+
+$('openLyricsModalBtn').addEventListener('click', openLyricsModal);
+$('lrcModalClose').addEventListener('click', closeLyricsModal);
+lyricsModal.addEventListener('click', e => { if (e.target === lyricsModal) closeLyricsModal(); });
+
+// Phase 2: Skip upload and jump straight to lyrics auto-cue
+$('skipUploadToLyricsBtn').addEventListener('click', () => {
+  currentYoutubeUrl = '';
+  currentYoutubeId = '';
+  currentMediaBlob = null;
+  videoContainer.style.display = 'none';
+  $('ytContainer').style.display = 'none';
+  audioContainer.style.display = 'none';
+  videoZones.style.display = 'none';
+  aiAnalyzeWrap.style.display = 'none';
+  $('aiUnavailableNotice').style.display = 'block';
+  $('manualUnavailableNotice').style.display = 'block';
+  aiAnalyzeStatus.style.display = 'none';
+  markBtn.disabled = true;
+  markBtn.style.display = 'none';
+  resumeBtn.style.display = 'none';
+  cueFormCard.style.display = 'none';
+  renderNameChips();
+  renderTipChips();
+  setMakerMode('lyrics');
+  showPhase(3);
+  openLyricsModal();
+});
+
+// Source tabs
+lyricsModal.querySelectorAll('.lrc-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    lrcSearchSource = tab.dataset.src;
+    lyricsModal.querySelectorAll('.lrc-tab').forEach(t => t.classList.toggle('active', t === tab));
+    const isPaste = lrcSearchSource === 'paste';
+    lrcSearchPane.style.display = isPaste ? 'none' : 'flex';
+    lrcPastePane.style.display = isPaste ? 'flex' : 'none';
+    if (!isPaste && lrcQueryInput.value.trim()) {
+      runLyricsSearch();
+    }
+  });
+});
+
+async function runLyricsSearch() {
+  const q = lrcQueryInput.value.trim();
+  if (!q) return;
+  lrcResults.innerHTML = '<p class="hint" style="text-align:center;padding:28px 0;">⏳ 正在搜索歌词…</p>';
+  try {
+    const res = await fetch(`/api/lyrics/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(lrcSearchSource)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '搜索失败');
+    if (!data.length) {
+      const tip = lrcSearchSource === 'lrclib'
+        ? '未找到结果，可以点上方「网易云 备用」试试'
+        : '未找到结果，可以试试简化歌名或使用「手动粘贴 LRC」';
+      lrcResults.innerHTML = `<p class="hint" style="text-align:center;padding:28px 0;">${tip}</p>`;
+      return;
+    }
+    lrcResults.innerHTML = '';
+    data.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lrc-res-card';
+      const durStr = item.duration ? fmt(item.duration) : '--:--';
+      btn.innerHTML = `
+        <div class="lrc-res-title">${escHtml(item.title)}</div>
+        <div class="lrc-res-meta">
+          <span>${escHtml(item.artist || '未知歌手')}</span>
+          <span>⏱ ${durStr}</span>
+          ${item.hasSynced ? '<span class="lrc-badge-ok">✓ 有时间轴</span>' : '<span class="lrc-badge-no">无时间轴</span>'}
+        </div>
+      `;
+      btn.addEventListener('click', () => selectLyricsResult(item, btn));
+      lrcResults.appendChild(btn);
+    });
+  } catch (e) {
+    lrcResults.innerHTML = `<p class="hint" style="text-align:center;padding:24px 0;color:var(--danger);">❌ ${escHtml(e.message || '搜索失败')}</p>`;
+  }
+}
+
+async function selectLyricsResult(item, btnEl) {
+  let rawLrc = item.syncedLyrics || '';
+  if (item.source === 'lrclib' && !rawLrc) {
+    alert('这条结果没有带时间轴的歌词，请选择带「✓ 有时间轴」的结果，或切换「网易云 备用」试试。');
+    return;
+  }
+  if (item.source === 'netease') {
+    const origHtml = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<div class="lrc-res-title">⏳ 正在获取时间轴歌词…</div>';
+    try {
+      const res = await fetch(`/api/lyrics/netease/${encodeURIComponent(item.id)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '获取歌词失败');
+      rawLrc = data.syncedLyrics || '';
+    } catch (e) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = origHtml;
+      alert(e.message || '获取歌词失败');
+      return;
+    }
+    btnEl.disabled = false;
+    btnEl.innerHTML = origHtml;
+  }
+
+  importLrcText(rawLrc, item.title, item.artist);
+}
+
+function importLrcText(rawLrc, title = '', artist = '') {
+  const parsed = parseLrcText(rawLrc);
+  if (!parsed.length) {
+    alert('没有解析到有效的 [mm:ss] 时间轴歌词，请换一个版本试试。');
+    return;
+  }
+  if (lrcItems.length && !confirm(`将导入 ${parsed.length} 句歌词时间点（会替换当前已导入的歌词），继续？`)) {
+    return;
+  }
+  lrcItems = parsed;
+  lrcOffset = 0;
+  expandedLrcId = parsed[0]?.id || null;
+  if (title) lastPickedSongMeta = { title, artist };
+  closeLyricsModal();
+  renderLrcPanel();
+  updateOutput();
+  lyricsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('lrcSearchBtn').addEventListener('click', runLyricsSearch);
+lrcQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runLyricsSearch(); } });
+
+$('lrcPasteImportBtn').addEventListener('click', () => {
+  const raw = $('lrcPasteArea').value.trim();
+  if (!raw) { alert('请先粘贴 LRC 歌词内容'); return; }
+  importLrcText(raw);
+});
+
+lyricsPanel.querySelectorAll('.lrc-nudge-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const delta = parseFloat(btn.dataset.nudge);
+    lrcOffset = Math.round((lrcOffset + delta) * 10) / 10;
+    renderLrcPanel();
+    updateOutput();
+  });
+});
+
+$('lrcIncludeTextCb').addEventListener('change', e => {
+  lrcIncludeText = e.target.checked;
+  updateOutput();
+});
+
+$('lrcClearBtn').addEventListener('click', () => {
+  if (!lrcItems.length || confirm('确定清空导入的歌词时间轴？')) {
+    lrcItems = [];
+    lrcOffset = 0;
+    expandedLrcId = null;
+    renderLrcPanel();
+    updateOutput();
+  }
+});
+
+function renderLrcPanel() {
+  lyricsPanel.classList.toggle('active', lrcItems.length > 0);
+  if (!lrcItems.length) {
+    lrcList.innerHTML = '';
+    return;
+  }
+  lrcCountBadge.textContent = `（${lrcItems.length} 句）`;
+  const sign = lrcOffset > 0 ? '+' : '';
+  lrcOffsetPill.textContent = `偏移 ${sign}${lrcOffset}s`;
+
+  lrcList.innerHTML = '';
+  lrcItems.forEach(item => {
+    const t = Math.max(0, item.baseTime + lrcOffset);
+    const orderedNames = dancers.filter(n => item.names.includes(n));
+    const isAssigned = orderedNames.length > 0;
+    const isOpen = expandedLrcId === item.id;
+
+    const card = document.createElement('div');
+    card.className = `lrc-item${isAssigned ? ' assigned' : ''}${isOpen ? ' open' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'lrc-item-head';
+
+    const timeBtn = document.createElement('button');
+    timeBtn.type = 'button';
+    timeBtn.className = 'lrc-time-btn';
+    timeBtn.textContent = fmt(t);
+    timeBtn.title = '点击跳转到此时间点预览';
+    timeBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      seekPreview(t);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'lrc-item-body';
+    const tipParts = [...item.tips];
+    if (item.customTip.trim()) tipParts.push(item.customTip.trim());
+    const assignedSummary = isAssigned
+      ? `${orderedNames.join('、')}${tipParts.length ? ' · ' + tipParts.join('、') : ''}`
+      : '';
+    body.innerHTML = `
+      <div class="lrc-lyric-text">${escHtml(item.lyric)}</div>
+      ${assignedSummary ? `<div class="lrc-assigned-text">${escHtml(assignedSummary)}</div>` : ''}
+    `;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'lrc-del-btn';
+    delBtn.textContent = '×';
+    delBtn.title = '删除此句';
+    delBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      lrcItems = lrcItems.filter(x => x.id !== item.id);
+      if (expandedLrcId === item.id) expandedLrcId = null;
+      renderLrcPanel();
+      updateOutput();
+    });
+
+    head.appendChild(timeBtn);
+    head.appendChild(body);
+    head.appendChild(delBtn);
+    head.addEventListener('click', () => {
+      expandedLrcId = (expandedLrcId === item.id) ? null : item.id;
+      renderLrcPanel();
+    });
+    card.appendChild(head);
+
+    if (isOpen) {
+      const ed = document.createElement('div');
+      ed.className = 'lrc-editor';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'chips';
+      dancers.forEach(name => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        const active = item.names.includes(name);
+        chip.className = `chip name-chip${active ? ' active' : ''}`;
+        chip.textContent = name;
+        chip.addEventListener('click', () => {
+          const idx = item.names.indexOf(name);
+          if (idx >= 0) item.names.splice(idx, 1);
+          else item.names.push(name);
+          renderLrcPanel();
+          updateOutput();
+        });
+        nameRow.appendChild(chip);
+      });
+
+      const tipRow = document.createElement('div');
+      tipRow.className = 'chips';
+      tipPresets.filter(Boolean).forEach(tip => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        const active = item.tips.includes(tip);
+        chip.className = `chip tip-chip${active ? ' active' : ''}`;
+        chip.textContent = tip;
+        chip.addEventListener('click', () => {
+          const idx = item.tips.indexOf(tip);
+          if (idx >= 0) item.tips.splice(idx, 1);
+          else item.tips.push(tip);
+          renderLrcPanel();
+          updateOutput();
+        });
+        tipRow.appendChild(chip);
+      });
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'text-input';
+      inp.style.cssText = 'padding:8px 10px;font-size:13px;';
+      inp.placeholder = '自定义镜头备注（可不填）';
+      inp.value = item.customTip;
+      inp.addEventListener('input', () => {
+        item.customTip = inp.value;
+        updateOutput();
+      });
+
+      ed.appendChild(nameRow);
+      ed.appendChild(tipRow);
+      ed.appendChild(inp);
+      card.appendChild(ed);
+    }
+
+    lrcList.appendChild(card);
+  });
+}
+
+// Keyboard: Space = mark / resume (when in manual mode)
 document.addEventListener('keydown', e => {
   const tag = document.activeElement.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
-  if (e.code === 'Space') {
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'SELECT') return;
+  if (e.code === 'Space' && activeMakerMode === 'manual') {
     e.preventDefault();
     if (markBtn.style.display !== 'none' && !markBtn.disabled) enterMarkState();
     else if (resumeBtn.style.display !== 'none') enterIdleState();
@@ -1701,7 +2237,8 @@ const libError = $('libError');
 
 $('saveToLibraryBtn').addEventListener('click', () => {
   libError.textContent = '';
-  // Pre-fill admin key from sessionStorage if previously used
+  if (!$('libSongTitle').value && lastPickedSongMeta.title) $('libSongTitle').value = lastPickedSongMeta.title;
+  if (!$('libSongArtist').value && lastPickedSongMeta.artist) $('libSongArtist').value = lastPickedSongMeta.artist;
   const saved = sessionStorage.getItem('adminKey');
   if (saved) $('libAdminKey').value = saved;
   libModal.style.display = 'flex';
