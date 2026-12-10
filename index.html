@@ -3,44 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#f7f6f2">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="舞蹈摄影主页">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>舞蹈翻拍摄影 · 作品集与档期预约</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var t = localStorage.getItem('site-theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    }());
+  </script>
   <style>
+    /* ── Default: Bright Warm Editorial Studio Theme ── */
     :root {
+      color-scheme: light;
+      --bg: #f7f6f2;
+      --bg-grad-1: rgba(217, 119, 6, .07);
+      --bg-grad-2: rgba(5, 150, 105, .06);
+      --surface: #ffffff;
+      --surface-2: #f1efe9;
+      --nav-bg: rgba(247, 246, 242, .84);
+      --line: rgba(24, 24, 27, .09);
+      --line-strong: rgba(24, 24, 27, .18);
+      --text: #18181b;
+      --text-soft: #3f3f46;
+      --muted: #71717a;
+      --accent: #d97706;
+      --accent-soft: rgba(217, 119, 6, .10);
+      --accent-border: rgba(217, 119, 6, .35);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, .10);
+      --emerald-border: rgba(5, 150, 105, .28);
+      --shadow-sm: 0 2px 10px rgba(24, 24, 27, .04);
+      --shadow-md: 0 12px 32px rgba(24, 24, 27, .07);
+      --radius: 18px;
+      font-family: 'Inter', 'Noto Sans SC', 'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    /* ── Dark Theme Override ── */
+    [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #090b0f;
-      --surface: #11141b;
-      --surface-2: #171c26;
+      --bg: #0c0e13;
+      --bg-grad-1: rgba(251, 191, 36, .08);
+      --bg-grad-2: rgba(52, 211, 153, .07);
+      --surface: #141821;
+      --surface-2: #1c222e;
+      --nav-bg: rgba(12, 14, 19, .82);
       --line: rgba(255, 255, 255, .09);
       --line-strong: rgba(255, 255, 255, .18);
       --text: #f1f5f9;
+      --text-soft: #cbd5e1;
       --muted: #94a3b8;
-      --amber: #fbbf24;
+      --accent: #fbbf24;
+      --accent-soft: rgba(251, 191, 36, .13);
+      --accent-border: rgba(251, 191, 36, .42);
       --emerald: #34d399;
-      --blue: #60a5fa;
-      --radius: 16px;
-      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --emerald-soft: rgba(52, 211, 153, .12);
+      --emerald-border: rgba(52, 211, 153, .30);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, .25);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, .42);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
       background:
-        radial-gradient(900px 480px at 15% -10%, rgba(251, 191, 36, .08), transparent 60%),
-        radial-gradient(800px 480px at 90% 10%, rgba(52, 211, 153, .07), transparent 60%),
+        radial-gradient(920px 500px at 12% -8%, var(--bg-grad-1), transparent 60%),
+        radial-gradient(840px 500px at 90% 8%, var(--bg-grad-2), transparent 60%),
         var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
       min-height: 100svh;
       -webkit-font-smoothing: antialiased;
+      transition: background-color .2s, color .2s;
     }
 
     a { color: inherit; text-decoration: none; }
@@ -49,132 +90,143 @@
     .nav {
       position: sticky; top: 0; z-index: 40;
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      background: rgba(9, 11, 15, .78);
+      background: var(--nav-bg);
       border-bottom: 1px solid var(--line);
     }
     .nav-inner {
-      max-width: 980px; margin: 0 auto; padding: 12px 18px;
-      display: flex; align-items: center; gap: 14px;
+      max-width: 980px; margin: 0 auto; padding: 11px 18px;
+      display: flex; align-items: center; gap: 10px;
     }
     .nav-brand {
-      display: flex; align-items: center; gap: 9px;
-      font-weight: 800; font-size: 15px; letter-spacing: -.01em;
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 14.5px; letter-spacing: -.01em;
+      white-space: nowrap;
     }
     .nav-dot {
       width: 9px; height: 9px; border-radius: 50%;
       background: var(--emerald);
-      box-shadow: 0 0 10px rgba(52, 211, 153, .7);
+      box-shadow: 0 0 8px var(--emerald-border);
+      flex-shrink: 0;
     }
     .nav-links {
-      display: flex; align-items: center; gap: 4px; margin-left: auto;
+      display: flex; align-items: center; gap: 2px; margin-left: auto;
     }
     .nav-link {
       font-size: 13px; font-weight: 600; color: var(--muted);
-      padding: 6px 11px; border-radius: 999px; transition: color .15s, background .15s;
+      padding: 6px 10px; border-radius: 999px; transition: color .15s, background .15s;
+      white-space: nowrap;
     }
-    .nav-link:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+    .nav-link:hover { color: var(--text); background: var(--surface-2); }
+
+    .nav-controls {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .nav-icon-btn {
+      height: 33px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; transition: background .15s, border-color .15s;
+    }
+    .nav-icon-btn:hover { background: var(--surface-2); }
     .nav-cue-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 7px 14px; border-radius: 999px;
-      background: rgba(251, 191, 36, .13);
-      border: 1px solid rgba(251, 191, 36, .42);
-      color: var(--amber); font-size: 13px; font-weight: 700;
-      white-space: nowrap; transition: background .15s, transform .1s;
+      height: 33px; padding: 0 13px; border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; transition: opacity .15s, transform .1s;
     }
-    .nav-cue-btn:hover { background: rgba(251, 191, 36, .22); }
+    .nav-cue-btn:hover { opacity: .88; }
     .nav-cue-btn:active { transform: scale(.97); }
 
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
       .nav-links { display: none; }
-      .nav-cue-btn { margin-left: auto; }
+      .nav-controls { margin-left: auto; }
     }
 
     /* ── Main Container ─────────────────────────────── */
     .wrap {
       max-width: 980px; margin: 0 auto;
       padding: 28px 18px 80px;
-      display: flex; flex-direction: column; gap: 56px;
+      display: flex; flex-direction: column; gap: 54px;
     }
 
     /* ── Hero Profile ───────────────────────────────── */
     .hero {
-      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 32px 26px;
-      display: grid; grid-template-columns: auto 1fr; gap: 26px;
+      border-radius: 24px;
+      padding: 34px 30px;
+      box-shadow: var(--shadow-md);
+      display: grid; grid-template-columns: auto 1fr; gap: 28px;
       align-items: center;
     }
     @media (max-width: 640px) {
       .hero { grid-template-columns: 1fr; text-align: center; padding: 26px 20px; gap: 18px; }
       .hero-avatar { margin: 0 auto; }
-      .hero-tags, .hero-actions, .social-row { justify-content: center; }
+      .hero-actions, .social-row { justify-content: center; }
     }
     .hero-avatar {
-      width: 108px; height: 108px; border-radius: 26px;
-      background: linear-gradient(135deg, #1f2937, #0f172a);
-      border: 1.5px solid rgba(251, 191, 36, .35);
+      width: 108px; height: 108px; border-radius: 28px;
+      background: linear-gradient(135deg, var(--surface-2), var(--accent-soft));
+      border: 1.5px solid var(--accent-border);
       display: grid; place-items: center; overflow: hidden;
-      font-size: 40px; font-weight: 900; color: var(--amber);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+      font-size: 36px; font-weight: 900; color: var(--accent);
+      box-shadow: var(--shadow-sm);
       flex-shrink: 0;
     }
     .hero-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .hero-status {
       display: inline-flex; align-items: center; gap: 7px;
       font-size: 12px; font-weight: 700; color: var(--emerald);
-      background: rgba(52, 211, 153, .1);
-      border: 1px solid rgba(52, 211, 153, .28);
-      padding: 4px 11px; border-radius: 999px; margin-bottom: 10px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
     }
     .hero-name {
       font-size: clamp(26px, 5vw, 36px); font-weight: 900;
-      letter-spacing: -.025em; line-height: 1.15;
+      letter-spacing: -.025em; line-height: 1.18;
     }
     .hero-role {
-      font-size: 15px; color: var(--amber); font-weight: 600; margin-top: 4px;
+      font-size: 15px; color: var(--accent); font-weight: 700; margin-top: 5px;
     }
     .hero-bio {
-      color: var(--muted); font-size: 14.5px; margin-top: 10px; max-width: 580px;
-    }
-    .hero-tags {
-      display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px;
-    }
-    .tag {
-      font-size: 12px; font-weight: 600; color: #cbd5e1;
-      background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
-      padding: 4px 10px; border-radius: 8px;
+      color: var(--text-soft); font-size: 14.5px; margin-top: 12px; max-width: 580px;
     }
     .hero-actions {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px;
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px;
     }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      height: 44px; padding: 0 18px; border-radius: 11px;
+      height: 44px; padding: 0 18px; border-radius: 12px;
       font-size: 14px; font-weight: 700; border: 1px solid transparent;
       cursor: pointer; transition: transform .1s, background .15s, border-color .15s;
     }
     .btn:active { transform: scale(.97); }
     .btn-primary {
-      background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      color: #0e131a; box-shadow: 0 6px 20px rgba(251, 191, 36, .22);
+      background: var(--text);
+      color: var(--bg);
+      box-shadow: var(--shadow-sm);
     }
+    .btn-primary:hover { opacity: .9; }
     .btn-secondary {
-      background: rgba(255, 255, 255, .06);
+      background: var(--surface-2);
       border-color: var(--line-strong); color: var(--text);
     }
-    .btn-secondary:hover { background: rgba(255, 255, 255, .11); }
+    .btn-secondary:hover { border-color: var(--text); }
+
     .social-row {
       display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
     }
     .social-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px;
-      background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
-      color: var(--muted); font-size: 12.5px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      color: var(--text-soft); font-size: 13px; font-weight: 600;
       cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
-    .social-pill:hover { color: var(--text); border-color: var(--line-strong); background: rgba(255,255,255,.08); }
+    .social-pill:hover { color: var(--text); border-color: var(--line-strong); }
 
     /* ── Section Header ─────────────────────────────── */
     .sec-head {
@@ -190,61 +242,69 @@
     }
     .sec-sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
 
-    /* ── Works / Sample Reels ───────────────────────── */
+    /* ── Works / Inline Playable Reels ──────────────── */
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .filter-btn {
       padding: 6px 13px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+      border: 1px solid var(--line); background: var(--surface);
       color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer;
       transition: all .15s;
     }
     .filter-btn.active {
-      background: rgba(52, 211, 153, .14); border-color: var(--emerald); color: var(--emerald);
+      background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald);
     }
 
     .works-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
     }
     @media (max-width: 680px) { .works-grid { grid-template-columns: 1fr; } }
     .work-card {
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); overflow: hidden;
+      box-shadow: var(--shadow-sm);
       display: flex; flex-direction: column;
-      transition: border-color .18s, transform .18s;
+      transition: border-color .18s, transform .18s, box-shadow .18s;
     }
-    .work-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .work-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-md); }
     .work-media {
       position: relative; width: 100%; aspect-ratio: 16 / 9;
-      background: #06080c; overflow: hidden; cursor: pointer;
+      background: #11141a; overflow: hidden;
     }
-    .work-media iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .work-media iframe,
+    .work-media video {
+      width: 100%; height: 100%; border: 0; display: block; background: #000;
+    }
     .work-poster {
-      width: 100%; height: 100%;
+      width: 100%; height: 100%; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 10px; padding: 18px; text-align: center;
       background-size: cover; background-position: center; position: relative;
     }
     .work-poster::before {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(9,11,15,.22), rgba(9,11,15,.72));
+      background: linear-gradient(180deg, rgba(12,14,19,.18), rgba(12,14,19,.66));
     }
     .work-play-btn {
       position: relative; z-index: 1;
       width: 56px; height: 56px; border-radius: 50%;
-      background: rgba(251, 191, 36, .92); color: #0b0f17;
+      background: rgba(255, 255, 255, .94); color: #18181b;
       display: grid; place-items: center; font-size: 20px; padding-left: 3px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
       transition: transform .15s;
     }
-    .work-media:hover .work-play-btn { transform: scale(1.08); }
+    .work-poster:hover .work-play-btn { transform: scale(1.08); }
+    .work-play-hint {
+      position: relative; z-index: 1;
+      font-size: 12px; font-weight: 700; color: rgba(255,255,255,.92);
+      background: rgba(0,0,0,.45); padding: 3px 10px; border-radius: 999px;
+    }
     .work-badge {
       position: absolute; top: 10px; left: 10px; z-index: 1;
       font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: rgba(9, 11, 15, .78); border: 1px solid rgba(255, 255, 255, .15);
-      color: #e2e8f0;
+      background: rgba(24, 24, 27, .75); color: #f8fafc;
     }
-    .work-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .work-title { font-size: 16px; font-weight: 800; line-height: 1.35; }
+    .work-body { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .work-title { font-size: 16px; font-weight: 800; line-height: 1.38; }
     .work-meta { font-size: 12.5px; color: var(--muted); }
     .work-foot {
       margin-top: auto; padding-top: 6px;
@@ -253,50 +313,31 @@
     .work-tags { display: flex; flex-wrap: wrap; gap: 5px; }
     .work-tag {
       font-size: 11px; padding: 2px 8px; border-radius: 6px;
-      background: rgba(255, 255, 255, .05); color: var(--muted);
+      background: var(--surface-2); color: var(--muted); font-weight: 600;
     }
-    .work-ext { font-size: 12px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+    .work-ext { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
     /* ── Schedule (Google Calendar) ─────────────────── */
     .cal-card {
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); padding: 18px;
+      box-shadow: var(--shadow-sm);
       display: flex; flex-direction: column; gap: 14px;
     }
     .cal-toolbar {
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap;
     }
-    .cal-legend { display: flex; align-items: center; gap: 14px; font-size: 12.5px; color: var(--muted); }
+    .cal-legend { display: flex; align-items: center; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
     .legend-dot {
       display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px;
     }
     .cal-frame-wrap {
-      width: 100%; height: 520px; border-radius: 12px; overflow: hidden;
-      border: 1px solid var(--line); background: #fff;
+      width: 100%; height: 560px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--line); background: #ffffff;
     }
-    @media (max-width: 600px) { .cal-frame-wrap { height: 440px; } }
+    @media (max-width: 600px) { .cal-frame-wrap { height: 460px; } }
     .cal-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
-
-    /* Preview calendar when Google Calendar URL is not configured yet */
-    .cal-preview {
-      border-radius: 12px; border: 1px dashed rgba(251, 191, 36, .35);
-      background: rgba(255, 255, 255, .02); padding: 20px;
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .cal-preview-grid {
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
-    }
-    .cal-dow { font-size: 11px; color: var(--muted); text-align: center; font-weight: 700; padding-bottom: 4px; }
-    .cal-day {
-      aspect-ratio: 1 / 0.82; border-radius: 8px;
-      background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
-      padding: 6px; font-size: 12px; font-weight: 700; color: #cbd5e1;
-      display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .cal-day.busy { background: rgba(248, 113, 113, .1); border-color: rgba(248, 113, 113, .35); color: #fca5a5; }
-    .cal-day.open { background: rgba(52, 211, 153, .08); border-color: rgba(52, 211, 153, .3); color: var(--emerald); }
-    .cal-day span { font-size: 10px; font-weight: 600; opacity: .9; }
 
     /* ── Booking Details ────────────────────────────── */
     .booking-grid {
@@ -305,34 +346,35 @@
     @media (max-width: 680px) { .booking-grid { grid-template-columns: 1fr; } }
     .info-card {
       background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 20px;
-      display: flex; flex-direction: column; gap: 12px;
+      border-radius: var(--radius); padding: 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 13px;
     }
     .info-card h3 {
       font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;
     }
-    .step-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 11px; }
     .step-list li {
-      display: flex; gap: 10px; font-size: 13.5px; color: #cbd5e1; align-items: flex-start;
+      display: flex; gap: 10px; font-size: 13.5px; color: var(--text-soft); align-items: flex-start;
     }
     .step-num {
       flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
-      background: rgba(251, 191, 36, .15); color: var(--amber);
+      background: var(--accent-soft); color: var(--accent);
       font-size: 12px; font-weight: 800; display: grid; place-items: center; margin-top: 1px;
     }
     .price-list { display: flex; flex-direction: column; gap: 10px; }
     .price-item {
-      padding: 12px 14px; border-radius: 11px;
-      background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--line);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .price-name { font-size: 14px; font-weight: 700; }
+    .price-name { font-size: 14px; font-weight: 700; color: var(--text); }
     .price-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .price-val { font-size: 15px; font-weight: 800; color: var(--amber); white-space: nowrap; }
+    .price-val { font-size: 14.5px; font-weight: 800; color: var(--accent); white-space: nowrap; }
 
     .rule-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .rule-list li {
-      font-size: 13.5px; color: #cbd5e1; padding-left: 16px; position: relative;
+      font-size: 13.5px; color: var(--text-soft); padding-left: 16px; position: relative;
     }
     .rule-list li::before {
       content: "•"; position: absolute; left: 2px; color: var(--emerald); font-weight: 900;
@@ -340,9 +382,10 @@
 
     /* ── Studio Tool Dock (Cue Monitor Links) ───────── */
     .tools-card {
-      background: linear-gradient(135deg, rgba(52, 211, 153, .07), rgba(251, 191, 36, .06));
-      border: 1px solid rgba(255, 255, 255, .12);
-      border-radius: 20px; padding: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px; padding: 24px;
+      box-shadow: var(--shadow-sm);
       display: flex; flex-direction: column; gap: 16px;
     }
     .tools-grid {
@@ -350,28 +393,27 @@
     }
     @media (max-width: 640px) { .tools-grid { grid-template-columns: 1fr; } }
     .tool-tile {
-      background: rgba(9, 11, 15, .62); border: 1px solid var(--line);
+      background: var(--surface-2); border: 1px solid var(--line);
       border-radius: 14px; padding: 16px;
       display: flex; flex-direction: column; gap: 5px;
-      transition: border-color .15s, transform .12s, background .15s;
+      transition: border-color .15s, transform .12s;
     }
-    .tool-tile:hover {
-      border-color: var(--amber); background: rgba(9, 11, 15, .85); transform: translateY(-2px);
-    }
+    .tool-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
     .tool-tile-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
     .tool-tile-desc { font-size: 12.5px; color: var(--muted); }
 
     footer {
       text-align: center; font-size: 12.5px; color: var(--muted);
-      padding-top: 12px; border-top: 1px solid var(--line);
+      padding-top: 14px; border-top: 1px solid var(--line);
     }
 
     /* Toast */
     .toast {
       position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
-      background: #1e293b; color: #f8fafc; border: 1px solid rgba(52, 211, 153, .45);
+      background: #18181b; color: #f8fafc; border: 1px solid rgba(255,255,255,.15);
       padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
       opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100;
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
@@ -382,70 +424,73 @@
     <div class="nav-inner">
       <a href="#top" class="nav-brand">
         <span class="nav-dot"></span>
-        <span id="navBrandName">摄影师个人主页</span>
+        <span id="navBrandName"></span>
       </a>
-      <nav class="nav-links" aria-label="页面导航">
-        <a href="#works" class="nav-link">过往样片</a>
-        <a href="#schedule" class="nav-link">预约档期</a>
-        <a href="#booking" class="nav-link">预约说明</a>
+      <nav class="nav-links" aria-label="Navigation">
+        <a href="#works" class="nav-link" id="navWorks"></a>
+        <a href="#schedule" class="nav-link" id="navSchedule"></a>
+        <a href="#booking" class="nav-link" id="navBooking"></a>
       </nav>
-      <a href="/monitor.html" class="nav-cue-btn">🎬 提词器</a>
+      <div class="nav-controls">
+        <button type="button" class="nav-icon-btn" id="langToggleBtn" title="Switch Language">日本語</button>
+        <button type="button" class="nav-icon-btn" id="themeToggleBtn" title="切换浅色/深色风格">🌙</button>
+        <a href="/monitor.html" class="nav-cue-btn" id="navCueBtn">🎬 提词器</a>
+      </div>
     </div>
   </header>
 
   <main class="wrap" id="top">
     <!-- 1. Hero / Profile -->
     <section class="hero">
-      <div class="hero-avatar" id="heroAvatar">🎥</div>
+      <div class="hero-avatar" id="heroAvatar">DF</div>
       <div>
-        <div class="hero-status">● <span id="heroStatus">档期开放预约中</span></div>
-        <h1 class="hero-name" id="heroName">你的摄影师昵称</h1>
-        <div class="hero-role" id="heroRole">舞蹈翻拍摄影 · 运镜剪辑 · 调色</div>
+        <div class="hero-status">● <span id="heroStatus"></span></div>
+        <h1 class="hero-name" id="heroName"></h1>
+        <div class="hero-role" id="heroRole"></div>
         <p class="hero-bio" id="heroBio"></p>
-        <div class="hero-tags" id="heroTags"></div>
         <div class="hero-actions">
-          <a href="#schedule" class="btn btn-primary">📅 查看可约档期</a>
-          <a href="#booking" class="btn btn-secondary">📋 预约详细说明</a>
-          <button type="button" class="btn btn-secondary" id="copyContactBtn">💬 复制联系方式</button>
+          <a href="#schedule" class="btn btn-primary" id="btnViewSchedule"></a>
+          <a href="#booking" class="btn btn-secondary" id="btnViewBooking"></a>
+          <button type="button" class="btn btn-secondary" id="copyContactBtn"></button>
         </div>
         <div class="social-row" id="socialRow"></div>
       </div>
     </section>
 
-    <!-- 2. Portfolio / Sample Reels -->
+    <!-- 2. Portfolio / Inline Playable Sample Reels -->
     <section id="works">
       <div class="sec-head">
         <div>
           <div class="sec-kicker">SHOWREEL & WORKS</div>
-          <h2 class="sec-title">过往样片</h2>
-          <p class="sec-sub">点击播放预览运镜与调色风格</p>
+          <h2 class="sec-title" id="worksTitle"></h2>
+          <p class="sec-sub" id="worksSub"></p>
         </div>
         <div class="filter-row" id="workFilters"></div>
       </div>
       <div class="works-grid" id="worksGrid"></div>
     </section>
 
-    <!-- 3. Schedule (Google Calendar) -->
+    <!-- 3. Schedule (Live Google Calendar) -->
     <section id="schedule">
       <div class="sec-head">
         <div>
           <div class="sec-kicker">AVAILABILITY</div>
-          <h2 class="sec-title">预约档期（Google 日历）</h2>
-          <p class="sec-sub">实时同步拍摄日程，空白时段通常可约，具体请私信确认</p>
+          <h2 class="sec-title" id="scheduleTitle"></h2>
+          <p class="sec-sub" id="scheduleSub"></p>
         </div>
-        <div class="filter-row" id="calViewSwitch" style="display:none;">
-          <button type="button" class="filter-btn active" data-mode="MONTH">月视图</button>
-          <button type="button" class="filter-btn" data-mode="AGENDA">日程列表</button>
+        <div class="filter-row" id="calViewSwitch">
+          <button type="button" class="filter-btn active" data-mode="MONTH" id="calMonthBtn"></button>
+          <button type="button" class="filter-btn" data-mode="AGENDA" id="calAgendaBtn"></button>
         </div>
       </div>
 
       <div class="cal-card">
         <div class="cal-toolbar">
           <div class="cal-legend">
-            <span><i class="legend-dot" style="background:var(--emerald);"></i>空白 = 可预约</span>
-            <span><i class="legend-dot" style="background:#f87171;"></i>已标注 = 已约满 / 不可约</span>
+            <span><i class="legend-dot" style="background:var(--emerald);"></i><span id="legendOpen"></span></span>
+            <span><i class="legend-dot" style="background:#ef4444;"></i><span id="legendBusy"></span></span>
           </div>
-          <a id="calOpenLink" href="#booking" target="_blank" rel="noopener" class="work-ext" style="display:none;">在 Google 日历中打开 ↗</a>
+          <a id="calOpenLink" href="#" target="_blank" rel="noopener" class="work-ext"></a>
         </div>
         <div id="calendarMount"></div>
       </div>
@@ -456,63 +501,50 @@
       <div class="sec-head">
         <div>
           <div class="sec-kicker">BOOKING GUIDE</div>
-          <h2 class="sec-title">预约详细说明</h2>
-          <p class="sec-sub">约拍前请先阅读以下流程与注意事项，让拍摄当天更高效顺畅</p>
+          <h2 class="sec-title" id="bookingTitle"></h2>
+          <p class="sec-sub" id="bookingSub"></p>
         </div>
       </div>
 
       <div class="booking-grid">
         <div class="info-card">
-          <h3>🪜 预约流程</h3>
+          <h3 id="stepsTitle"></h3>
           <ol class="step-list" id="bookingSteps"></ol>
         </div>
 
         <div class="info-card">
-          <h3>🎬 拍摄方案参考</h3>
+          <h3 id="packagesTitle"></h3>
           <div class="price-list" id="bookingPackages"></div>
         </div>
 
         <div class="info-card">
-          <h3>📦 拍摄前准备清单</h3>
+          <h3 id="prepTitle"></h3>
           <ul class="rule-list" id="bookingPrep"></ul>
         </div>
 
         <div class="info-card">
-          <h3>📌 定金、改期与交付说明</h3>
+          <h3 id="rulesTitle"></h3>
           <ul class="rule-list" id="bookingRules"></ul>
         </div>
       </div>
     </section>
 
-    <!-- 5. Photographer Tool Dock (Cue Monitor & Helpers) -->
+    <!-- 5. Studio Tool Dock (Cue Monitor Links) -->
     <section id="tools">
       <div class="tools-card">
         <div class="sec-head" style="margin-bottom:0;">
           <div>
             <div class="sec-kicker">ON-SET WORKFLOW</div>
-            <h2 class="sec-title" style="font-size:19px;">自研现场拍摄提词系统</h2>
-            <p class="sec-sub">拍摄现场多机位实时同步切镜提示，支持离线缓存与 AI 分镜分析</p>
+            <h2 class="sec-title" style="font-size:19px;" id="toolsTitle"></h2>
+            <p class="sec-sub" id="toolsSub"></p>
           </div>
         </div>
-        <div class="tools-grid">
-          <a href="/monitor.html" class="tool-tile">
-            <div class="tool-tile-title">🎥 舞蹈跟拍监视器</div>
-            <div class="tool-tile-desc">Host 控制端播放音乐，多台摄影师手机实时同步下一拍对象与镜头</div>
-          </a>
-          <a href="/maker.html" class="tool-tile">
-            <div class="tool-tile-title">✂️ 制作提示词</div>
-            <div class="tool-tile-desc">支持 YouTube/B站 AI 分镜分析、搜歌词自动打点或手动打点</div>
-          </a>
-          <a href="/library.html" class="tool-tile">
-            <div class="tool-tile-title">🎵 歌曲提示词库</div>
-            <div class="tool-tile-desc">共享常见 K-pop / J-pop 曲目时间轴，拍摄前一键复制导入</div>
-          </a>
-        </div>
+        <div class="tools-grid" id="toolsGrid"></div>
       </div>
     </section>
 
     <footer>
-      <span id="footerText">© 舞蹈翻拍摄影 · 个人作品与档期主页</span>
+      <span id="footerText"></span>
     </footer>
   </main>
 
@@ -520,114 +552,221 @@
 
   <script>
     // =========================================================================
-    //  个人主页配置区（修改这里即可更新全部个人信息、样片、Google日历和预约说明）
+    //  个人主页配置区（支持中文 / 日语双语；样片支持直接填入 B站 bvid 或 mp4Url 站内播放）
     // =========================================================================
     const PROFILE_CONFIG = {
-      name: '你的摄影师昵称',
-      navBrand: 'DANCE FILM · 作品与预约',
-      role: '舞蹈翻拍摄影师 · 一镜到底运镜 · 剪辑调色',
-      status: '本月 / 下月档期开放预约中',
-      avatarUrl: '', // 填入头像图片链接（如 /icons/avatar.jpg）；留空则显示文字徽标
+      avatarUrl: '',      // 填入头像图片路径（如 /icons/avatar.jpg）；留空显示文字徽标
       avatarText: 'DF',
-      bio: '专注 K-pop / J-pop 舞蹈翻拍，擅长流畅一镜到底与节奏感推拉运镜。配备自研现场同步提词系统，多人走位切镜零失误，拍出舞台感十足的翻跳成片。',
-      tags: ['📍 常驻城市（点击修改）', '🎥 4K 60fps 稳定器跟拍', '🎨 含精剪与调色', '⚡ 自研实时提词器'],
-      contactLabel: '微信号：your_wechat_id',
-      contactCopyValue: 'your_wechat_id',
+      contactCopyValue: 'your_wechat_id', // 点击「复制联系方式」时复制的内容
+      calendarEmbedUrl: 'https://calendar.google.com/calendar/embed?src=accelr233%40gmail.com&ctz=Asia%2FTokyo',
+
       socials: [
-        { label: '📺 Bilibili', url: 'https://space.bilibili.com/' },
-        { label: '▶ YouTube', url: 'https://www.youtube.com/' },
-        { label: '📕 小红书', url: 'https://www.xiaohongshu.com/' },
-        { label: '📷 Instagram', url: 'https://www.instagram.com/' }
+        { label: { zh: '📺 Bilibili 主页', ja: '📺 Bilibili チャンネル' }, url: 'https://space.bilibili.com/294744' },
+        { label: { zh: '📕 小红书主页', ja: '📕 RED（小紅書）' }, url: 'https://xhslink.com/o/6z2jVT2WXtk' }
       ],
 
-      // 过往样片列表：支持填 youtubeId 或 bilibiliBvid 实现页内直接播放
+      // 样片列表：
+      // - 填 mp4Url: 'https://.../sample1.mp4'  → 站内 HTML5 原生播放器直接播放（体验最顺滑）
+      // - 填 bilibiliBvid: 'BV1xxxxxxxxxx'       → 站内直接嵌入 B站高清播放器播放
       works: [
         {
-          title: 'NMIXX — 棚拍一镜到底翻跳（示例样片）',
-          credit: '舞团：示例舞团 · 4人编队 · 4K 60fps',
+          title: { zh: 'K-pop 棚拍一镜到底翻跳（示例样片）', ja: 'K-POP スタジオ ワンカット撮影（サンプル）' },
+          credit: { zh: '4人编队 · 4K 60fps 稳定器跟拍', ja: '4名編成 · 4K 60fps ジンバル撮影' },
           category: 'K-pop',
-          tags: ['K-pop', '一镜到底', '棚拍'],
-          platform: 'YouTube',
-          youtubeId: '',       // 例：'SToSz9n0TfI'
-          bilibiliBvid: '',    // 例：'BV1xx411c7mD'
-          url: 'https://www.youtube.com/',
-          posterGradient: 'linear-gradient(135deg, #1e1b4b, #312e81 50%, #0f172a)'
+          tags: { zh: ['K-pop', '一镜到底', '棚拍'], ja: ['K-POP', 'ワンカット', 'スタジオ'] },
+          mp4Url: '',          // 填入直链 MP4 可直接用原生播放器在站内播放
+          bilibiliBvid: '',    // 或填入 B站 BV号（如 'BV1xx411c7mD'）在站内嵌入播放
+          posterUrl: '',       // 可选：自定义封面图 URL
+          url: 'https://space.bilibili.com/294744',
+          posterGradient: 'linear-gradient(135deg, #27272a, #3f3f46 55%, #18181b)'
         },
         {
-          title: 'J-pop 外景日落跟拍（示例样片）',
-          credit: '舞者：示例舞者 · 单人 Solo · 自然光调色',
+          title: { zh: 'J-pop 外景日落跟拍（示例样片）', ja: 'J-POP 屋外サンセット撮影（サンプル）' },
+          credit: { zh: '单人 Solo · 自然光电影感调色', ja: 'ソロダンス · 自然光カラーグレーディング' },
           category: 'J-pop',
-          tags: ['J-pop', '外景', '跟拍'],
-          platform: 'Bilibili',
-          youtubeId: '',
+          tags: { zh: ['J-pop', '外景', '跟拍'], ja: ['J-POP', 'ロケ撮影', 'フォロー'] },
+          mp4Url: '',
           bilibiliBvid: '',
-          url: 'https://www.bilibili.com/',
-          posterGradient: 'linear-gradient(135deg, #451a03, #78350f 50%, #0f172a)'
+          posterUrl: '',
+          url: 'https://space.bilibili.com/294744',
+          posterGradient: 'linear-gradient(135deg, #78350f, #b45309 55%, #451a03)'
         },
         {
-          title: '多人大型群舞 · 双机位剪辑（示例样片）',
-          credit: '舞团：7人编队 · 提词器同步切镜',
+          title: { zh: '多人大型群舞 · 精准切镜（示例样片）', ja: '大人数グループダンス · 精密カット撮影（サンプル）' },
+          credit: { zh: '7人编队 · 自研提词器同步拍摄', ja: '7名編成 · 専用キューモニター同期撮影' },
           category: 'K-pop',
-          tags: ['K-pop', '双机位', '切镜'],
-          platform: 'Bilibili',
-          youtubeId: '',
+          tags: { zh: ['K-pop', '群舞', '精准切镜'], ja: ['K-POP', '大人数', 'スイッチング'] },
+          mp4Url: '',
           bilibiliBvid: '',
-          url: 'https://www.bilibili.com/',
-          posterGradient: 'linear-gradient(135deg, #064e3b, #065f46 50%, #0f172a)'
+          posterUrl: '',
+          url: 'https://space.bilibili.com/294744',
+          posterGradient: 'linear-gradient(135deg, #065f46, #047857 55%, #064e3b)'
         },
         {
-          title: '暗调光影棚拍 · 特写运镜（示例样片）',
-          credit: '舞者：双人 Cover · 电影感调色',
-          category: '棚拍',
-          tags: ['棚拍', '一镜到底', '特写'],
-          platform: 'YouTube',
-          youtubeId: '',
+          title: { zh: '光影棚拍 · 特写节奏运镜（示例样片）', ja: 'ライティングスタジオ · リズムカメラワーク（サンプル）' },
+          credit: { zh: '双人 Cover · 高帧率升格剪辑', ja: '2名カバー · 60fps スロー編集対応' },
+          category: 'Studio',
+          tags: { zh: ['棚拍', '一镜到底', '特写'], ja: ['スタジオ', 'ワンカット', 'クローズアップ'] },
+          mp4Url: '',
           bilibiliBvid: '',
-          url: 'https://www.youtube.com/',
-          posterGradient: 'linear-gradient(135deg, #3b0764, #581c87 50%, #0f172a)'
+          posterUrl: '',
+          url: 'https://space.bilibili.com/294744',
+          posterGradient: 'linear-gradient(135deg, #1e3a8a, #1d4ed8 55%, #172554)'
         }
       ],
 
-      // Google 日历公开嵌入链接：
-      // 在电脑打开 Google 日历 → 设置 → 选择你的预约日历 → 勾选「向公众开放」→ 复制「嵌入代码」里的 src="https://calendar.google.com/calendar/embed?..." 粘贴到下面
-      calendarEmbedUrl: '',
+      // 中日双语文案
+      i18n: {
+        zh: {
+          pageTitle: '舞蹈翻拍摄影 · 作品集与档期预约',
+          navBrand: 'DANCE FILM · 作品与预约',
+          navWorks: '过往样片',
+          navSchedule: '预约档期',
+          navBooking: '预约说明',
+          navCue: '🎬 提词器',
+          langSwitchLabel: '日本語',
+          name: '你的摄影师昵称',
+          role: '舞蹈翻拍摄影师 · 一镜到底运镜 · 剪辑调色',
+          status: '档期开放预约中',
+          bio: '专注 K-pop / J-pop 舞蹈翻拍，擅长流畅一镜到底与节奏感推拉运镜。配备自研现场同步提词系统，多人走位切镜零失误，拍出舞台感十足的翻跳成片。',
+          btnViewSchedule: '📅 查看可约档期',
+          btnViewBooking: '📋 预约详细说明',
+          btnCopyContact: '💬 复制联系方式',
+          toastCopied: '✓ 已复制联系方式：',
+          worksTitle: '过往样片',
+          worksSub: '支持直接在站内播放预览运镜与调色风格',
+          filterAll: '全部',
+          filterStudio: '棚拍',
+          playInlineHint: '点击在站内直接播放',
+          playPlaceholderHint: '填入 BV号 或 MP4 链接即可站内播放（点击先看 B站主页）',
+          openExternal: '原站打开 ↗',
+          viewChannel: '去 B站主页 ↗',
+          scheduleTitle: '预约档期（Google 日历）',
+          scheduleSub: '东京时间 (GMT+9) 实时同步，空白时段通常可约，具体请私信确认',
+          calMonth: '月视图',
+          calAgenda: '日程列表',
+          legendOpen: '空白 = 可预约',
+          legendBusy: '已标注 = 已约满 / 不可约',
+          calOpenLink: '在 Google 日历中打开 ↗',
+          bookingTitle: '预约详细说明',
+          bookingSub: '约拍前请先阅读以下流程与注意事项，让拍摄当天更高效顺畅',
+          stepsTitle: '🪜 预约流程',
+          packagesTitle: '🎬 拍摄方案参考',
+          prepTitle: '📦 拍摄前准备清单',
+          rulesTitle: '📌 定金、改期与交付说明',
+          bookingSteps: [
+            '先在上方「预约档期」确认目标日期是否为空白可约时段。',
+            '联系我并发送：曲目名称、人数、预计场地（外景/棚拍）、参考运镜视频。',
+            '确认拍摄方案与时间后，支付定金锁定档期（档期以定金到账为准）。',
+            '拍摄前 2 天提交伴奏音频与参考视频，当天按时开拍，后期按约交付成片。'
+          ],
+          bookingPackages: [
+            { name: '单人 / 双人 Solo 拍摄', desc: '约 1.5 小时 · 一镜到底或多遍精选剪辑 + 调色', price: '私信详询' },
+            { name: '多人舞团翻拍（3～7人）', desc: '约 2～3 小时 · 含现场提词器精准切镜 + 精剪调色', price: '私信详询' },
+            { name: '加急出片 / 多机位特写', desc: '48 小时内加急交付，或增加副机位补拍特写', price: '私信详询' }
+          ],
+          bookingPrep: [
+            '请提前准备好现场外放用的高质量 MP3 伴奏（建议手机本地离线保存一份）。',
+            '如有希望参考的运镜视频，请提前发我，我会提前导入提词器做好切镜时间轴。',
+            '多人团拍建议提前排练好 C 位与走位，减少现场磨合时间，拍出最佳状态。',
+            '棚拍请提前预约好舞室/影棚；外景建议避开正午顶光或逆光过强时段。'
+          ],
+          bookingRules: [
+            '定金锁档后，如需改期请至少提前 48 小时沟通，可免费顺延一次至其他空闲档期。',
+            '若遇外景恶劣天气（大雨/大风等不可抗力），支持无责改期或改换室内场地。',
+            '成片交付周期通常为拍摄后 5～7 个工作日（含 1 次免费微调），原画质发送。',
+            '成片默认可用于摄影师作品集展示；如需保密或延后公开，请预约时提前说明。'
+          ],
+          toolsTitle: '自研现场拍摄提词系统',
+          toolsSub: '拍摄现场多机位实时同步切镜提示，支持离线缓存与 AI 分镜分析',
+          tools: [
+            { href: '/monitor.html', title: '🎥 舞蹈跟拍监视器', desc: '控制端播放音乐，多台摄影师手机实时同步下一拍对象与镜头' },
+            { href: '/maker.html', title: '✂️ 制作提示词', desc: '支持 YouTube/B站 AI 分镜分析、搜歌词自动打点或手动打点' },
+            { href: '/library.html', title: '🎵 歌曲提示词库', desc: '共享常见 K-pop / J-pop 曲目时间轴，拍摄前一键复制导入' }
+          ],
+          footerSuffix: '舞蹈翻拍摄影与预约主页'
+        },
 
-      // 预约流程
-      bookingSteps: [
-        '先在上方「预约档期」确认目标日期是否为空白可约时段。',
-        '联系我并发送：曲目名称、人数、预计场地（外景/棚拍）、参考运镜视频。',
-        '确认拍摄方案与时间后，支付定金锁定档期（档期以定金到账为准）。',
-        '拍摄前 2 天提交伴奏音频与走位/分镜提示，当天按时开拍，后期按约交付成片。'
-      ],
-
-      // 拍摄方案参考（可按你的实际收费修改）
-      bookingPackages: [
-        { name: '单人 / 双人 Solo 拍摄', desc: '约 1.5 小时 · 一镜到底或多遍精选剪辑 + 基础调色', price: '¥ 待定 / 场' },
-        { name: '多人舞团翻拍（3～7人）', desc: '约 2～3 小时 · 含现场提词器精准切镜 + 精剪调色', price: '¥ 待定 / 场' },
-        { name: '加急出片 / 多机位特写', desc: '48 小时内加急交付，或增加副机位补拍特写', price: '私信详询' }
-      ],
-
-      // 拍摄前准备清单
-      bookingPrep: [
-        '请提前准备好现场外放用的高质量 MP3 伴奏（建议手机本地离线保存一份）。',
-        '如有希望参考的运镜视频（YouTube / B站链接），请提前发我，我会提前导入提词器做好切镜时间轴。',
-        '多人团拍建议提前排练好 C 位与走位，减少现场磨合时间，留出更多体力拍出最佳遍数。',
-        '棚拍请自行提前预约好舞室/影棚并确认灯光条件；外景建议避开逆光过强时段。'
-      ],
-
-      // 定金、改期与交付规则
-      bookingRules: [
-        '定金锁档后，如需改期请至少提前 48 小时沟通，可免费顺延一次至其他空闲档期。',
-        '若遇外景恶劣天气（大雨/大风等不可抗力），支持无责改期或改换室内场地。',
-        '成片交付周期通常为拍摄后 5～7 个工作日（含 1 次免费微调修改），网盘原画质发送。',
-        '成片默认可用于摄影师个人作品集展示；如需保密或延后公开，请预约时提前说明。'
-      ]
+        ja: {
+          pageTitle: 'ダンス撮影カメラマン · 作品サンプル＆予約スケジュール',
+          navBrand: 'DANCE FILM · 作品・ご予約',
+          navWorks: '作品サンプル',
+          navSchedule: '予約スケジュール',
+          navBooking: 'ご予約案内',
+          navCue: '🎬 キューモニター',
+          langSwitchLabel: '中文',
+          name: 'カメラマン名（編集可）',
+          role: 'ダンスカバー撮影 · ワンカットカメラワーク · 編集・カラグレ',
+          status: '撮影のご予約受付中',
+          bio: 'K-POP・J-POPの踊ってみた／ダンスカバー撮影を中心に活動しています。音楽のリズムに合わせた滑らかなワンカット撮影と、独自開発の現場キューモニターによる正確なフォーメーション追従が強みです。',
+          btnViewSchedule: '📅 空き状況を見る',
+          btnViewBooking: '📋 ご予約の流れ',
+          btnCopyContact: '💬 連絡先をコピー',
+          toastCopied: '✓ 連絡先をコピーしました：',
+          worksTitle: '作品サンプル',
+          worksSub: 'このページ内で直接再生してカメラワークや色味をご確認いただけます',
+          filterAll: 'すべて',
+          filterStudio: 'スタジオ',
+          playInlineHint: 'クリックしてページ内で再生',
+          playPlaceholderHint: 'MP4またはBilibili動画IDを設定するとここで直接再生できます',
+          openExternal: '外部サイトで開く ↗',
+          viewChannel: 'Bilibili を見る ↗',
+          scheduleTitle: '予約スケジュール（Google カレンダー）',
+          scheduleSub: '日本時間 (JST) でリアルタイム更新しています。空いている日時は基本的にご予約可能です',
+          calMonth: '月表示',
+          calAgenda: 'リスト表示',
+          legendOpen: '空白 = ご予約可能',
+          legendBusy: '予定あり = 予約済み・不可',
+          calOpenLink: 'Google カレンダーで開く ↗',
+          bookingTitle: 'ご予約についての詳細案内',
+          bookingSub: 'スムーズな撮影のため、お問い合わせ前に以下の流れと注意事項をご確認ください',
+          stepsTitle: '🪜 ご予約の流れ',
+          packagesTitle: '🎬 撮影プラン目安',
+          prepTitle: '📦 撮影前のご準備',
+          rulesTitle: '📌 お支払い・日程変更・納品について',
+          bookingSteps: [
+            '上の「予約スケジュール」からご希望の日時が空いているかご確認ください。',
+            'DMにて「曲名・人数・撮影場所（スタジオ／屋外）・参考カメラワーク動画」をお送りください。',
+            '内容とお見積りを確認後、予約金のお振込みをもって日程確定となります。',
+            '撮影2日前までに音源と参考動画をお送りください。当日は時間通りに撮影し、編集後データ納品いたします。'
+          ],
+          bookingPackages: [
+            { name: 'ソロ / デュオ撮影（1〜2名）', desc: '約1.5時間 · ワンカットまたは複数テイク厳選編集＋カラー調整', price: '要相談' },
+            { name: 'グループ撮影（3〜7名）', desc: '約2〜3時間 · キューモニター同期による正確なパート追従＋編集', price: '要相談' },
+            { name: '特急納品 / サブカメラ追加', desc: '48時間以内のスピード納品、または寄りカット用サブ機追加', price: '要相談' }
+          ],
+          bookingPrep: [
+            '現場再生用の高音質MP3音源を事前にご準備ください（オフライン保存推奨）。',
+            '参考にしたいカメラワーク動画があれば事前にお送りください。撮影用タイムラインを作成しておきます。',
+            '大人数撮影の場合、立ち位置とセンター交代を事前に揃えておくとベストテイクが撮りやすくなります。',
+            'スタジオ撮影の場合はお客様側でスタジオ予約をお願いいたします。'
+          ],
+          bookingRules: [
+            '日程変更は撮影48時間前までにご連絡いただければ、1回まで無料で振替可能です。',
+            '屋外撮影で悪天候（雨天・強風など）の場合は、無料で日程変更またはスタジオ変更に対応します。',
+            '納品目安は撮影後5〜7営業日です（軽微な修正1回無料・高画質データでお渡し）。',
+            '完成動画はポートフォリオとして掲載する場合がございます。公開NG・時期指定があれば事前にお知らせください。'
+          ],
+          toolsTitle: '独自開発・現場撮影キューシステム',
+          toolsSub: '複数カメラ間で次の撮影対象とカメラワークをリアルタイム同期（オフライン対応）',
+          tools: [
+            { href: '/monitor.html', title: '🎥 ダンス撮影キューモニター', desc: '音源再生と連動し、カメラマンのスマホに次のフォーカス対象をリアルタイム表示' },
+            { href: '/maker.html', title: '✂️ タイムライン作成ツール', desc: 'AIによる参考動画のカット分析、歌詞自動タイムライン生成に対応' },
+            { href: '/library.html', title: '🎵 楽曲タイムラインライブラリ', desc: 'K-POP・J-POPの撮影キューを共有・ワンタップでコピー可能' }
+          ],
+          footerSuffix: 'ダンス撮影ポートフォリオ＆予約サイト'
+        }
+      }
     };
 
     // =========================================================================
-    //  渲染逻辑
+    //  State: Language (ZH / JA) & Theme (Light default / Dark)
     // =========================================================================
     const $ = id => document.getElementById(id);
+    let currentLang = localStorage.getItem('site-lang') || (navigator.language?.toLowerCase().startsWith('ja') ? 'ja' : 'zh');
+    let currentTheme = localStorage.getItem('site-theme') || 'light';
+    let activeCategory = 'ALL';
+    let calMode = 'MONTH';
 
     function showToast(msg) {
       const el = $('toast');
@@ -641,40 +780,40 @@
       return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     }
 
-    // 1. Render Hero
-    $('navBrandName').textContent = PROFILE_CONFIG.navBrand;
-    $('heroStatus').textContent = PROFILE_CONFIG.status;
-    $('heroName').textContent = PROFILE_CONFIG.name;
-    $('heroRole').textContent = PROFILE_CONFIG.role;
-    $('heroBio').textContent = PROFILE_CONFIG.bio;
-    $('footerText').textContent = `© ${new Date().getFullYear()} ${PROFILE_CONFIG.name} · 舞蹈翻拍摄影与预约主页`;
-
-    if (PROFILE_CONFIG.avatarUrl) {
-      $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(PROFILE_CONFIG.name)}">`;
-    } else {
-      $('heroAvatar').textContent = PROFILE_CONFIG.avatarText || '🎥';
+    function applyTheme(t) {
+      currentTheme = t;
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : '');
+      localStorage.setItem('site-theme', t);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0c0e13' : '#f7f6f2');
+      $('themeToggleBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+      $('themeToggleBtn').title = t === 'dark' ? '切换浅色风格 / ライトモード' : '切换深色风格 / ダークモード';
     }
 
-    $('heroTags').innerHTML = PROFILE_CONFIG.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('');
-
-    $('copyContactBtn').textContent = `💬 ${PROFILE_CONFIG.contactLabel}`;
-    $('copyContactBtn').addEventListener('click', () => {
-      navigator.clipboard?.writeText(PROFILE_CONFIG.contactCopyValue)
-        .then(() => showToast(`✓ 已复制：${PROFILE_CONFIG.contactCopyValue}`))
-        .catch(() => showToast(PROFILE_CONFIG.contactLabel));
+    $('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     });
 
-    $('socialRow').innerHTML = PROFILE_CONFIG.socials
-      .map(s => `<a class="social-pill" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`)
-      .join('');
+    $('langToggleBtn').addEventListener('click', () => {
+      currentLang = currentLang === 'zh' ? 'ja' : 'zh';
+      localStorage.setItem('site-lang', currentLang);
+      renderAll();
+    });
 
-    // 2. Render Works with Category Filter
-    let activeCategory = '全部';
-    const allCategories = ['全部', ...Array.from(new Set(PROFILE_CONFIG.works.map(w => w.category)))];
+    $('copyContactBtn').addEventListener('click', () => {
+      const t = PROFILE_CONFIG.i18n[currentLang];
+      navigator.clipboard?.writeText(PROFILE_CONFIG.contactCopyValue)
+        .then(() => showToast(t.toastCopied + PROFILE_CONFIG.contactCopyValue))
+        .catch(() => showToast(PROFILE_CONFIG.contactCopyValue));
+    });
 
     function renderFilters() {
-      $('workFilters').innerHTML = allCategories
-        .map(cat => `<button type="button" class="filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`)
+      const t = PROFILE_CONFIG.i18n[currentLang];
+      const cats = ['ALL', ...Array.from(new Set(PROFILE_CONFIG.works.map(w => w.category)))];
+      const labelOf = c => c === 'ALL' ? t.filterAll : (c === 'Studio' ? t.filterStudio : c);
+
+      $('workFilters').innerHTML = cats
+        .map(cat => `<button type="button" class="filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${esc(cat)}">${esc(labelOf(cat))}</button>`)
         .join('');
       $('workFilters').querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -686,7 +825,8 @@
     }
 
     function renderWorks() {
-      const list = activeCategory === '全部'
+      const t = PROFILE_CONFIG.i18n[currentLang];
+      const list = activeCategory === 'ALL'
         ? PROFILE_CONFIG.works
         : PROFILE_CONFIG.works.filter(w => w.category === activeCategory);
 
@@ -699,37 +839,43 @@
 
         const media = document.createElement('div');
         media.className = 'work-media';
-        const hasEmbed = Boolean(w.youtubeId || w.bilibiliBvid);
+        const hasInlineMedia = Boolean(w.mp4Url || w.bilibiliBvid);
 
-        const posterBg = w.youtubeId
-          ? `background-image:url('https://i.ytimg.com/vi/${encodeURIComponent(w.youtubeId)}/hqdefault.jpg')`
-          : `background:${w.posterGradient || 'linear-gradient(135deg,#1e293b,#0f172a)'}`;
+        if (w.mp4Url) {
+          // Direct native HTML5 video player right inside the website
+          media.innerHTML = `<video controls playsinline preload="metadata" ${w.posterUrl ? `poster="${esc(w.posterUrl)}"` : ''} src="${esc(w.mp4Url)}"></video>`;
+        } else {
+          const posterBg = w.posterUrl
+            ? `background-image:url('${esc(w.posterUrl)}')`
+            : `background:${w.posterGradient || 'linear-gradient(135deg,#27272a,#18181b)'}`;
+          const badgeText = w.bilibiliBvid ? 'Bilibili' : (w.category === 'Studio' ? t.filterStudio : w.category);
 
-        media.innerHTML = `
-          <div class="work-poster" style="${posterBg}">
-            <span class="work-badge">${esc(w.platform || w.category)}</span>
-            <div class="work-play-btn">▶</div>
-          </div>
-        `;
+          media.innerHTML = `
+            <div class="work-poster" style="${posterBg}">
+              <span class="work-badge">${esc(badgeText)}</span>
+              <div class="work-play-btn">▶</div>
+              <span class="work-play-hint">${esc(hasInlineMedia ? t.playInlineHint : t.playPlaceholderHint)}</span>
+            </div>
+          `;
 
-        media.addEventListener('click', () => {
-          if (w.youtubeId) {
-            media.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(w.youtubeId)}?autoplay=1&playsinline=1&rel=0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-          } else if (w.bilibiliBvid) {
-            media.innerHTML = `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(w.bilibiliBvid)}&high_quality=1&danmaku=0" allowfullscreen></iframe>`;
-          } else if (w.url) {
-            window.open(w.url, '_blank', 'noopener');
-          }
-        });
+          media.querySelector('.work-poster').addEventListener('click', () => {
+            if (w.bilibiliBvid) {
+              media.innerHTML = `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(w.bilibiliBvid)}&high_quality=1&danmaku=0&autoplay=1" allowfullscreen></iframe>`;
+            } else if (w.url) {
+              window.open(w.url, '_blank', 'noopener');
+            }
+          });
+        }
 
         const body = document.createElement('div');
         body.className = 'work-body';
+        const tags = (w.tags && w.tags[currentLang]) || [];
         body.innerHTML = `
-          <div class="work-title">${esc(w.title)}</div>
-          <div class="work-meta">${esc(w.credit)}</div>
+          <div class="work-title">${esc(w.title[currentLang])}</div>
+          <div class="work-meta">${esc(w.credit[currentLang])}</div>
           <div class="work-foot">
-            <div class="work-tags">${(w.tags || []).map(t => `<span class="work-tag">${esc(t)}</span>`).join('')}</div>
-            <a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${hasEmbed ? '原站打开 ↗' : '观看样片 ↗'}</a>
+            <div class="work-tags">${tags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}</div>
+            <a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>
           </div>
         `;
 
@@ -739,52 +885,22 @@
       });
     }
 
-    renderFilters();
-    renderWorks();
-
-    // 3. Render Google Calendar Schedule
-    let calMode = 'MONTH';
     function renderCalendar() {
       const mount = $('calendarMount');
       const rawUrl = (PROFILE_CONFIG.calendarEmbedUrl || '').trim();
+      let iframeUrl = rawUrl;
+      try {
+        const u = new URL(rawUrl);
+        u.searchParams.set('mode', calMode);
+        u.searchParams.set('hl', currentLang === 'ja' ? 'ja' : 'zh-CN');
+        u.searchParams.set('showTitle', '0');
+        u.searchParams.set('showPrint', '0');
+        u.searchParams.set('showCalendars', '0');
+        iframeUrl = u.toString();
+      } catch {}
 
-      if (rawUrl) {
-        $('calViewSwitch').style.display = 'flex';
-        $('calOpenLink').style.display = 'inline';
-        $('calOpenLink').href = rawUrl;
-
-        let iframeUrl = rawUrl;
-        try {
-          const u = new URL(rawUrl);
-          u.searchParams.set('mode', calMode);
-          u.searchParams.set('showTitle', '0');
-          u.searchParams.set('showPrint', '0');
-          u.searchParams.set('showCalendars', '0');
-          iframeUrl = u.toString();
-        } catch {}
-
-        mount.innerHTML = `<div class="cal-frame-wrap"><iframe src="${esc(iframeUrl)}" title="Google Calendar Schedule" loading="lazy"></iframe></div>`;
-      } else {
-        // Sleek preview calendar mockup before Google Calendar embed URL is added
-        const dows = ['日', '一', '二', '三', '四', '五', '六'];
-        const sampleDays = Array.from({ length: 14 }, (_, i) => {
-          const day = i + 1;
-          const busy = [2, 5, 6, 10, 13].includes(day);
-          return `<div class="cal-day ${busy ? 'busy' : 'open'}"><div>${day}</div><span>${busy ? '已约' : '可约'}</span></div>`;
-        });
-        mount.innerHTML = `
-          <div class="cal-preview">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-              <strong style="font-size:14px;">📅 Google 日历档期预览（尚未绑定公开日历链接）</strong>
-              <span style="font-size:12px;color:var(--amber);">填入 calendarEmbedUrl 后自动替换为真实 Google 日历</span>
-            </div>
-            <div class="cal-preview-grid">
-              ${dows.map(d => `<div class="cal-dow">${d}</div>`).join('')}
-              ${sampleDays.join('')}
-            </div>
-          </div>
-        `;
-      }
+      $('calOpenLink').href = iframeUrl;
+      mount.innerHTML = `<div class="cal-frame-wrap"><iframe src="${esc(iframeUrl)}" title="Google Calendar Schedule" loading="lazy"></iframe></div>`;
     }
 
     $('calViewSwitch').querySelectorAll('.filter-btn').forEach(btn => {
@@ -794,28 +910,93 @@
         renderCalendar();
       });
     });
-    renderCalendar();
 
-    // 4. Render Booking Info
-    $('bookingSteps').innerHTML = PROFILE_CONFIG.bookingSteps
-      .map((s, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(s)}</span></li>`)
-      .join('');
+    function renderAll() {
+      const t = PROFILE_CONFIG.i18n[currentLang];
+      document.documentElement.lang = currentLang === 'ja' ? 'ja' : 'zh-CN';
+      document.title = t.pageTitle;
 
-    $('bookingPackages').innerHTML = PROFILE_CONFIG.bookingPackages
-      .map(p => `
-        <div class="price-item">
-          <div>
-            <div class="price-name">${esc(p.name)}</div>
-            <div class="price-desc">${esc(p.desc)}</div>
+      $('navBrandName').textContent = t.navBrand;
+      $('navWorks').textContent = t.navWorks;
+      $('navSchedule').textContent = t.navSchedule;
+      $('navBooking').textContent = t.navBooking;
+      $('navCueBtn').textContent = t.navCue;
+      $('langToggleBtn').textContent = t.langSwitchLabel;
+
+      $('heroStatus').textContent = t.status;
+      $('heroName').textContent = t.name;
+      $('heroRole').textContent = t.role;
+      $('heroBio').textContent = t.bio;
+      $('btnViewSchedule').textContent = t.btnViewSchedule;
+      $('btnViewBooking').textContent = t.btnViewBooking;
+      $('copyContactBtn').textContent = t.btnCopyContact;
+
+      if (PROFILE_CONFIG.avatarUrl) {
+        $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(t.name)}">`;
+      } else {
+        $('heroAvatar').textContent = PROFILE_CONFIG.avatarText || 'DF';
+      }
+
+      $('socialRow').innerHTML = PROFILE_CONFIG.socials
+        .map(s => `<a class="social-pill" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label[currentLang])} ↗</a>`)
+        .join('');
+
+      $('worksTitle').textContent = t.worksTitle;
+      $('worksSub').textContent = t.worksSub;
+      renderFilters();
+      renderWorks();
+
+      $('scheduleTitle').textContent = t.scheduleTitle;
+      $('scheduleSub').textContent = t.scheduleSub;
+      $('calMonthBtn').textContent = t.calMonth;
+      $('calAgendaBtn').textContent = t.calAgenda;
+      $('legendOpen').textContent = t.legendOpen;
+      $('legendBusy').textContent = t.legendBusy;
+      $('calOpenLink').textContent = t.calOpenLink;
+      renderCalendar();
+
+      $('bookingTitle').textContent = t.bookingTitle;
+      $('bookingSub').textContent = t.bookingSub;
+      $('stepsTitle').textContent = t.stepsTitle;
+      $('packagesTitle').textContent = t.packagesTitle;
+      $('prepTitle').textContent = t.prepTitle;
+      $('rulesTitle').textContent = t.rulesTitle;
+
+      $('bookingSteps').innerHTML = t.bookingSteps
+        .map((s, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(s)}</span></li>`)
+        .join('');
+
+      $('bookingPackages').innerHTML = t.bookingPackages
+        .map(p => `
+          <div class="price-item">
+            <div>
+              <div class="price-name">${esc(p.name)}</div>
+              <div class="price-desc">${esc(p.desc)}</div>
+            </div>
+            <div class="price-val">${esc(p.price)}</div>
           </div>
-          <div class="price-val">${esc(p.price)}</div>
-        </div>
-      `).join('');
+        `).join('');
 
-    $('bookingPrep').innerHTML = PROFILE_CONFIG.bookingPrep.map(r => `<li>${esc(r)}</li>`).join('');
-    $('bookingRules').innerHTML = PROFILE_CONFIG.bookingRules.map(r => `<li>${esc(r)}</li>`).join('');
+      $('bookingPrep').innerHTML = t.bookingPrep.map(r => `<li>${esc(r)}</li>`).join('');
+      $('bookingRules').innerHTML = t.bookingRules.map(r => `<li>${esc(r)}</li>`).join('');
 
-    // 5. Register Service Worker for PWA offline caching
+      $('toolsTitle').textContent = t.toolsTitle;
+      $('toolsSub').textContent = t.toolsSub;
+      $('toolsGrid').innerHTML = t.tools
+        .map(item => `
+          <a href="${esc(item.href)}" class="tool-tile">
+            <div class="tool-tile-title">${esc(item.title)}</div>
+            <div class="tool-tile-desc">${esc(item.desc)}</div>
+          </a>
+        `).join('');
+
+      $('footerText').textContent = `© ${new Date().getFullYear()} ${t.name} · ${t.footerSuffix}`;
+    }
+
+    applyTheme(currentTheme);
+    renderAll();
+
+    // Register Service Worker for PWA offline caching
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
