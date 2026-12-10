@@ -518,6 +518,24 @@ const songSchema = new mongoose.Schema({
 
 const Song = mongoose.model('Song', songSchema);
 
+const workSchema = new mongoose.Schema({
+  titleZh:      { type: String, required: true },
+  titleJa:      { type: String, default: '' },
+  creditZh:     { type: String, default: '' },
+  creditJa:     { type: String, default: '' },
+  category:     { type: String, default: 'K-pop' },
+  tagsZh:       { type: [String], default: [] },
+  tagsJa:       { type: [String], default: [] },
+  bilibiliBvid: { type: String, default: '' },
+  mp4Url:       { type: String, default: '' },
+  posterUrl:    { type: String, default: '' },
+  url:          { type: String, default: 'https://space.bilibili.com/294744' },
+  order:        { type: Number, default: 100 },
+  createdAt:    { type: Date, default: Date.now }
+});
+
+const Work = mongoose.model('Work', workSchema);
+
 // Admin auth middleware — requires X-Admin-Key header matching ADMIN_KEY env var
 function adminOnly(req, res, next) {
   const key = req.headers['x-admin-key'];
@@ -631,6 +649,84 @@ app.delete('/api/songs/:id/versions/:vid', dbRequired, adminOnly, async (req, re
     song.versions = song.versions.filter(v => v._id.toString() !== req.params.vid);
     await song.save();
     res.json(song);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Portfolio Works API (dynamic sample reels, no redeploy needed) ───────────
+function normalizeWorkBody(body = {}) {
+  const rawVideo = String(body.videoInput || body.bilibiliBvid || body.mp4Url || '').trim();
+  let bilibiliBvid = String(body.bilibiliBvid || '').trim();
+  let mp4Url = String(body.mp4Url || '').trim();
+  let url = String(body.url || '').trim();
+
+  if (rawVideo) {
+    const bvMatch = rawVideo.match(/BV[0-9A-Za-z]{8,14}/);
+    if (bvMatch) {
+      bilibiliBvid = bvMatch[0];
+      mp4Url = '';
+      if (!url) url = `https://www.bilibili.com/video/${bilibiliBvid}`;
+    } else if (/^https?:\/\//i.test(rawVideo)) {
+      mp4Url = rawVideo;
+      bilibiliBvid = '';
+      if (!url) url = rawVideo;
+    }
+  }
+  if (!url) url = bilibiliBvid ? `https://www.bilibili.com/video/${bilibiliBvid}` : 'https://space.bilibili.com/294744';
+
+  const splitTags = v => Array.isArray(v)
+    ? v.map(s => String(s).trim()).filter(Boolean)
+    : String(v || '').split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+
+  return {
+    titleZh: String(body.titleZh || '').trim(),
+    titleJa: String(body.titleJa || '').trim(),
+    creditZh: String(body.creditZh || '').trim(),
+    creditJa: String(body.creditJa || '').trim(),
+    category: String(body.category || 'K-pop').trim() || 'K-pop',
+    tagsZh: splitTags(body.tagsZh),
+    tagsJa: splitTags(body.tagsJa),
+    bilibiliBvid,
+    mp4Url,
+    posterUrl: String(body.posterUrl || '').trim(),
+    url,
+    order: Number.isFinite(Number(body.order)) ? Number(body.order) : 100
+  };
+}
+
+// GET /api/works — public list of sample reels
+app.get('/api/works', dbRequired, async (req, res) => {
+  try {
+    const works = await Work.find({}).sort({ order: 1, createdAt: -1 }).limit(100).lean();
+    res.json(works);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/works — add new sample reel (admin)
+app.post('/api/works', dbRequired, adminOnly, async (req, res) => {
+  try {
+    const doc = normalizeWorkBody(req.body);
+    if (!doc.titleZh) return res.status(400).json({ error: '请输入样片标题' });
+    const work = await Work.create(doc);
+    res.json(work);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// PATCH /api/works/:id — update sample reel (admin)
+app.patch('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
+  try {
+    const doc = normalizeWorkBody(req.body);
+    if (!doc.titleZh) return res.status(400).json({ error: '请输入样片标题' });
+    const work = await Work.findByIdAndUpdate(req.params.id, doc, { new: true });
+    if (!work) return res.status(404).json({ error: '样片未找到' });
+    res.json(work);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// DELETE /api/works/:id — delete sample reel (admin)
+app.delete('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
+  try {
+    await Work.findByIdAndDelete(req.params.id);
+    res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

@@ -416,6 +416,41 @@
       box-shadow: 0 10px 28px rgba(0,0,0,.22);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Admin Works Controls & Modal */
+    .work-admin-bar {
+      display: flex; align-items: center; gap: 6px; margin-top: 8px;
+      padding-top: 8px; border-top: 1px dashed var(--line);
+    }
+    .work-admin-btn {
+      padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--line-strong); background: var(--surface-2);
+      color: var(--text); cursor: pointer;
+    }
+    .work-admin-btn.danger { color: #dc2626; border-color: rgba(220,38,38,.3); background: rgba(220,38,38,.07); }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.58);
+      z-index: 120; align-items: center; justify-content: center; padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--line-strong);
+      border-radius: 20px; padding: 22px; width: 100%; max-width: 460px;
+      max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-field label {
+      display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px;
+    }
+    .modal-field input, .modal-field select {
+      width: 100%; height: 40px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--line-strong); background: var(--surface-2);
+      color: var(--text); font-family: inherit; font-size: 14px; outline: none;
+    }
+    .modal-field input:focus { border-color: var(--accent); }
+    .modal-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -465,7 +500,11 @@
           <h2 class="sec-title" id="worksTitle"></h2>
           <p class="sec-sub" id="worksSub"></p>
         </div>
-        <div class="filter-row" id="workFilters"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="filter-row" id="workFilters"></div>
+          <button type="button" class="filter-btn" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
+          <button type="button" class="filter-btn" id="worksAdminBtn" title="管理员编辑样片">🔐 管理</button>
+        </div>
       </div>
       <div class="works-grid" id="worksGrid"></div>
     </section>
@@ -550,14 +589,73 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- Add / Edit Sample Reel Modal (Admin) -->
+  <div class="modal-overlay" id="workModal">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 id="workModalTitle" style="font-size:17px;font-weight:800;">添加样片</h3>
+        <button type="button" id="workModalClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <div class="modal-field">
+        <label>中文标题 *</label>
+        <input type="text" id="wTitleZh" placeholder="例：NMIXX 棚拍一镜到底翻跳" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label>日语标题（可选，不填默认显示中文）</label>
+        <input type="text" id="wTitleJa" placeholder="例：NMIXX スタジオ ワンカット撮影" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label>视频地址 / B站 BV 号 *（直接粘贴 B站链接 或 直链 MP4）</label>
+        <input type="text" id="wVideoInput" placeholder="https://www.bilibili.com/video/BV1... 或 https://.../demo.mp4" autocomplete="off">
+      </div>
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label>分类</label>
+          <input type="text" id="wCategory" value="K-pop" placeholder="K-pop / J-pop / 棚拍" autocomplete="off">
+        </div>
+        <div class="modal-field">
+          <label>排序（数字越小越靠前）</label>
+          <input type="number" id="wOrder" value="100">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>中文简介 / 舞团信息</label>
+        <input type="text" id="wCreditZh" placeholder="例：4人编队 · 4K 60fps 稳定器跟拍" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label>日语简介（可选）</label>
+        <input type="text" id="wCreditJa" placeholder="例：4名編成 · 4K 60fps ジンバル撮影" autocomplete="off">
+      </div>
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label>中文标签（逗号分隔）</label>
+          <input type="text" id="wTagsZh" placeholder="K-pop, 一镜到底, 棚拍" autocomplete="off">
+        </div>
+        <div class="modal-field">
+          <label>日语标签（可选）</label>
+          <input type="text" id="wTagsJa" placeholder="K-POP, ワンカット" autocomplete="off">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>自定义封面图 URL（可选）</label>
+        <input type="text" id="wPosterUrl" placeholder="留空自动使用默认渐变封面" autocomplete="off">
+      </div>
+      <p id="workModalErr" style="font-size:13px;color:#dc2626;min-height:16px;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="workModalCancel" style="height:38px;padding:0 16px;">取消</button>
+        <button type="button" class="btn btn-primary" id="workModalSave" style="height:38px;padding:0 18px;">保存</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     //  个人主页配置区（支持中文 / 日语双语；样片支持直接填入 B站 bvid 或 mp4Url 站内播放）
     // =========================================================================
     const PROFILE_CONFIG = {
-      avatarUrl: '',      // 填入头像图片路径（如 /icons/avatar.jpg）；留空显示文字徽标
-      avatarText: 'DF',
-      contactCopyValue: 'your_wechat_id', // 点击「复制联系方式」时复制的内容
+      avatarUrl: '/icons/avatar.jpg',
+      avatarText: 'AC',
+      contactCopyValue: 'Accelr',
       calendarEmbedUrl: 'https://calendar.google.com/calendar/embed?src=accelr233%40gmail.com&ctz=Asia%2FTokyo',
 
       socials: [
@@ -625,14 +723,14 @@
           navBooking: '预约说明',
           navCue: '🎬 提词器',
           langSwitchLabel: '日本語',
-          name: '你的摄影师昵称',
+          name: 'Accelr',
           role: '舞蹈翻拍摄影师 · 一镜到底运镜 · 剪辑调色',
           status: '档期开放预约中',
           bio: '专注 K-pop / J-pop 舞蹈翻拍，擅长流畅一镜到底与节奏感推拉运镜。配备自研现场同步提词系统，多人走位切镜零失误，拍出舞台感十足的翻跳成片。',
           btnViewSchedule: '📅 查看可约档期',
           btnViewBooking: '📋 预约详细说明',
-          btnCopyContact: '💬 复制联系方式',
-          toastCopied: '✓ 已复制联系方式：',
+          btnCopyContact: '💬 微信：Accelr',
+          toastCopied: '✓ 已复制微信号：',
           worksTitle: '过往样片',
           worksSub: '支持直接在站内播放预览运镜与调色风格',
           filterAll: '全部',
@@ -695,14 +793,14 @@
           navBooking: 'ご予約案内',
           navCue: '🎬 キューモニター',
           langSwitchLabel: '中文',
-          name: 'カメラマン名（編集可）',
+          name: 'Accelr',
           role: 'ダンスカバー撮影 · ワンカットカメラワーク · 編集・カラグレ',
           status: '撮影のご予約受付中',
           bio: 'K-POP・J-POPの踊ってみた／ダンスカバー撮影を中心に活動しています。音楽のリズムに合わせた滑らかなワンカット撮影と、独自開発の現場キューモニターによる正確なフォーメーション追従が強みです。',
           btnViewSchedule: '📅 空き状況を見る',
           btnViewBooking: '📋 ご予約の流れ',
-          btnCopyContact: '💬 連絡先をコピー',
-          toastCopied: '✓ 連絡先をコピーしました：',
+          btnCopyContact: '💬 WeChat：Accelr',
+          toastCopied: '✓ WeChat ID をコピーしました：',
           worksTitle: '作品サンプル',
           worksSub: 'このページ内で直接再生してカメラワークや色味をご確認いただけます',
           filterAll: 'すべて',
@@ -767,6 +865,151 @@
     let currentTheme = localStorage.getItem('site-theme') || 'light';
     let activeCategory = 'ALL';
     let calMode = 'MONTH';
+    let dynamicWorks = []; // Loaded live from MongoDB (/api/works)
+    let adminKey = sessionStorage.getItem('adminKey') || '';
+    let isAdmin = Boolean(adminKey);
+    let editingWorkId = null;
+
+    const FALLBACK_GRADIENTS = [
+      'linear-gradient(135deg, #27272a, #3f3f46 55%, #18181b)',
+      'linear-gradient(135deg, #78350f, #b45309 55%, #451a03)',
+      'linear-gradient(135deg, #065f46, #047857 55%, #064e3b)',
+      'linear-gradient(135deg, #1e3a8a, #1d4ed8 55%, #172554)'
+    ];
+
+    function getDisplayWorks() {
+      if (dynamicWorks.length > 0) return dynamicWorks;
+      // Show starter placeholder cards only before the first real sample is added
+      return PROFILE_CONFIG.works.map((w, i) => ({
+        _id: '',
+        isDemo: true,
+        titleZh: w.title.zh,
+        titleJa: w.title.ja,
+        creditZh: w.credit.zh,
+        creditJa: w.credit.ja,
+        category: w.category,
+        tagsZh: w.tags.zh,
+        tagsJa: w.tags.ja,
+        mp4Url: w.mp4Url || '',
+        bilibiliBvid: w.bilibiliBvid || '',
+        posterUrl: w.posterUrl || '',
+        url: w.url || 'https://space.bilibili.com/294744',
+        posterGradient: w.posterGradient || FALLBACK_GRADIENTS[i % FALLBACK_GRADIENTS.length]
+      }));
+    }
+
+    async function loadWorksFromApi() {
+      try {
+        const res = await fetch('/api/works');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          dynamicWorks = data;
+          renderFilters();
+          renderWorks();
+        }
+      } catch {}
+    }
+
+    function updateAdminUI() {
+      $('worksAdminBtn').classList.toggle('active', isAdmin);
+      $('worksAdminBtn').textContent = isAdmin ? '✓ 管理中' : '🔐 管理';
+      $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
+      renderWorks();
+    }
+
+    $('worksAdminBtn').addEventListener('click', () => {
+      if (isAdmin) {
+        isAdmin = false;
+        adminKey = '';
+        sessionStorage.removeItem('adminKey');
+        updateAdminUI();
+        showToast('已退出管理员模式');
+        return;
+      }
+      const key = prompt('请输入管理员密钥（ADMIN_KEY）：');
+      if (!key) return;
+      adminKey = key.trim();
+      sessionStorage.setItem('adminKey', adminKey);
+      isAdmin = true;
+      updateAdminUI();
+      showToast('✓ 已进入样片管理模式');
+    });
+
+    function openWorkModal(work = null) {
+      editingWorkId = work?._id || null;
+      $('workModalTitle').textContent = editingWorkId ? '编辑样片' : '添加样片';
+      $('wTitleZh').value = work?.titleZh || '';
+      $('wTitleJa').value = work?.titleJa || '';
+      $('wVideoInput').value = work?.bilibiliBvid || work?.mp4Url || '';
+      $('wCategory').value = work?.category || 'K-pop';
+      $('wOrder').value = work?.order ?? 100;
+      $('wCreditZh').value = work?.creditZh || '';
+      $('wCreditJa').value = work?.creditJa || '';
+      $('wTagsZh').value = (work?.tagsZh || []).join(', ');
+      $('wTagsJa').value = (work?.tagsJa || []).join(', ');
+      $('wPosterUrl').value = work?.posterUrl || '';
+      $('workModalErr').textContent = '';
+      $('workModal').classList.add('open');
+      $('wTitleZh').focus();
+    }
+
+    function closeWorkModal() { $('workModal').classList.remove('open'); }
+    $('addWorkBtn').addEventListener('click', () => openWorkModal(null));
+    $('workModalClose').addEventListener('click', closeWorkModal);
+    $('workModalCancel').addEventListener('click', closeWorkModal);
+    $('workModal').addEventListener('click', e => { if (e.target === $('workModal')) closeWorkModal(); });
+
+    $('workModalSave').addEventListener('click', async () => {
+      const payload = {
+        titleZh: $('wTitleZh').value.trim(),
+        titleJa: $('wTitleJa').value.trim(),
+        videoInput: $('wVideoInput').value.trim(),
+        category: $('wCategory').value.trim() || 'K-pop',
+        order: Number($('wOrder').value) || 100,
+        creditZh: $('wCreditZh').value.trim(),
+        creditJa: $('wCreditJa').value.trim(),
+        tagsZh: $('wTagsZh').value.trim(),
+        tagsJa: $('wTagsJa').value.trim(),
+        posterUrl: $('wPosterUrl').value.trim()
+      };
+      if (!payload.titleZh) { $('workModalErr').textContent = '请输入中文标题'; return; }
+      if (!payload.videoInput) { $('workModalErr').textContent = '请粘贴 B站链接/BV号 或直链 MP4'; return; }
+      $('workModalErr').textContent = '';
+
+      try {
+        const method = editingWorkId ? 'PATCH' : 'POST';
+        const endpoint = editingWorkId ? `/api/works/${editingWorkId}` : '/api/works';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '保存失败');
+        closeWorkModal();
+        await loadWorksFromApi();
+        showToast(editingWorkId ? '✓ 样片已更新' : '✓ 新样片已上线');
+      } catch (e) {
+        $('workModalErr').textContent = e.message || '保存失败';
+      }
+    });
+
+    async function deleteWorkItem(work) {
+      if (!confirm(`确定删除样片「${work.titleZh}」？`)) return;
+      try {
+        const res = await fetch(`/api/works/${work._id}`, {
+          method: 'DELETE',
+          headers: { 'X-Admin-Key': adminKey }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '删除失败');
+        await loadWorksFromApi();
+        showToast('✓ 已删除样片');
+      } catch (e) {
+        showToast('❌ ' + (e.message || '删除失败'));
+      }
+    }
 
     function showToast(msg) {
       const el = $('toast');
@@ -809,7 +1052,8 @@
 
     function renderFilters() {
       const t = PROFILE_CONFIG.i18n[currentLang];
-      const cats = ['ALL', ...Array.from(new Set(PROFILE_CONFIG.works.map(w => w.category)))];
+      const all = getDisplayWorks();
+      const cats = ['ALL', ...Array.from(new Set(all.map(w => w.category).filter(Boolean)))];
       const labelOf = c => c === 'ALL' ? t.filterAll : (c === 'Studio' ? t.filterStudio : c);
 
       $('workFilters').innerHTML = cats
@@ -826,14 +1070,15 @@
 
     function renderWorks() {
       const t = PROFILE_CONFIG.i18n[currentLang];
+      const all = getDisplayWorks();
       const list = activeCategory === 'ALL'
-        ? PROFILE_CONFIG.works
-        : PROFILE_CONFIG.works.filter(w => w.category === activeCategory);
+        ? all
+        : all.filter(w => w.category === activeCategory);
 
       const grid = $('worksGrid');
       grid.innerHTML = '';
 
-      list.forEach(w => {
+      list.forEach((w, idx) => {
         const card = document.createElement('article');
         card.className = 'work-card';
 
@@ -847,7 +1092,7 @@
         } else {
           const posterBg = w.posterUrl
             ? `background-image:url('${esc(w.posterUrl)}')`
-            : `background:${w.posterGradient || 'linear-gradient(135deg,#27272a,#18181b)'}`;
+            : `background:${w.posterGradient || FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length]}`;
           const badgeText = w.bilibiliBvid ? 'Bilibili' : (w.category === 'Studio' ? t.filterStudio : w.category);
 
           media.innerHTML = `
@@ -869,15 +1114,38 @@
 
         const body = document.createElement('div');
         body.className = 'work-body';
-        const tags = (w.tags && w.tags[currentLang]) || [];
+        const titleText = currentLang === 'ja' ? (w.titleJa || w.titleZh) : w.titleZh;
+        const creditText = currentLang === 'ja' ? (w.creditJa || w.creditZh) : w.creditZh;
+        const tags = currentLang === 'ja' ? ((w.tagsJa && w.tagsJa.length) ? w.tagsJa : (w.tagsZh || [])) : (w.tagsZh || []);
+
         body.innerHTML = `
-          <div class="work-title">${esc(w.title[currentLang])}</div>
-          <div class="work-meta">${esc(w.credit[currentLang])}</div>
+          <div class="work-title">${esc(titleText)}</div>
+          <div class="work-meta">${esc(creditText)}</div>
           <div class="work-foot">
             <div class="work-tags">${tags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}</div>
             <a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>
           </div>
         `;
+
+        if (isAdmin && !w.isDemo && w._id) {
+          const bar = document.createElement('div');
+          bar.className = 'work-admin-bar';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'work-admin-btn';
+          editBtn.textContent = '✏️ 编辑';
+          editBtn.addEventListener('click', () => openWorkModal(w));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'work-admin-btn danger';
+          delBtn.textContent = '🗑 删除';
+          delBtn.addEventListener('click', () => deleteWorkItem(w));
+
+          bar.appendChild(editBtn);
+          bar.appendChild(delBtn);
+          body.appendChild(bar);
+        }
 
         card.appendChild(media);
         card.appendChild(body);
@@ -995,6 +1263,8 @@
 
     applyTheme(currentTheme);
     renderAll();
+    updateAdminUI();
+    loadWorksFromApi();
 
     // Register Service Worker for PWA offline caching
     if ('serviceWorker' in navigator) {

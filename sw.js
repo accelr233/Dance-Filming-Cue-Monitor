@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cue-monitor-v8';
+const CACHE_VERSION = 'cue-monitor-v9';
 const API_CACHE = 'cue-monitor-api-v1';
 
 const APP_SHELL = [
@@ -8,6 +8,7 @@ const APP_SHELL = [
   '/maker.html',
   '/library.html',
   '/manifest.json',
+  '/icons/avatar.jpg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
@@ -83,8 +84,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Song Library API (GET /api/songs...): network-first, fallback to cached JSON
-  if (url.origin === self.location.origin && url.pathname.startsWith('/api/songs')) {
+  // Song Library & Portfolio Works API (GET /api/songs, /api/works): network-first, fallback to cached JSON
+  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/songs') || url.pathname.startsWith('/api/works'))) {
     event.respondWith(
       fetchWithTimeout(req, 3000)
         .then((res) => {
