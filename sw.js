@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cue-monitor-v12';
+const CACHE_VERSION = 'cue-monitor-v13';
 const API_CACHE = 'cue-monitor-api-v1';
 
 const APP_SHELL = [
@@ -58,9 +58,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept Socket.IO transport, keep-alive ping, live lyrics search, video APIs, or uploaded video streams
+  // Never intercept Socket.IO transport, keep-alive ping, live lyrics search, video APIs, booking, or video streams
   if (url.pathname === '/ping') return;
-  if (url.pathname.startsWith('/api/lyrics') || url.pathname.startsWith('/api/video') || url.pathname.startsWith('/api/works/video/')) return;
+  if (url.pathname.startsWith('/api/lyrics') || url.pathname.startsWith('/api/video') || url.pathname.startsWith('/api/works/video/') || url.pathname.startsWith('/api/works/gdrive/') || url.pathname.startsWith('/api/booking')) return;
   if (url.pathname.startsWith('/socket.io/') && url.pathname !== '/socket.io/socket.io.js') {
     return;
   }

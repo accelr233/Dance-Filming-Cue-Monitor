@@ -6,6 +6,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { Server } = require('socket.io');
 const mongoose = require('mongoose');
+const nodemailer = require('nodemailer');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -557,6 +558,35 @@ const workSchema = new mongoose.Schema({
 
 const Work = mongoose.model('Work', workSchema);
 
+const profileSchema = new mongoose.Schema({
+  key:       { type: String, unique: true, default: 'main' },
+  nameZh:    { type: String, default: '' },
+  nameJa:    { type: String, default: '' },
+  roleZh:    { type: String, default: '' },
+  roleJa:    { type: String, default: '' },
+  bioZh:     { type: String, default: '' },
+  bioJa:     { type: String, default: '' },
+  statusZh:  { type: String, default: '' },
+  statusJa:  { type: String, default: '' },
+  wechatId:  { type: String, default: '' },
+  updatedAt: { type: Date, default: Date.now }
+});
+const Profile = mongoose.model('Profile', profileSchema);
+
+const bookingSchema = new mongoose.Schema({
+  danceName:   { type: String, required: true },
+  dateTime:    { type: String, required: true },
+  location:    { type: String, default: '' },
+  peopleCount: { type: String, required: true },
+  needCamera:  { type: String, default: '' },
+  refLink:     { type: String, default: '' },
+  storyboard:  { type: String, default: '' },
+  contact:     { type: String, default: '' },
+  lang:        { type: String, default: 'zh' },
+  createdAt:   { type: Date, default: Date.now }
+});
+const Booking = mongoose.model('Booking', bookingSchema);
+
 // Admin auth middleware — requires X-Admin-Key header matching ADMIN_KEY env var
 function adminOnly(req, res, next) {
   const key = req.headers['x-admin-key'];
@@ -683,11 +713,16 @@ function normalizeWorkBody(body = {}) {
 
   if (rawVideo) {
     const bvMatch = rawVideo.match(/BV[0-9A-Za-z]{8,14}/);
+    const gdMatch = rawVideo.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([a-zA-Z0-9_-]{15,})/);
     if (bvMatch) {
       bilibiliBvid = bvMatch[0];
       mp4Url = '';
       if (!url) url = `https://www.bilibili.com/video/${bilibiliBvid}`;
-    } else if (/^(https?:\/\/|\/api\/works\/video\/)/i.test(rawVideo)) {
+    } else if (gdMatch) {
+      mp4Url = `/api/works/gdrive/${gdMatch[1]}`;
+      bilibiliBvid = '';
+      if (!url) url = rawVideo;
+    } else if (/^(https?:\/\/|\/api\/works\/(video|gdrive)\/)/i.test(rawVideo)) {
       mp4Url = rawVideo;
       bilibiliBvid = '';
       if (!url) url = rawVideo;
@@ -759,10 +794,20 @@ app.delete('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/works/upload — upload local MP4/MOV video into MongoDB GridFS (admin)
+// Helper: get Google Cloud Run default service account access token (for GCS upload)
+async function getGcpAccessToken() {
+  const res = await fetch(
+    'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+    { headers: { 'Metadata-Flavor': 'Google' } }
+  );
+  if (!res.ok) throw new Error('无法获取 Cloud Run GCS 令牌');
+  const data = await res.json();
+  return data.access_token;
+}
+
+// POST /api/works/upload — uploads to Google Cloud Storage (if GCS_BUCKET set) or MongoDB GridFS
 app.post(
   '/api/works/upload',
-  dbRequired,
   adminOnly,
   express.raw({ type: ['video/*', 'application/octet-stream'], limit: '100mb' }),
   async (req, res) => {
@@ -771,11 +816,47 @@ app.post(
       return res.status(400).json({ error: '未收到视频文件' });
     }
     const contentType = (req.headers['content-type'] || 'video/mp4').split(';')[0].trim();
-    const filename = decodeURIComponent(String(req.headers['x-file-name'] || 'sample.mp4')).slice(0, 120);
+    const rawName = decodeURIComponent(String(req.headers['x-file-name'] || 'sample.mp4')).slice(0, 120);
+    const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
 
+    // Option A: Google Cloud Storage (recommended for large/many reels, 5GB free + $10 credit)
+    const gcsBucket = (process.env.GCS_BUCKET || '').trim();
+    if (gcsBucket) {
+      try {
+        const token = await getGcpAccessToken();
+        const objectName = `works/${Date.now()}_${safeName}`;
+        const upUrl = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(gcsBucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+        const upRes = await fetch(upUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': contentType,
+            'Content-Length': String(buf.length)
+          },
+          body: buf
+        });
+        if (!upRes.ok) {
+          const txt = await upRes.text();
+          throw new Error(`GCS 上传失败 (${upRes.status}): ${txt.slice(0, 160)}`);
+        }
+        const publicUrl = `https://storage.googleapis.com/${gcsBucket}/${objectName}`;
+        return res.json({
+          storage: 'gcs',
+          mp4Url: publicUrl,
+          size: buf.length
+        });
+      } catch (e) {
+        return res.status(502).json({ error: e.message || 'GCS 上传失败' });
+      }
+    }
+
+    // Option B: Fallback to MongoDB GridFS
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: '数据库未连接且未配置 GCS_BUCKET' });
+    }
     try {
       const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'workVideos' });
-      const uploadStream = bucket.openUploadStream(filename, { contentType });
+      const uploadStream = bucket.openUploadStream(rawName, { contentType });
 
       await new Promise((resolve, reject) => {
         uploadStream.on('finish', resolve);
@@ -785,6 +866,7 @@ app.post(
 
       const videoId = String(uploadStream.id);
       res.json({
+        storage: 'gridfs',
         videoId,
         mp4Url: `/api/works/video/${videoId}`,
         size: buf.length
@@ -794,6 +876,151 @@ app.post(
     }
   }
 );
+
+// GET /api/works/gdrive/:id — stream public Google Drive video with Range forwarding
+app.get('/api/works/gdrive/:id', async (req, res) => {
+  const id = String(req.params.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!id) return res.status(400).send('Invalid file id');
+  try {
+    const driveUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+    const headers = { 'User-Agent': 'Mozilla/5.0' };
+    if (req.headers.range) headers.Range = req.headers.range;
+    const upstream = await fetch(driveUrl, { headers, redirect: 'follow' });
+    const ct = upstream.headers.get('content-type') || '';
+    if (!upstream.ok || ct.includes('text/html')) {
+      return res.status(502).send('Google Drive video unavailable (ensure file is shared publicly)');
+    }
+    res.status(upstream.status);
+    ['content-type', 'content-length', 'content-range', 'accept-ranges'].forEach(h => {
+      const v = upstream.headers.get(h);
+      if (v) res.setHeader(h, v);
+    });
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const reader = upstream.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!res.writableEnded) res.write(Buffer.from(value));
+    }
+    res.end();
+  } catch {
+    if (!res.headersSent) res.status(502).send('Stream error');
+  }
+});
+
+// ── Editable Profile API (no redeploy needed) ────────────────────────────────
+app.get('/api/profile', async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.json({});
+  try {
+    const doc = await Profile.findOne({ key: 'main' }).lean();
+    res.json(doc || {});
+  } catch {
+    res.json({});
+  }
+});
+
+app.put('/api/profile', dbRequired, adminOnly, async (req, res) => {
+  try {
+    const fields = ['nameZh', 'nameJa', 'roleZh', 'roleJa', 'bioZh', 'bioJa', 'statusZh', 'statusJa', 'wechatId'];
+    const update = { updatedAt: new Date() };
+    fields.forEach(k => {
+      if (req.body[k] !== undefined) update[k] = String(req.body[k]).trim();
+    });
+    const doc = await Profile.findOneAndUpdate(
+      { key: 'main' },
+      { $set: update },
+      { upsert: true, new: true }
+    ).lean();
+    res.json(doc);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ── Temporary Booking Inquiry API (saves to DB + emails accelr233@gmail.com) ─
+app.post('/api/booking', async (req, res) => {
+  const b = req.body || {};
+  const danceName   = String(b.danceName || '').trim();
+  const dateTime    = String(b.dateTime || '').trim();
+  const location    = String(b.location || '').trim();
+  const peopleCount = String(b.peopleCount || '').trim();
+  const needCamera  = String(b.needCamera || '').trim();
+  const refLink     = String(b.refLink || '').trim();
+  const storyboard  = String(b.storyboard || '').trim();
+  const contact     = String(b.contact || '').trim();
+  const lang        = String(b.lang || 'zh').trim();
+
+  if (!danceName || !dateTime || !peopleCount) {
+    return res.status(400).json({ error: lang === 'ja' ? '曲名・希望日時・人数を入力してください' : '请填写舞蹈名字、时间和人数' });
+  }
+
+  // 1. Save to MongoDB if connected (backup so inquiries are never lost)
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await Booking.create({ danceName, dateTime, location, peopleCount, needCamera, refLink, storyboard, contact, lang });
+    } catch (e) {
+      console.error('Booking DB save error:', e.message);
+    }
+  }
+
+  // 2. Send formatted email to accelr233@gmail.com via Gmail SMTP
+  const toEmail = (process.env.BOOKING_TO_EMAIL || 'accelr233@gmail.com').trim();
+  const gmailUser = (process.env.GMAIL_USER || toEmail).trim();
+  const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+
+  const lines = [
+    `【新的录舞临时预约 / New Dance Filming Inquiry】`,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `🎵 舞蹈名字：${danceName}`,
+    `📅 预约时间：${dateTime}`,
+    `📍 拍摄地点：${location || '未定'}`,
+    `👥 参与人数：${peopleCount}`,
+    `🎥 是否需要运镜：${needCamera || '未选择'}`,
+    `🔗 参考舞蹈视频：${refLink || '未提供'}`,
+    `🎬 分镜要求：${storyboard || '无特殊要求'}`,
+    `💬 联系方式：${contact || '未填写'}`,
+    `🌐 提交语言：${lang === 'ja' ? '日本語' : '中文'}`,
+    `⏰ 提交时间：${new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })} (JST)`
+  ];
+  const textBody = lines.join('\n');
+
+  if (!gmailPass) {
+    return res.json({
+      ok: true,
+      emailed: false,
+      message: lang === 'ja'
+        ? '仮予約を受け付けました（※メール通知未設定のため、念のためWeChatにもご連絡ください）'
+        : '预约已记录到后台（暂未配置 Gmail 应用密码，建议同时微信告知 Accelr）'
+    });
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user: gmailUser, pass: gmailPass }
+    });
+    await transporter.sendMail({
+      from: `"Dance Filming Booking" <${gmailUser}>`,
+      to: toEmail,
+      subject: `【录舞预约】${danceName} · ${dateTime} (${peopleCount})`,
+      text: textBody
+    });
+    res.json({
+      ok: true,
+      emailed: true,
+      message: lang === 'ja'
+        ? '✓ 仮予約を送信しました！確認後ご連絡いたします。'
+        : '✓ 临时预约已整理发送至 Accelr 邮箱，确认后会尽快联系你！'
+    });
+  } catch (e) {
+    console.error('Booking email error:', e.message);
+    res.status(502).json({
+      error: lang === 'ja'
+        ? `メール送信に失敗しました（${e.message}）。WeChat: Accelr まで直接ご連絡ください。`
+        : `邮件发送失败（${e.message}），预约已存档，也可直接微信联系 Accelr`
+    });
+  }
+});
 
 // GET /api/works/video/:id — stream uploaded video with HTTP Range support (iOS Safari compatible)
 app.get('/api/works/video/:id', dbRequired, async (req, res) => {

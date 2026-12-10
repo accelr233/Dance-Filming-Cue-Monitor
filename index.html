@@ -80,6 +80,7 @@
       color: var(--text);
       line-height: 1.65;
       min-height: 100svh;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       transition: background-color .2s, color .2s;
     }
@@ -94,14 +95,16 @@
       border-bottom: 1px solid var(--line);
     }
     .nav-inner {
-      max-width: 980px; margin: 0 auto; padding: 11px 18px;
-      display: flex; align-items: center; gap: 10px;
+      max-width: 980px; margin: 0 auto; padding: 11px 16px;
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0;
     }
     .nav-brand {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 800; font-size: 14.5px; letter-spacing: -.01em;
-      white-space: nowrap;
+      display: flex; align-items: center; gap: 7px;
+      font-weight: 800; font-size: 14px; letter-spacing: -.01em;
+      white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
+    .nav-brand span:last-child { overflow: hidden; text-overflow: ellipsis; }
     .nav-dot {
       width: 9px; height: 9px; border-radius: 50%;
       background: var(--emerald);
@@ -142,7 +145,14 @@
 
     @media (max-width: 720px) {
       .nav-links { display: none; }
-      .nav-controls { margin-left: auto; }
+      .nav-controls { margin-left: auto; flex-shrink: 0; }
+    }
+    @media (max-width: 480px) {
+      .nav-inner { padding: 10px 12px; gap: 6px; }
+      .nav-brand { font-size: 13px; }
+      .nav-controls { gap: 5px; }
+      .nav-icon-btn { height: 30px; padding: 0 8px; font-size: 11.5px; }
+      .nav-cue-btn { height: 30px; padding: 0 9px; font-size: 11.5px; }
     }
 
     /* ── Main Container ─────────────────────────────── */
@@ -157,13 +167,26 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 24px;
-      padding: 34px 30px;
+      padding: 32px 28px 26px;
       box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .hero-top {
       display: grid; grid-template-columns: auto 1fr; gap: 28px;
       align-items: center;
     }
+    .hero-equip {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .hero-equip-title {
+      font-size: 13.5px; font-weight: 800; color: var(--text);
+      display: flex; align-items: center; gap: 6px;
+    }
     @media (max-width: 640px) {
-      .hero { grid-template-columns: 1fr; text-align: center; padding: 26px 20px; gap: 18px; }
+      .hero { padding: 24px 18px 20px; }
+      .hero-top { grid-template-columns: 1fr; text-align: center; gap: 16px; }
       .hero-avatar { margin: 0 auto; }
       .hero-actions, .social-row { justify-content: center; }
     }
@@ -257,7 +280,22 @@
     .works-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
     }
-    @media (max-width: 680px) { .works-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) {
+      .works-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 14px;
+        padding: 2px 2px 10px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .works-grid::-webkit-scrollbar { display: none; }
+      .works-grid .work-card {
+        flex: 0 0 86%;
+        scroll-snap-align: center;
+      }
+    }
     .work-card {
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); overflow: hidden;
@@ -409,10 +447,33 @@
     .rate-table tr:last-child td { border-bottom: none; }
     .rate-table td:last-child { font-weight: 800; color: var(--accent); }
     .sub-note-box {
-      padding: 12px 14px; border-radius: 11px;
+      padding: 14px 16px; border-radius: 12px;
       background: var(--surface-2); border: 1px solid var(--line);
       font-size: 13px; color: var(--text-soft); line-height: 1.7;
+      display: flex; flex-direction: column; gap: 10px;
     }
+
+    /* Temporary Booking Inquiry Form */
+    .inquiry-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (max-width: 640px) { .inquiry-grid { grid-template-columns: 1fr; } }
+    .inquiry-field { display: flex; flex-direction: column; gap: 5px; }
+    .inquiry-field.full { grid-column: 1 / -1; }
+    .inquiry-field label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .inquiry-field input, .inquiry-field select, .inquiry-field textarea {
+      width: 100%; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: var(--surface-2); color: var(--text);
+      font-family: inherit; font-size: 14px; outline: none;
+      padding: 9px 12px; transition: border-color .15s;
+    }
+    .inquiry-field input:focus, .inquiry-field select:focus, .inquiry-field textarea:focus {
+      border-color: var(--accent);
+    }
+    .inquiry-field textarea { min-height: 82px; resize: vertical; }
+    .inquiry-status { font-size: 13px; font-weight: 600; min-height: 18px; }
+    .inquiry-status.ok { color: var(--emerald); }
+    .inquiry-status.err { color: #dc2626; }
 
     /* ── Studio Tool Dock (Cue Monitor Links) ───────── */
     .tools-card {
@@ -545,20 +606,31 @@
   </header>
 
   <main class="wrap" id="top">
-    <!-- 1. Hero / Profile -->
+    <!-- 1. Hero / Profile + Equipment -->
     <section class="hero">
-      <div class="hero-avatar" id="heroAvatar">DF</div>
-      <div>
-        <div class="hero-status">● <span id="heroStatus"></span></div>
-        <h1 class="hero-name" id="heroName"></h1>
-        <div class="hero-role" id="heroRole"></div>
-        <p class="hero-bio" id="heroBio"></p>
-        <div class="hero-actions">
-          <a href="#schedule" class="btn btn-primary" id="btnViewSchedule"></a>
-          <a href="#booking" class="btn btn-secondary" id="btnViewBooking"></a>
-          <button type="button" class="btn btn-secondary" id="copyContactBtn"></button>
+      <div class="hero-top">
+        <div class="hero-avatar" id="heroAvatar">AC</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:inherit;">
+            <div class="hero-status" style="margin-bottom:0;">● <span id="heroStatus"></span></div>
+            <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:3px 10px;font-size:12px;">✏️ 编辑简介</button>
+          </div>
+          <h1 class="hero-name" id="heroName" style="margin-top:10px;"></h1>
+          <div class="hero-role" id="heroRole"></div>
+          <p class="hero-bio" id="heroBio"></p>
+          <div class="hero-actions">
+            <a href="#schedule" class="btn btn-primary" id="btnViewSchedule"></a>
+            <a href="#inquiryCard" class="btn btn-secondary" id="btnQuickBook"></a>
+            <button type="button" class="btn btn-secondary" id="copyContactBtn"></button>
+          </div>
+          <div class="social-row" id="socialRow"></div>
         </div>
-        <div class="social-row" id="socialRow"></div>
+      </div>
+
+      <!-- Equipment inside Profile card -->
+      <div class="hero-equip">
+        <div class="hero-equip-title" id="equipTitle"></div>
+        <div class="equip-grid" id="equipGrid"></div>
       </div>
     </section>
 
@@ -616,22 +688,20 @@
       </div>
 
       <div class="booking-stack">
-        <!-- Equipment -->
-        <div class="info-card">
-          <h3 id="equipTitle"></h3>
-          <div class="equip-grid" id="equipGrid"></div>
-        </div>
-
-        <!-- Shooting Rates (Full-width card with table + notes + hourly plan) -->
+        <!-- Shooting Rates (Unified boxes for Plan 1 & Plan 2) -->
         <div class="info-card">
           <h3 id="packagesTitle"></h3>
           <p style="font-size:13px;color:var(--muted);" id="rateCurrencyNote"></p>
-          <div style="font-size:14px;font-weight:800;" id="rateByDanceTitle"></div>
-          <p style="font-size:13px;color:var(--text-soft);margin-top:-6px;" id="rateFormula"></p>
-          <div class="rate-table-wrap">
-            <table class="rate-table" id="rateTable"></table>
+
+          <div class="sub-note-box">
+            <div style="font-size:14.5px;font-weight:800;color:var(--text);" id="rateByDanceTitle"></div>
+            <p style="font-size:13px;color:var(--text-soft);margin-top:-4px;" id="rateFormula"></p>
+            <div class="rate-table-wrap">
+              <table class="rate-table" id="rateTable"></table>
+            </div>
+            <ul class="rule-list" id="rateNotes"></ul>
           </div>
-          <ul class="rule-list" id="rateNotes"></ul>
+
           <div class="sub-note-box" id="rateHourlyBox"></div>
         </div>
 
@@ -647,6 +717,50 @@
             <h3 id="rulesTitle"></h3>
             <ol class="step-list" id="bookingRules"></ol>
           </div>
+        </div>
+
+        <!-- Temporary Booking Inquiry Form -->
+        <div class="info-card" id="inquiryCard">
+          <h3 id="inquiryTitle"></h3>
+          <p style="font-size:13px;color:var(--muted);" id="inquirySub"></p>
+          <form id="inquiryForm" class="inquiry-grid">
+            <div class="inquiry-field">
+              <label for="bkDance" id="lblBkDance"></label>
+              <input type="text" id="bkDance" required autocomplete="off">
+            </div>
+            <div class="inquiry-field">
+              <label for="bkTime" id="lblBkTime"></label>
+              <input type="text" id="bkTime" required autocomplete="off">
+            </div>
+            <div class="inquiry-field">
+              <label for="bkLocation" id="lblBkLocation"></label>
+              <input type="text" id="bkLocation" autocomplete="off">
+            </div>
+            <div class="inquiry-field">
+              <label for="bkPeople" id="lblBkPeople"></label>
+              <input type="text" id="bkPeople" required autocomplete="off">
+            </div>
+            <div class="inquiry-field">
+              <label for="bkCamera" id="lblBkCamera"></label>
+              <select id="bkCamera"></select>
+            </div>
+            <div class="inquiry-field">
+              <label for="bkContact" id="lblBkContact"></label>
+              <input type="text" id="bkContact" autocomplete="off">
+            </div>
+            <div class="inquiry-field full">
+              <label for="bkRefLink" id="lblBkRefLink"></label>
+              <input type="url" id="bkRefLink" autocomplete="off">
+            </div>
+            <div class="inquiry-field full">
+              <label for="bkStoryboard" id="lblBkStoryboard"></label>
+              <textarea id="bkStoryboard"></textarea>
+            </div>
+            <div class="inquiry-field full" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <span class="inquiry-status" id="inquiryStatus"></span>
+              <button type="submit" class="btn btn-primary" id="bkSubmitBtn"></button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -671,6 +785,61 @@
   </main>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Edit Profile Modal (Admin, no redeploy needed) -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:17px;font-weight:800;">✏️ 编辑个人简介（免部署实时生效）</h3>
+        <button type="button" id="profileModalClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label>中文昵称</label>
+          <input type="text" id="pNameZh">
+        </div>
+        <div class="modal-field">
+          <label>日语昵称</label>
+          <input type="text" id="pNameJa">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>中文头衔 / 副标题</label>
+        <input type="text" id="pRoleZh">
+      </div>
+      <div class="modal-field">
+        <label>日语头衔 / 副标题</label>
+        <input type="text" id="pRoleJa">
+      </div>
+      <div class="modal-field">
+        <label>中文个人简介</label>
+        <textarea id="pBioZh" style="width:100%;min-height:76px;padding:8px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>日语个人简介</label>
+        <textarea id="pBioJa" style="width:100%;min-height:76px;padding:8px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;"></textarea>
+      </div>
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label>中文档期状态</label>
+          <input type="text" id="pStatusZh">
+        </div>
+        <div class="modal-field">
+          <label>日语档期状态</label>
+          <input type="text" id="pStatusJa">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>微信号</label>
+        <input type="text" id="pWechatId">
+      </div>
+      <p id="profileModalErr" style="font-size:13px;color:#dc2626;min-height:16px;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="profileModalCancel" style="height:38px;padding:0 16px;">取消</button>
+        <button type="button" class="btn btn-primary" id="profileModalSave" style="height:38px;padding:0 18px;">保存</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Add / Edit Sample Reel Modal (Admin) -->
   <div class="modal-overlay" id="workModal">
@@ -806,30 +975,50 @@
       // 中日双语文案
       i18n: {
         zh: {
-          pageTitle: '舞蹈翻拍摄影 · 作品集与档期预约',
-          navBrand: 'DANCE FILM · 作品与预约',
+          pageTitle: 'Accelr · 东京录舞作品集与档期预约',
+          navBrand: 'Accelr · 东京录舞',
           navWorks: '过往样片',
           navSchedule: '预约档期',
           navBooking: '预约说明',
           navCue: '🎬 提词器',
           langSwitchLabel: '日本語',
           name: 'Accelr',
-          role: '舞蹈翻拍摄影师 · 一镜到底运镜 · 剪辑调色',
+          role: 'INFJ(有要变E的倾向) · 日本IT社畜 · 练习时长两年半的录舞实习生(bushi)',
           status: '档期开放预约中',
-          bio: '专注 K-pop / J-pop 舞蹈翻拍，擅长流畅一镜到底与节奏感推拉运镜。配备自研现场同步提词系统，多人走位切镜零失误，拍出舞台感十足的翻跳成片。',
+          bio: '可以叫我小叮当，常驻东京，宅舞、大型团舞（LL系，9人及以上）经验比较丰富，KPOP相对较少但也有一定经验，有相关问题可以尽管DM！',
           btnViewSchedule: '📅 查看可约档期',
-          btnViewBooking: '📋 预约详细说明',
+          btnQuickBook: '📝 在线临时预约',
           btnCopyContact: '💬 微信：Accelr',
           toastCopied: '✓ 已复制微信号：',
           worksTitle: '过往样片',
-          worksSub: '支持直接在站内播放预览运镜与调色风格',
+          worksSub: '电脑端悬停自动预览，手机端左右滑卡自动预览（点击有声播放）',
           filterAll: '全部',
           filterStudio: '棚拍',
           playInlineHint: '点击在站内直接播放',
           playHoverPill: '🔊 点击有声播放',
-          playPlaceholderHint: '填入 BV号 或上传视频即可站内预览播放',
+          playPlaceholderHint: '填入 BV号、Google Drive 链接或上传视频即可预览',
           openExternal: '原站打开 ↗',
           viewChannel: '去 B站主页 ↗',
+          inquiryTitle: '📝 临时预约表单',
+          inquirySub: '填写以下信息后点击提交，系统会自动整理并发送到我的邮箱（accelr233@gmail.com）',
+          lblBkDance: '舞蹈名字 *',
+          phBkDance: '例：Love Live! / NMIXX - ...',
+          lblBkTime: '预约时间 *',
+          phBkTime: '例：12月20日 14:00–18:00',
+          lblBkLocation: '拍摄地点（未定可不填）',
+          phBkLocation: '例：新宿某舞室 / 代代木公园 / 未定',
+          lblBkPeople: '人数 *',
+          phBkPeople: '例：5人 / 9人团',
+          lblBkCamera: '是否需要运镜',
+          cameraOpts: ['需要运镜', '仅定机位', '待沟通'],
+          lblBkContact: '你的联系方式（微信 / X / 邮箱）',
+          phBkContact: '方便确认档期后联系你',
+          lblBkRefLink: '相关舞蹈视频链接（选填）',
+          phBkRefLink: '粘贴参考舞蹈或参考运镜视频链接（B站 / YouTube）',
+          lblBkStoryboard: '分镜要求（选填）',
+          phBkStoryboard: '如有特定切镜、特写、走位要求可写在这里',
+          bkSubmitBtn: '✉️ 提交临时预约',
+          bkSubmitting: '发送中…',
           scheduleTitle: '预约档期（Google 日历）',
           scheduleSub: '东京时间 (GMT+9) 实时同步，空白时段通常可约，具体请私信确认',
           calMonth: '月视图',
@@ -895,30 +1084,50 @@
         },
 
         ja: {
-          pageTitle: 'ダンス撮影カメラマン · 作品サンプル＆予約スケジュール',
-          navBrand: 'DANCE FILM · 作品・ご予約',
+          pageTitle: 'あくせ · 東京ダンス撮影ポートフォリオ＆予約',
+          navBrand: 'あくせ · 撮影予約',
           navWorks: '作品サンプル',
           navSchedule: '予約スケジュール',
           navBooking: 'ご予約案内',
-          navCue: '🎬 キューモニター',
+          navCue: '🎬 モニター',
           langSwitchLabel: '中文',
-          name: 'Accelr',
-          role: 'ダンスカバー撮影 · ワンカットカメラワーク · 編集・カラグレ',
+          name: 'あくせ',
+          role: 'INFJ（最近E寄り） · 東京IT社畜 · 歴2年半の踊ってみた見習いカメラマン（笑）',
           status: '撮影のご予約受付中',
-          bio: 'K-POP・J-POPの踊ってみた／ダンスカバー撮影を中心に活動しています。音楽のリズムに合わせた滑らかなワンカット撮影と、独自開発の現場キューモニターによる正確なフォーメーション追従が強みです。',
+          bio: '「あくせ」と呼んでください！東京を拠点に活動しています。踊ってみたや大人数グループ（ラブライブ!系・9人以上）の撮影経験が豊富です。K-POPはまだ少なめですが経験あり◎ 気になることがあればお気軽にDMください！',
           btnViewSchedule: '📅 空き状況を見る',
-          btnViewBooking: '📋 ご予約の流れ',
+          btnQuickBook: '📝 仮予約フォーム',
           btnCopyContact: '💬 WeChat：Accelr',
           toastCopied: '✓ WeChat ID をコピーしました：',
           worksTitle: '作品サンプル',
-          worksSub: 'このページ内で直接再生してカメラワークや色味をご確認いただけます',
+          worksSub: 'PCはホバー、スマホは横スワイプで自動プレビュー再生（タップで音声ON）',
           filterAll: 'すべて',
           filterStudio: 'スタジオ',
           playInlineHint: 'クリックしてページ内で再生',
           playHoverPill: '🔊 クリックして音声ONで再生',
-          playPlaceholderHint: '動画をアップロードするとここでホバー再生できます',
+          playPlaceholderHint: '動画をアップロードするとここで自動プレビュー再生できます',
           openExternal: '外部サイトで開く ↗',
           viewChannel: 'Bilibili を見る ↗',
+          inquiryTitle: '📝 仮予約・お問い合わせフォーム',
+          inquirySub: '以下をご入力のうえ送信いただくと、内容をまとめてメールでお届けします',
+          lblBkDance: '曲名・ダンス名 *',
+          phBkDance: '例：ラブライブ! / 踊ってみた曲名',
+          lblBkTime: 'ご希望の日時 *',
+          phBkTime: '例：12月20日 14:00〜18:00',
+          lblBkLocation: '撮影場所（未定なら空欄可）',
+          phBkLocation: '例：新宿スタジオ / 代々木公園 / 未定',
+          lblBkPeople: '人数 *',
+          phBkPeople: '例：5名 / 9名グループ',
+          lblBkCamera: 'カメラワーク（運鏡）のご希望',
+          cameraOpts: ['カメラワークあり', '固定カメラのみ', '相談して決めたい'],
+          lblBkContact: 'ご連絡先（X / WeChat / メール等）',
+          phBkContact: '折り返しご連絡できるアカウント等',
+          lblBkRefLink: '参考ダンス動画URL（任意）',
+          phBkRefLink: '踊ってみた・参考カメラワークのURL（YouTube / Bilibili等）',
+          lblBkStoryboard: 'カット割り・ご要望（任意）',
+          phBkStoryboard: '寄りカットやフォーメーションのご希望があればご記入ください',
+          bkSubmitBtn: '✉️ 仮予約を送信する',
+          bkSubmitting: '送信中…',
           scheduleTitle: '予約スケジュール（Google カレンダー）',
           scheduleSub: '日本時間 (JST) でリアルタイム更新しています。空いている日時は基本的にご予約可能です',
           calMonth: '月表示',
@@ -991,12 +1200,40 @@
     const $ = id => document.getElementById(id);
     let currentLang = localStorage.getItem('site-lang') || (navigator.language?.toLowerCase().startsWith('ja') ? 'ja' : 'zh');
     let currentTheme = localStorage.getItem('site-theme') || 'light';
-    let activeCategory = 'ALL';
+    let activeCategory = '';
     let calMode = 'MONTH';
     let dynamicWorks = []; // Loaded live from MongoDB (/api/works)
+    let profileOverrides = {}; // Loaded live from MongoDB (/api/profile)
     let adminKey = sessionStorage.getItem('adminKey') || '';
     let isAdmin = Boolean(adminKey);
     let editingWorkId = null;
+
+    function getActiveProfileText() {
+      const base = PROFILE_CONFIG.i18n[currentLang];
+      const p = profileOverrides || {};
+      const isJa = currentLang === 'ja';
+      const wechat = p.wechatId || PROFILE_CONFIG.contactCopyValue;
+      return {
+        name: (isJa ? p.nameJa : p.nameZh) || base.name,
+        role: (isJa ? p.roleJa : p.roleZh) || base.role,
+        bio: (isJa ? p.bioJa : p.bioZh) || base.bio,
+        status: (isJa ? p.statusJa : p.statusZh) || base.status,
+        wechat,
+        contactBtnLabel: isJa ? `💬 WeChat：${wechat}` : `💬 微信：${wechat}`
+      };
+    }
+
+    async function loadProfileFromApi() {
+      try {
+        const res = await fetch('/api/profile');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          profileOverrides = data;
+          renderAll();
+        }
+      } catch {}
+    }
 
     const FALLBACK_GRADIENTS = [
       'linear-gradient(135deg, #27272a, #3f3f46 55%, #18181b)',
@@ -1043,8 +1280,105 @@
       $('worksAdminBtn').classList.toggle('active', isAdmin);
       $('worksAdminBtn').textContent = isAdmin ? '✓ 管理中' : '🔐 管理';
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
+      $('editProfileBtn').style.display = isAdmin ? 'inline-block' : 'none';
       renderWorks();
     }
+
+    // Profile inline edit modal (no redeploy needed)
+    function openProfileModal() {
+      const zh = PROFILE_CONFIG.i18n.zh;
+      const ja = PROFILE_CONFIG.i18n.ja;
+      const p = profileOverrides || {};
+      $('pNameZh').value = p.nameZh || zh.name;
+      $('pNameJa').value = p.nameJa || ja.name;
+      $('pRoleZh').value = p.roleZh || zh.role;
+      $('pRoleJa').value = p.roleJa || ja.role;
+      $('pBioZh').value = p.bioZh || zh.bio;
+      $('pBioJa').value = p.bioJa || ja.bio;
+      $('pStatusZh').value = p.statusZh || zh.status;
+      $('pStatusJa').value = p.statusJa || ja.status;
+      $('pWechatId').value = p.wechatId || PROFILE_CONFIG.contactCopyValue;
+      $('profileModalErr').textContent = '';
+      $('profileModal').classList.add('open');
+    }
+    function closeProfileModal() { $('profileModal').classList.remove('open'); }
+    $('editProfileBtn').addEventListener('click', openProfileModal);
+    $('profileModalClose').addEventListener('click', closeProfileModal);
+    $('profileModalCancel').addEventListener('click', closeProfileModal);
+    $('profileModal').addEventListener('click', e => { if (e.target === $('profileModal')) closeProfileModal(); });
+
+    $('profileModalSave').addEventListener('click', async () => {
+      const payload = {
+        nameZh: $('pNameZh').value.trim(),
+        nameJa: $('pNameJa').value.trim(),
+        roleZh: $('pRoleZh').value.trim(),
+        roleJa: $('pRoleJa').value.trim(),
+        bioZh: $('pBioZh').value.trim(),
+        bioJa: $('pBioJa').value.trim(),
+        statusZh: $('pStatusZh').value.trim(),
+        statusJa: $('pStatusJa').value.trim(),
+        wechatId: $('pWechatId').value.trim()
+      };
+      $('profileModalErr').textContent = '';
+      try {
+        const res = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '保存失败');
+        profileOverrides = data;
+        closeProfileModal();
+        renderAll();
+        showToast('✓ 个人简介已更新');
+      } catch (e) {
+        $('profileModalErr').textContent = e.message || '保存失败';
+      }
+    });
+
+    // Temporary Booking Form submission -> POST /api/booking (emails accelr233@gmail.com)
+    $('inquiryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = PROFILE_CONFIG.i18n[currentLang];
+      const btn = $('bkSubmitBtn');
+      const st = $('inquiryStatus');
+      btn.disabled = true;
+      btn.textContent = t.bkSubmitting;
+      st.className = 'inquiry-status';
+      st.textContent = '';
+
+      const payload = {
+        danceName: $('bkDance').value.trim(),
+        dateTime: $('bkTime').value.trim(),
+        location: $('bkLocation').value.trim(),
+        peopleCount: $('bkPeople').value.trim(),
+        needCamera: $('bkCamera').value,
+        contact: $('bkContact').value.trim(),
+        refLink: $('bkRefLink').value.trim(),
+        storyboard: $('bkStoryboard').value.trim(),
+        lang: currentLang
+      };
+
+      try {
+        const res = await fetch('/api/booking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '提交失败');
+        st.className = 'inquiry-status ok';
+        st.textContent = data.message || '✓ 已提交';
+        $('inquiryForm').reset();
+      } catch (err) {
+        st.className = 'inquiry-status err';
+        st.textContent = '❌ ' + (err.message || '提交失败');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t.bkSubmitBtn;
+      }
+    });
 
     $('worksAdminBtn').addEventListener('click', async () => {
       if (isAdmin) {
@@ -1224,16 +1558,24 @@
 
     $('copyContactBtn').addEventListener('click', () => {
       const t = PROFILE_CONFIG.i18n[currentLang];
-      navigator.clipboard?.writeText(PROFILE_CONFIG.contactCopyValue)
-        .then(() => showToast(t.toastCopied + PROFILE_CONFIG.contactCopyValue))
-        .catch(() => showToast(PROFILE_CONFIG.contactCopyValue));
+      const prof = getActiveProfileText();
+      navigator.clipboard?.writeText(prof.wechat)
+        .then(() => showToast(t.toastCopied + prof.wechat))
+        .catch(() => showToast(prof.wechat));
     });
 
     function renderFilters() {
       const t = PROFILE_CONFIG.i18n[currentLang];
       const all = getDisplayWorks();
-      const cats = ['ALL', ...Array.from(new Set(all.map(w => w.category).filter(Boolean)))];
-      const labelOf = c => c === 'ALL' ? t.filterAll : (c === 'Studio' ? t.filterStudio : c);
+      const cats = Array.from(new Set(all.map(w => w.category).filter(Boolean)));
+      if (!cats.length) {
+        $('workFilters').innerHTML = '';
+        return;
+      }
+      if (!activeCategory || !cats.includes(activeCategory)) {
+        activeCategory = cats[0];
+      }
+      const labelOf = c => c === 'Studio' ? t.filterStudio : c;
 
       $('workFilters').innerHTML = cats
         .map(cat => `<button type="button" class="filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${esc(cat)}">${esc(labelOf(cat))}</button>`)
@@ -1281,9 +1623,9 @@
           }
         });
       }, {
-        // Trigger when card enters the center ~44% band of viewport
-        rootMargin: '-28% 0px -28% 0px',
-        threshold: 0.25
+        // Trigger when card enters the center area (works for both vertical scroll and horizontal swipe carousel)
+        rootMargin: '-18% -15% -18% -15%',
+        threshold: 0.45
       });
 
       document.querySelectorAll('#worksGrid .work-media[data-has-video="1"]').forEach(el => {
@@ -1294,9 +1636,9 @@
     function renderWorks() {
       const t = PROFILE_CONFIG.i18n[currentLang];
       const all = getDisplayWorks();
-      const list = activeCategory === 'ALL'
-        ? all
-        : all.filter(w => w.category === activeCategory);
+      const list = activeCategory
+        ? all.filter(w => w.category === activeCategory)
+        : all;
 
       const grid = $('worksGrid');
       grid.innerHTML = '';
@@ -1457,6 +1799,7 @@
 
     function renderAll() {
       const t = PROFILE_CONFIG.i18n[currentLang];
+      const prof = getActiveProfileText();
       document.documentElement.lang = currentLang === 'ja' ? 'ja' : 'zh-CN';
       document.title = t.pageTitle;
 
@@ -1467,13 +1810,13 @@
       $('navCueBtn').textContent = t.navCue;
       $('langToggleBtn').textContent = t.langSwitchLabel;
 
-      $('heroStatus').textContent = t.status;
-      $('heroName').textContent = t.name;
-      $('heroRole').textContent = t.role;
-      $('heroBio').textContent = t.bio;
+      $('heroStatus').textContent = prof.status;
+      $('heroName').textContent = prof.name;
+      $('heroRole').textContent = prof.role;
+      $('heroBio').textContent = prof.bio;
       $('btnViewSchedule').textContent = t.btnViewSchedule;
-      $('btnViewBooking').textContent = t.btnViewBooking;
-      $('copyContactBtn').textContent = t.btnCopyContact;
+      $('btnQuickBook').textContent = t.btnQuickBook;
+      $('copyContactBtn').textContent = prof.contactBtnLabel;
 
       if (PROFILE_CONFIG.avatarUrl) {
         $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(t.name)}">`;
@@ -1535,6 +1878,27 @@
         .map((r, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(r)}</span></li>`)
         .join('');
 
+      // Temporary booking inquiry form i18n
+      $('inquiryTitle').textContent = t.inquiryTitle;
+      $('inquirySub').textContent = t.inquirySub;
+      $('lblBkDance').textContent = t.lblBkDance;
+      $('bkDance').placeholder = t.phBkDance;
+      $('lblBkTime').textContent = t.lblBkTime;
+      $('bkTime').placeholder = t.phBkTime;
+      $('lblBkLocation').textContent = t.lblBkLocation;
+      $('bkLocation').placeholder = t.phBkLocation;
+      $('lblBkPeople').textContent = t.lblBkPeople;
+      $('bkPeople').placeholder = t.phBkPeople;
+      $('lblBkCamera').textContent = t.lblBkCamera;
+      $('bkCamera').innerHTML = t.cameraOpts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+      $('lblBkContact').textContent = t.lblBkContact;
+      $('bkContact').placeholder = t.phBkContact;
+      $('lblBkRefLink').textContent = t.lblBkRefLink;
+      $('bkRefLink').placeholder = t.phBkRefLink;
+      $('lblBkStoryboard').textContent = t.lblBkStoryboard;
+      $('bkStoryboard').placeholder = t.phBkStoryboard;
+      $('bkSubmitBtn').textContent = t.bkSubmitBtn;
+
       $('toolsTitle').textContent = t.toolsTitle;
       $('toolsSub').textContent = t.toolsSub;
       $('toolsGrid').innerHTML = t.tools
@@ -1551,6 +1915,7 @@
     applyTheme(currentTheme);
     renderAll();
     updateAdminUI();
+    loadProfileFromApi();
     loadWorksFromApi();
 
     // Register Service Worker for PWA offline caching
