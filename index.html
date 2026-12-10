@@ -380,6 +380,40 @@
       content: "•"; position: absolute; left: 2px; color: var(--emerald); font-weight: 900;
     }
 
+    /* Equipment & Pricing Table */
+    .booking-stack { display: flex; flex-direction: column; gap: 16px; }
+    .equip-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (max-width: 640px) { .equip-grid { grid-template-columns: 1fr; } }
+    .equip-item {
+      padding: 11px 14px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 13.5px; color: var(--text-soft);
+    }
+    .equip-label {
+      font-size: 11.5px; font-weight: 800; color: var(--accent);
+      margin-bottom: 3px; letter-spacing: .03em;
+    }
+    .rate-table-wrap { width: 100%; overflow-x: auto; }
+    .rate-table {
+      width: 100%; border-collapse: collapse; font-size: 13.5px;
+      border-radius: 11px; overflow: hidden; border: 1px solid var(--line);
+    }
+    .rate-table th, .rate-table td {
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line);
+    }
+    .rate-table th {
+      background: var(--surface-2); font-weight: 800; font-size: 12.5px; color: var(--muted);
+    }
+    .rate-table tr:last-child td { border-bottom: none; }
+    .rate-table td:last-child { font-weight: 800; color: var(--accent); }
+    .sub-note-box {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 13px; color: var(--text-soft); line-height: 1.7;
+    }
+
     /* ── Studio Tool Dock (Cue Monitor Links) ───────── */
     .tools-card {
       background: var(--surface);
@@ -571,35 +605,48 @@
       </div>
     </section>
 
-    <!-- 4. Booking Details -->
+    <!-- 4. Booking Details (Equipment + Rates + Post-Production + Notes) -->
     <section id="booking">
       <div class="sec-head">
         <div>
-          <div class="sec-kicker">BOOKING GUIDE</div>
+          <div class="sec-kicker">TOKYO DANCE FILMING · BOOKING GUIDE</div>
           <h2 class="sec-title" id="bookingTitle"></h2>
           <p class="sec-sub" id="bookingSub"></p>
         </div>
       </div>
 
-      <div class="booking-grid">
+      <div class="booking-stack">
+        <!-- Equipment -->
         <div class="info-card">
-          <h3 id="stepsTitle"></h3>
-          <ol class="step-list" id="bookingSteps"></ol>
+          <h3 id="equipTitle"></h3>
+          <div class="equip-grid" id="equipGrid"></div>
         </div>
 
+        <!-- Shooting Rates (Full-width card with table + notes + hourly plan) -->
         <div class="info-card">
           <h3 id="packagesTitle"></h3>
-          <div class="price-list" id="bookingPackages"></div>
+          <p style="font-size:13px;color:var(--muted);" id="rateCurrencyNote"></p>
+          <div style="font-size:14px;font-weight:800;" id="rateByDanceTitle"></div>
+          <p style="font-size:13px;color:var(--text-soft);margin-top:-6px;" id="rateFormula"></p>
+          <div class="rate-table-wrap">
+            <table class="rate-table" id="rateTable"></table>
+          </div>
+          <ul class="rule-list" id="rateNotes"></ul>
+          <div class="sub-note-box" id="rateHourlyBox"></div>
         </div>
 
-        <div class="info-card">
-          <h3 id="prepTitle"></h3>
-          <ul class="rule-list" id="bookingPrep"></ul>
-        </div>
+        <!-- Post-production + Notes side by side -->
+        <div class="booking-grid">
+          <div class="info-card">
+            <h3 id="postTitle"></h3>
+            <div class="price-list" id="postList"></div>
+            <p style="font-size:13px;color:var(--text-soft);line-height:1.7;" id="postDesc"></p>
+          </div>
 
-        <div class="info-card">
-          <h3 id="rulesTitle"></h3>
-          <ul class="rule-list" id="bookingRules"></ul>
+          <div class="info-card">
+            <h3 id="rulesTitle"></h3>
+            <ol class="step-list" id="bookingRules"></ol>
+          </div>
         </div>
       </div>
     </section>
@@ -790,34 +837,52 @@
           legendOpen: '空白 = 可预约',
           legendBusy: '已标注 = 已约满 / 不可约',
           calOpenLink: '在 Google 日历中打开 ↗',
-          bookingTitle: '预约详细说明',
-          bookingSub: '约拍前请先阅读以下流程与注意事项，让拍摄当天更高效顺畅',
-          stepsTitle: '🪜 预约流程',
-          packagesTitle: '🎬 拍摄方案参考',
-          prepTitle: '📦 拍摄前准备清单',
-          rulesTitle: '📌 定金、改期与交付说明',
-          bookingSteps: [
-            '先在上方「预约档期」确认目标日期是否为空白可约时段。',
-            '联系我并发送：曲目名称、人数、预计场地（外景/棚拍）、参考运镜视频。',
-            '确认拍摄方案与时间后，支付定金锁定档期（档期以定金到账为准）。',
-            '拍摄前 2 天提交伴奏音频与参考视频，当天按时开拍，后期按约交付成片。'
+          bookingTitle: '🎬 东京录舞 · 预约详细说明',
+          bookingSub: '约拍前请先阅读设备、计费标准与注意事项，确认无误后联系微信 Accelr 锁档',
+          equipTitle: '⚙️ 拍摄设备',
+          equipItems: [
+            { label: '相机', val: 'Sony A7M5，Sony A7M4（支持双机位同步录制）' },
+            { label: '镜头', val: '16-25mm f/2.8G（全员/大场景）、50mm f/1.2GM（特写/浅景深）、24-105mm f/4G' },
+            { label: '录制格式', val: '4K60 S-Log3.Cine（默认）' },
+            { label: '稳定器', val: 'DJI RS5' },
+            { label: '灯光及供电', val: '300W RGB COB 灯 × 2（配柔光箱）、30W RGB 灯棒 × 2、1024Wh 户外移动电源' }
           ],
-          bookingPackages: [
-            { name: '单人 / 双人 Solo 拍摄', desc: '约 1.5 小时 · 一镜到底或多遍精选剪辑 + 调色', price: '私信详询' },
-            { name: '多人舞团翻拍（3～7人）', desc: '约 2～3 小时 · 含现场提词器精准切镜 + 精剪调色', price: '私信详询' },
-            { name: '加急出片 / 多机位特写', desc: '48 小时内加急交付，或增加副机位补拍特写', price: '私信详询' }
+          packagesTitle: '💰 拍摄计费标准',
+          rateCurrencyNote: '以下单位均为 JPY（日元），RMB 按实时汇率结算',
+          rateByDanceTitle: '① 按舞计费',
+          rateFormula: '总价格 = 单人费用 × 人数 + 来回交通费 + 附加项',
+          rateHeaders: ['人数（时间）', '定机位', '+ 运镜'],
+          rateRows: [
+            ['1 人（3 小时）', '6,000 / 人', '7,500 / 人'],
+            ['2–3 人（4 小时）', '5,000 / 人', '6,000 / 人'],
+            ['4–5 人（4 小时）', '默认含运镜', '5,500 / 人'],
+            ['6–9 人（5 小时）', '默认含运镜', '4,500 / 人'],
+            ['10 人以上', '详谈', '详谈']
           ],
-          bookingPrep: [
-            '请提前准备好现场外放用的高质量 MP3 伴奏（建议手机本地离线保存一份）。',
-            '如有希望参考的运镜视频，请提前发我，我会提前导入提词器做好切镜时间轴。',
-            '多人团拍建议提前排练好 C 位与走位，减少现场磨合时间，拍出最佳状态。',
-            '棚拍请提前预约好舞室/影棚；外景建议避开正午顶光或逆光过强时段。'
+          rateNotes: [
+            '超出以上时间按 2,000 / 小时计费，不足 1 小时按 1 小时计算。',
+            '棚拍默认携带两个面光灯（视情况人数决定功率，通常直接带 300W）。',
+            '外景拍摄：白天外景默认不带灯；夜晚外景需携带户外移动电源及大灯，加收 2,500～3,000 / 场（视具体灯具需求而定）。',
+            'RGB 灯棒：按需携带，+1,000 / 场。',
+            '以上拍摄费用均不含后期剪辑调色。'
           ],
+          rateHourlyHtml: '<strong>② 时间计费：</strong>2,800 JPY / 小时（4 小时起约），适合多场景需要频繁移动，或其他拍摄计划（MV、短片等）的老师。',
+          postTitle: '✂️ 后期剪辑与调色',
+          postPackages: [
+            { name: '素材 10 条以内', desc: '含剪辑、运镜修改与调色', price: '5,000 JPY' },
+            { name: '素材 20 条以内', desc: '含剪辑、运镜修改与调色', price: '7,500 JPY' },
+            { name: '超出 20 条部分', desc: '每增加 5 条素材累加', price: '+2,500 JPY / 5条' }
+          ],
+          postDesc: '筛选好素材后开始制作；如需额外特效另算。若前期无特殊要求，成片完成后提供 3 次免费修改机会，超出后视修改要求定价。',
+          rulesTitle: '📌 注意 · 确认事项',
           bookingRules: [
-            '定金锁档后，如需改期请至少提前 48 小时沟通，可免费顺延一次至其他空闲档期。',
-            '若遇外景恶劣天气（大雨/大风等不可抗力），支持无责改期或改换室内场地。',
-            '成片交付周期通常为拍摄后 5～7 个工作日（含 1 次免费微调），原画质发送。',
-            '成片默认可用于摄影师作品集展示；如需保密或延后公开，请预约时提前说明。'
+            '先在上方 Google 日历查看空闲档期，支付定金（总价 50%）后正式预约并提上日程。',
+            '需要拍分镜请提前提供分镜脚本（可提供分镜建议，如没有则按摄影师思路拍摄）；提前发参考视频可导入提词器精准切镜。',
+            '多人团的团长如对时间把控没有信心，请提前做好拍摄时间表，以免影响拍摄进度；现场请备好高质量 MP3 伴奏。',
+            '约定时间到达后，即使迟到也会正式开始计时。',
+            '外景请务必自行做好相关报备工作，如因被赶导致无法继续拍摄，亦需支付本次拍摄费用。',
+            '外景如因天气原因无法拍摄，可免费另选时间。',
+            '成片默认可用于摄影师作品集展示，如需保密或延后公开请预约时提前说明。'
           ],
           toolsTitle: '自研现场拍摄提词系统',
           toolsSub: '拍摄现场多机位实时同步切镜提示，支持离线缓存与 AI 分镜分析',
@@ -861,34 +926,52 @@
           legendOpen: '空白 = ご予約可能',
           legendBusy: '予定あり = 予約済み・不可',
           calOpenLink: 'Google カレンダーで開く ↗',
-          bookingTitle: 'ご予約についての詳細案内',
-          bookingSub: 'スムーズな撮影のため、お問い合わせ前に以下の流れと注意事項をご確認ください',
-          stepsTitle: '🪜 ご予約の流れ',
-          packagesTitle: '🎬 撮影プラン目安',
-          prepTitle: '📦 撮影前のご準備',
-          rulesTitle: '📌 お支払い・日程変更・納品について',
-          bookingSteps: [
-            '上の「予約スケジュール」からご希望の日時が空いているかご確認ください。',
-            'DMにて「曲名・人数・撮影場所（スタジオ／屋外）・参考カメラワーク動画」をお送りください。',
-            '内容とお見積りを確認後、予約金のお振込みをもって日程確定となります。',
-            '撮影2日前までに音源と参考動画をお送りください。当日は時間通りに撮影し、編集後データ納品いたします。'
+          bookingTitle: '🎬 東京ダンス撮影 · 料金・ご予約案内',
+          bookingSub: '機材・料金表・注意事項をご確認のうえ、WeChat（Accelr）またはDMにてお問い合わせください',
+          equipTitle: '⚙️ 使用機材',
+          equipItems: [
+            { label: 'カメラ', val: 'Sony A7M5 / Sony A7M4（2台同時収録対応）' },
+            { label: 'レンズ', val: '16-25mm f/2.8G（全体・広角）、50mm f/1.2GM（寄り・ボケ）、24-105mm f/4G' },
+            { label: '収録形式', val: '4K60 S-Log3.Cine（標準）' },
+            { label: 'ジンバル', val: 'DJI RS5' },
+            { label: '照明・電源', val: '300W RGB COBライト × 2（ソフトボックス付）、30W RGBチューブライト × 2、1024Wh ポータブル電源' }
           ],
-          bookingPackages: [
-            { name: 'ソロ / デュオ撮影（1〜2名）', desc: '約1.5時間 · ワンカットまたは複数テイク厳選編集＋カラー調整', price: '要相談' },
-            { name: 'グループ撮影（3〜7名）', desc: '約2〜3時間 · キューモニター同期による正確なパート追従＋編集', price: '要相談' },
-            { name: '特急納品 / サブカメラ追加', desc: '48時間以内のスピード納品、または寄りカット用サブ機追加', price: '要相談' }
+          packagesTitle: '💰 撮影料金（JPY）',
+          rateCurrencyNote: '表記はすべて日本円（JPY）です。人民元（RMB）決済は当日レート換算となります',
+          rateByDanceTitle: '① 1曲ごとの料金プラン',
+          rateFormula: '合計料金 = お一人様料金 × 人数 + 往復交通費 + オプション',
+          rateHeaders: ['人数（目安時間）', '固定カメラ', '+ カメラワーク'],
+          rateRows: [
+            ['1名（3時間）', '6,000 / 名', '7,500 / 名'],
+            ['2〜3名（4時間）', '5,000 / 名', '6,000 / 名'],
+            ['4〜5名（4時間）', 'カメラワーク込み', '5,500 / 名'],
+            ['6〜9名（5時間）', 'カメラワーク込み', '4,500 / 名'],
+            ['10名以上', '要相談', '要相談']
           ],
-          bookingPrep: [
-            '現場再生用の高音質MP3音源を事前にご準備ください（オフライン保存推奨）。',
-            '参考にしたいカメラワーク動画があれば事前にお送りください。撮影用タイムラインを作成しておきます。',
-            '大人数撮影の場合、立ち位置とセンター交代を事前に揃えておくとベストテイクが撮りやすくなります。',
-            'スタジオ撮影の場合はお客様側でスタジオ予約をお願いいたします。'
+          rateNotes: [
+            '延長料金は 2,000円 / 時間（1時間未満は1時間として計算）。',
+            'スタジオ撮影は標準で面光源ライト2灯を持参します（基本300Wライト使用）。',
+            '屋外撮影：日中は原則ライトなし。夜間ロケでポータブル電源＋大型ライトが必要な場合は +2,500〜3,000円 / 回。',
+            'RGBチューブライト（灯棒）：ご希望の場合 +1,000円 / 回。',
+            '上記は撮影のみの料金です（編集・カラグレは別途）。'
           ],
+          rateHourlyHtml: '<strong>② 時間制プラン：</strong>2,800円 / 時間（最低4時間〜）。複数ロケーション移動が多い撮影や、MV・ショート映像制作におすすめです。',
+          postTitle: '✂️ 編集・カラーグレーディング',
+          postPackages: [
+            { name: '素材 10クリップ以内', desc: 'カット編集・カメラワーク補正・カラグレ込み', price: '5,000 JPY' },
+            { name: '素材 20クリップ以内', desc: 'カット編集・カメラワーク補正・カラグレ込み', price: '7,500 JPY' },
+            { name: '20クリップ超過分', desc: '5クリップごとに追加', price: '+2,500 JPY / 5本' }
+          ],
+          postDesc: '素材選定後に制作開始します（特殊エフェクトは別途お見積り）。事前指定がない場合、初稿納品後に3回まで無料修正が可能です。',
+          rulesTitle: '📌 ご予約・確認事項',
           bookingRules: [
-            '日程変更は撮影48時間前までにご連絡いただければ、1回まで無料で振替可能です。',
-            '屋外撮影で悪天候（雨天・強風など）の場合は、無料で日程変更またはスタジオ変更に対応します。',
-            '納品目安は撮影後5〜7営業日です（軽微な修正1回無料・高画質データでお渡し）。',
-            '完成動画はポートフォリオとして掲載する場合がございます。公開NG・時期指定があれば事前にお知らせください。'
+            '上のGoogleカレンダーで空きをご確認のうえ、予約金（合計の50%）のお支払いをもって予約確定となります。',
+            '絵コンテ・カット割り指定がある場合は事前にご共有ください（構成提案も可能／指定がなければカメラマンお任せで撮影します）。',
+            '大人数撮影で進行に不安がある場合は、事前にタイムスケジュールをご準備ください。現場再生用の高音質MP3音源もご持参ください。',
+            'ご予約時間になり次第、遅刻された場合でも撮影時間のカウントを開始いたします。',
+            '屋外ロケの撮影許可・申請はお客様側でご対応ください。管理側の注意等により撮影中止となった場合も撮影費が発生します。',
+            '屋外撮影が雨天・悪天候により実施不可となった場合は、無料で日程変更が可能です。',
+            '完成映像はポートフォリオとして掲載する場合があります。公開NG・時期指定があれば事前にお知らせください。'
           ],
           toolsTitle: '独自開発・現場撮影キューシステム',
           toolsSub: '複数カメラ間で次の撮影対象とカメラワークをリアルタイム同期（オフライン対応）',
@@ -1164,6 +1247,50 @@
       });
     }
 
+    // Mobile scroll-to-center auto-play observer for uploaded MP4 videos
+    let mobileAutoPlayObserver = null;
+    const isTouchDevice = () => window.matchMedia('(hover: none)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    function setupMobileScrollAutoPlay() {
+      if (mobileAutoPlayObserver) {
+        mobileAutoPlayObserver.disconnect();
+        mobileAutoPlayObserver = null;
+      }
+      if (!isTouchDevice() || !('IntersectionObserver' in window)) return;
+
+      mobileAutoPlayObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const media = entry.target;
+          const video = media.querySelector('video');
+          if (!video || media.dataset.activePlay === '1') return;
+
+          if (entry.isIntersecting) {
+            // Pause any other previewing videos
+            document.querySelectorAll('#worksGrid .work-media.previewing').forEach(other => {
+              if (other !== media && other.dataset.activePlay !== '1') {
+                other.classList.remove('previewing');
+                other.querySelector('video')?.pause();
+              }
+            });
+            media.classList.add('previewing');
+            video.muted = true;
+            video.play().catch(() => {});
+          } else {
+            media.classList.remove('previewing');
+            video.pause();
+          }
+        });
+      }, {
+        // Trigger when card enters the center ~44% band of viewport
+        rootMargin: '-28% 0px -28% 0px',
+        threshold: 0.25
+      });
+
+      document.querySelectorAll('#worksGrid .work-media[data-has-video="1"]').forEach(el => {
+        mobileAutoPlayObserver.observe(el);
+      });
+    }
+
     function renderWorks() {
       const t = PROFILE_CONFIG.i18n[currentLang];
       const all = getDisplayWorks();
@@ -1183,12 +1310,17 @@
         const hasInlineMedia = Boolean(w.mp4Url || w.bilibiliBvid);
 
         if (w.mp4Url) {
-          // Bilibili-style hover muted preview + click for full playback with sound
+          // Bilibili-style hover muted preview (desktop) + scroll-to-center auto-play (mobile) + click for full sound
+          media.dataset.hasVideo = '1';
           const video = document.createElement('video');
           video.src = w.mp4Url;
           video.muted = true;
+          video.defaultMuted = true;
           video.loop = true;
           video.playsInline = true;
+          video.setAttribute('muted', '');
+          video.setAttribute('playsinline', '');
+          video.setAttribute('webkit-playsinline', '');
           video.preload = 'metadata';
           if (w.posterUrl) video.poster = w.posterUrl;
 
@@ -1205,13 +1337,13 @@
 
           // Desktop hover: start silent preview; mouseleave: pause & reset
           media.addEventListener('mouseenter', () => {
-            if (media.dataset.activePlay === '1') return;
+            if (isTouchDevice() || media.dataset.activePlay === '1') return;
             media.classList.add('previewing');
             video.muted = true;
             video.play().catch(() => {});
           });
           media.addEventListener('mouseleave', () => {
-            if (media.dataset.activePlay === '1') return;
+            if (isTouchDevice() || media.dataset.activePlay === '1') return;
             media.classList.remove('previewing');
             video.pause();
             video.currentTime = 0;
@@ -1219,9 +1351,8 @@
 
           // Click / Tap: switch to full playback with sound & native controls
           overlay.addEventListener('click', () => {
-            // Pause any other currently playing videos on page
             document.querySelectorAll('#worksGrid video').forEach(v => {
-              if (v !== video) { v.pause(); }
+              if (v !== video) v.pause();
             });
             media.dataset.activePlay = '1';
             media.classList.remove('previewing');
@@ -1229,7 +1360,6 @@
             video.muted = false;
             video.loop = false;
             video.controls = true;
-            video.currentTime = 0;
             video.play().catch(() => {});
           });
         } else {
@@ -1247,8 +1377,9 @@
           `;
 
           media.querySelector('.work-poster').addEventListener('click', () => {
-            if (w.bilibiliBvid) {
-              media.innerHTML = `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(w.bilibiliBvid)}&high_quality=1&danmaku=0&autoplay=1" allowfullscreen></iframe>`;
+            // Note: Bilibili blocks mobile web iframe embeds on iOS Safari ("视频链接失效"), so open directly on mobile
+            if (w.bilibiliBvid && !isTouchDevice()) {
+              media.innerHTML = `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(w.bilibiliBvid)}&high_quality=1&danmaku=0&autoplay=1" referrerpolicy="no-referrer" allowfullscreen></iframe>`;
             } else if (w.url) {
               window.open(w.url, '_blank', 'noopener');
             }
@@ -1294,6 +1425,8 @@
         card.appendChild(body);
         grid.appendChild(card);
       });
+
+      setupMobileScrollAutoPlay();
     }
 
     function renderCalendar() {
@@ -1368,16 +1501,24 @@
 
       $('bookingTitle').textContent = t.bookingTitle;
       $('bookingSub').textContent = t.bookingSub;
-      $('stepsTitle').textContent = t.stepsTitle;
-      $('packagesTitle').textContent = t.packagesTitle;
-      $('prepTitle').textContent = t.prepTitle;
-      $('rulesTitle').textContent = t.rulesTitle;
-
-      $('bookingSteps').innerHTML = t.bookingSteps
-        .map((s, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(s)}</span></li>`)
+      $('equipTitle').textContent = t.equipTitle;
+      $('equipGrid').innerHTML = t.equipItems
+        .map(item => `<div class="equip-item"><div class="equip-label">${esc(item.label)}</div><div>${esc(item.val)}</div></div>`)
         .join('');
 
-      $('bookingPackages').innerHTML = t.bookingPackages
+      $('packagesTitle').textContent = t.packagesTitle;
+      $('rateCurrencyNote').textContent = t.rateCurrencyNote;
+      $('rateByDanceTitle').textContent = t.rateByDanceTitle;
+      $('rateFormula').textContent = t.rateFormula;
+      $('rateTable').innerHTML = `
+        <thead><tr>${t.rateHeaders.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${t.rateRows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      `;
+      $('rateNotes').innerHTML = t.rateNotes.map(n => `<li>${esc(n)}</li>`).join('');
+      $('rateHourlyBox').innerHTML = t.rateHourlyHtml;
+
+      $('postTitle').textContent = t.postTitle;
+      $('postList').innerHTML = t.postPackages
         .map(p => `
           <div class="price-item">
             <div>
@@ -1387,9 +1528,12 @@
             <div class="price-val">${esc(p.price)}</div>
           </div>
         `).join('');
+      $('postDesc').textContent = t.postDesc;
 
-      $('bookingPrep').innerHTML = t.bookingPrep.map(r => `<li>${esc(r)}</li>`).join('');
-      $('bookingRules').innerHTML = t.bookingRules.map(r => `<li>${esc(r)}</li>`).join('');
+      $('rulesTitle').textContent = t.rulesTitle;
+      $('bookingRules').innerHTML = t.bookingRules
+        .map((r, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(r)}</span></li>`)
+        .join('');
 
       $('toolsTitle').textContent = t.toolsTitle;
       $('toolsSub').textContent = t.toolsSub;
