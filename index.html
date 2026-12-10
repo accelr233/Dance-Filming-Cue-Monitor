@@ -240,16 +240,28 @@
     .btn-secondary:hover { border-color: var(--text); }
 
     .social-row {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+      display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-top: 16px;
+      overflow-x: auto; scrollbar-width: none;
     }
+    .social-row::-webkit-scrollbar { display: none; }
     .social-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 7px 14px; border-radius: 999px;
+      height: 36px; padding: 0 13px; border-radius: 999px;
       background: var(--surface-2); border: 1px solid var(--line);
       color: var(--text-soft); font-size: 13px; font-weight: 600;
+      white-space: nowrap; flex-shrink: 0;
       cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .social-pill:hover { color: var(--text); border-color: var(--line-strong); }
+    .brand-svg { width: 16px; height: 16px; flex-shrink: 0; display: block; }
+    .rate-divider {
+      border-top: 1px solid var(--line);
+      padding-top: 14px; margin-top: 4px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .date-slot-row {
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;
+    }
 
     /* ── Section Header ─────────────────────────────── */
     .sec-head {
@@ -621,7 +633,6 @@
           <div class="hero-actions">
             <a href="#schedule" class="btn btn-primary" id="btnViewSchedule"></a>
             <a href="#inquiryCard" class="btn btn-secondary" id="btnQuickBook"></a>
-            <button type="button" class="btn btn-secondary" id="copyContactBtn"></button>
           </div>
           <div class="social-row" id="socialRow"></div>
         </div>
@@ -688,21 +699,22 @@
       </div>
 
       <div class="booking-stack">
-        <!-- Shooting Rates (Unified boxes for Plan 1 & Plan 2) -->
+        <!-- Shooting Rates (Clean unified layout, no nested boxes) -->
         <div class="info-card">
           <h3 id="packagesTitle"></h3>
           <p style="font-size:13px;color:var(--muted);" id="rateCurrencyNote"></p>
 
-          <div class="sub-note-box">
-            <div style="font-size:14.5px;font-weight:800;color:var(--text);" id="rateByDanceTitle"></div>
-            <p style="font-size:13px;color:var(--text-soft);margin-top:-4px;" id="rateFormula"></p>
-            <div class="rate-table-wrap">
-              <table class="rate-table" id="rateTable"></table>
-            </div>
-            <ul class="rule-list" id="rateNotes"></ul>
+          <div style="font-size:14.5px;font-weight:800;color:var(--text);" id="rateByDanceTitle"></div>
+          <p style="font-size:13px;color:var(--text-soft);margin-top:-6px;" id="rateFormula"></p>
+          <div class="rate-table-wrap">
+            <table class="rate-table" id="rateTable"></table>
           </div>
+          <ul class="rule-list" id="rateNotes"></ul>
 
-          <div class="sub-note-box" id="rateHourlyBox"></div>
+          <div class="rate-divider">
+            <div style="font-size:14.5px;font-weight:800;color:var(--text);" id="rateHourlyTitle"></div>
+            <p style="font-size:13.5px;color:var(--text-soft);line-height:1.7;" id="rateHourlyBox"></p>
+          </div>
         </div>
 
         <!-- Post-production + Notes side by side -->
@@ -729,8 +741,11 @@
               <input type="text" id="bkDance" required autocomplete="off">
             </div>
             <div class="inquiry-field">
-              <label for="bkTime" id="lblBkTime"></label>
-              <input type="text" id="bkTime" required autocomplete="off">
+              <label for="bkDate" id="lblBkTime"></label>
+              <div class="date-slot-row">
+                <input type="date" id="bkDate" required>
+                <select id="bkTimeSlot"></select>
+              </div>
             </div>
             <div class="inquiry-field">
               <label for="bkLocation" id="lblBkLocation"></label>
@@ -738,7 +753,7 @@
             </div>
             <div class="inquiry-field">
               <label for="bkPeople" id="lblBkPeople"></label>
-              <input type="text" id="bkPeople" required autocomplete="off">
+              <select id="bkPeople" required></select>
             </div>
             <div class="inquiry-field">
               <label for="bkCamera" id="lblBkCamera"></label>
@@ -918,8 +933,8 @@
       calendarEmbedUrl: 'https://calendar.google.com/calendar/embed?src=accelr233%40gmail.com&ctz=Asia%2FTokyo',
 
       socials: [
-        { label: { zh: '📺 Bilibili 主页', ja: '📺 Bilibili チャンネル' }, url: 'https://space.bilibili.com/294744' },
-        { label: { zh: '📕 小红书主页', ja: '📕 RED（小紅書）' }, url: 'https://xhslink.com/o/6z2jVT2WXtk' }
+        { key: 'bilibili', label: { zh: 'Bilibili', ja: 'Bilibili' }, url: 'https://space.bilibili.com/294744' },
+        { key: 'xhs', label: { zh: '小红书', ja: 'RED' }, url: 'https://xhslink.com/o/6z2jVT2WXtk' }
       ],
 
       // 样片列表：
@@ -999,16 +1014,16 @@
           playPlaceholderHint: '填入 BV号、Google Drive 链接或上传视频即可预览',
           openExternal: '原站打开 ↗',
           viewChannel: '去 B站主页 ↗',
-          inquiryTitle: '📝 临时预约表单',
+          inquiryTitle: '📝 临时预约',
           inquirySub: '填写以下信息后点击提交，系统会自动整理并发送到我的邮箱（accelr233@gmail.com）',
           lblBkDance: '舞蹈名字 *',
           phBkDance: '例：Love Live! / NMIXX - ...',
-          lblBkTime: '预约时间 *',
-          phBkTime: '例：12月20日 14:00–18:00',
+          lblBkTime: '预约日期与时段 *',
+          timeSlots: ['时段待定', '上午 (9:00–12:00)', '下午 (13:00–17:00)', '晚上 (18:00–22:00)'],
           lblBkLocation: '拍摄地点（未定可不填）',
           phBkLocation: '例：新宿某舞室 / 代代木公园 / 未定',
           lblBkPeople: '人数 *',
-          phBkPeople: '例：5人 / 9人团',
+          peopleUnit: '人',
           lblBkCamera: '是否需要运镜',
           cameraOpts: ['需要运镜', '仅定机位', '待沟通'],
           lblBkContact: '你的联系方式（微信 / X / 邮箱）',
@@ -1026,8 +1041,8 @@
           legendOpen: '空白 = 可预约',
           legendBusy: '已标注 = 已约满 / 不可约',
           calOpenLink: '在 Google 日历中打开 ↗',
-          bookingTitle: '🎬 东京录舞 · 预约详细说明',
-          bookingSub: '约拍前请先阅读设备、计费标准与注意事项，确认无误后联系微信 Accelr 锁档',
+          bookingTitle: '预约详细说明',
+          bookingSub: '约拍前请先阅读计费标准与注意事项，确认无误后联系微信 Accelr 或提交下方临时预约',
           equipTitle: '⚙️ 拍摄设备',
           equipItems: [
             { label: '相机', val: 'Sony A7M5，Sony A7M4（支持双机位同步录制）' },
@@ -1055,7 +1070,8 @@
             'RGB 灯棒：按需携带，+1,000 / 场。',
             '以上拍摄费用均不含后期剪辑调色。'
           ],
-          rateHourlyHtml: '<strong>② 时间计费：</strong>2,800 JPY / 小时（4 小时起约），适合多场景需要频繁移动，或其他拍摄计划（MV、短片等）的老师。',
+          rateHourlyTitle: '② 时间计费',
+          rateHourlyHtml: '<strong style="color:var(--accent);">2,800 JPY / 小时</strong>（4 小时起约），适合多场景需要频繁移动，或其他拍摄计划（MV、短片等）的老师。',
           postTitle: '✂️ 后期剪辑与调色',
           postPackages: [
             { name: '素材 10 条以内', desc: '含剪辑、运镜修改与调色', price: '5,000 JPY' },
@@ -1108,16 +1124,16 @@
           playPlaceholderHint: '動画をアップロードするとここで自動プレビュー再生できます',
           openExternal: '外部サイトで開く ↗',
           viewChannel: 'Bilibili を見る ↗',
-          inquiryTitle: '📝 仮予約・お問い合わせフォーム',
+          inquiryTitle: '📝 仮予約',
           inquirySub: '以下をご入力のうえ送信いただくと、内容をまとめてメールでお届けします',
           lblBkDance: '曲名・ダンス名 *',
           phBkDance: '例：ラブライブ! / 踊ってみた曲名',
-          lblBkTime: 'ご希望の日時 *',
-          phBkTime: '例：12月20日 14:00〜18:00',
+          lblBkTime: 'ご希望の日付・時間帯 *',
+          timeSlots: ['時間帯未定', '午前 (9:00–12:00)', '午後 (13:00–17:00)', '夜 (18:00–22:00)'],
           lblBkLocation: '撮影場所（未定なら空欄可）',
           phBkLocation: '例：新宿スタジオ / 代々木公園 / 未定',
           lblBkPeople: '人数 *',
-          phBkPeople: '例：5名 / 9名グループ',
+          peopleUnit: '名',
           lblBkCamera: 'カメラワーク（運鏡）のご希望',
           cameraOpts: ['カメラワークあり', '固定カメラのみ', '相談して決めたい'],
           lblBkContact: 'ご連絡先（X / WeChat / メール等）',
@@ -1135,8 +1151,8 @@
           legendOpen: '空白 = ご予約可能',
           legendBusy: '予定あり = 予約済み・不可',
           calOpenLink: 'Google カレンダーで開く ↗',
-          bookingTitle: '🎬 東京ダンス撮影 · 料金・ご予約案内',
-          bookingSub: '機材・料金表・注意事項をご確認のうえ、WeChat（Accelr）またはDMにてお問い合わせください',
+          bookingTitle: '料金・ご予約案内',
+          bookingSub: '料金表・注意事項をご確認のうえ、WeChat（Accelr）または下の仮予約フォームよりご連絡ください',
           equipTitle: '⚙️ 使用機材',
           equipItems: [
             { label: 'カメラ', val: 'Sony A7M5 / Sony A7M4（2台同時収録対応）' },
@@ -1164,7 +1180,8 @@
             'RGBチューブライト（灯棒）：ご希望の場合 +1,000円 / 回。',
             '上記は撮影のみの料金です（編集・カラグレは別途）。'
           ],
-          rateHourlyHtml: '<strong>② 時間制プラン：</strong>2,800円 / 時間（最低4時間〜）。複数ロケーション移動が多い撮影や、MV・ショート映像制作におすすめです。',
+          rateHourlyTitle: '② 時間制プラン',
+          rateHourlyHtml: '<strong style="color:var(--accent);">2,800 JPY / 時間</strong>（最低4時間〜）。複数ロケーション移動が多い撮影や、MV・ショート映像制作におすすめです。',
           postTitle: '✂️ 編集・カラーグレーディング',
           postPackages: [
             { name: '素材 10クリップ以内', desc: 'カット編集・カメラワーク補正・カラグレ込み', price: '5,000 JPY' },
@@ -1348,11 +1365,13 @@
       st.className = 'inquiry-status';
       st.textContent = '';
 
+      const datePart = $('bkDate').value.trim();
+      const slotPart = $('bkTimeSlot').value;
       const payload = {
         danceName: $('bkDance').value.trim(),
-        dateTime: $('bkTime').value.trim(),
+        dateTime: datePart ? `${datePart} ${slotPart}` : slotPart,
         location: $('bkLocation').value.trim(),
-        peopleCount: $('bkPeople').value.trim(),
+        peopleCount: $('bkPeople').value,
         needCamera: $('bkCamera').value,
         contact: $('bkContact').value.trim(),
         refLink: $('bkRefLink').value.trim(),
@@ -1556,13 +1575,12 @@
       renderAll();
     });
 
-    $('copyContactBtn').addEventListener('click', () => {
-      const t = PROFILE_CONFIG.i18n[currentLang];
-      const prof = getActiveProfileText();
-      navigator.clipboard?.writeText(prof.wechat)
-        .then(() => showToast(t.toastCopied + prof.wechat))
-        .catch(() => showToast(prof.wechat));
-    });
+    // Crisp inline brand SVG icons (16x16)
+    const BRAND_ICONS = {
+      wechat: `<svg class="brand-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#07C160" d="M8.7 3.5C4.4 3.5 1 6.4 1 10c0 2 1.1 3.8 2.8 5l-.7 2.2 2.4-1.2c1 .3 2.1.5 3.2.5.4 0 .7 0 1.1-.1-.2-.6-.3-1.2-.3-1.9 0-3.2 3-5.8 6.8-5.8.4 0 .8 0 1.2.1C16.8 5.7 13.1 3.5 8.7 3.5zm-2.5 5c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1zm5 0c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1z"/><path fill="#07C160" d="M16.3 9.7c-3.5 0-6.3 2.3-6.3 5.2s2.8 5.2 6.3 5.2c.8 0 1.6-.1 2.3-.4l2 1-.6-1.9c1.4-1 2.3-2.4 2.3-4 0-2.8-2.7-5.1-6-5.1zm-2 4.2c-.5 0-.8-.4-.8-.8s.4-.8.8-.8.8.4.8.8-.3.8-.8.8zm4 0c-.5 0-.8-.4-.8-.8s.4-.8.8-.8.8.4.8.8-.3.8-.8.8z"/></svg>`,
+      bilibili: `<svg class="brand-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#00A1D6" d="M7.17 3.22a.75.75 0 0 1 1.06 0L10.5 5.5h3l2.27-2.28a.75.75 0 1 1 1.06 1.06L15.6 5.5H18a3.5 3.5 0 0 1 3.5 3.5v8A3.5 3.5 0 0 1 18 20.5H6A3.5 3.5 0 0 1 2.5 17V9A3.5 3.5 0 0 1 6 5.5h2.4L7.17 4.28a.75.75 0 0 1 0-1.06zM6 7.5A1.5 1.5 0 0 0 4.5 9v8A1.5 1.5 0 0 0 6 18.5h12a1.5 1.5 0 0 0 1.5-1.5V9A1.5 1.5 0 0 0 18 7.5H6zm2.75 3.25a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zm6.5 0a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1z"/></svg>`,
+      xhs: `<svg class="brand-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#FF2442"/><path fill="#fff" d="M6.3 15.2c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5h2c1.1 0 1.8.6 1.8 1.6 0 .7-.4 1.3-1 1.5l1.1 2.6c.1.3 0 .7-.4.7h-.7c-.3 0-.5-.2-.6-.4l-.9-2.4H7.2v2.3c0 .3-.2.5-.5.5h-.4zm.9-4h1c.4 0 .7-.2.7-.6s-.3-.6-.7-.6h-1v1.2zm4.2 4c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5h2.8c.3 0 .5.2.5.5v.5c0 .3-.2.5-.5.5h-1.9v1h1.6c.3 0 .5.2.5.5v.5c0 .3-.2.5-.5.5h-1.6v1.1h2c.3 0 .5.2.5.5v.5c0 .3-.2.5-.5.5h-2.9zm4.5 0c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5h1.5c1.7 0 2.7 1.1 2.7 3.2s-1 3.2-2.7 3.2h-1.5zm1.4-1.3c.9 0 1.4-.6 1.4-1.9s-.5-1.9-1.4-1.9h-.5v3.8h.5z"/></svg>`
+    };
 
     function renderFilters() {
       const t = PROFILE_CONFIG.i18n[currentLang];
@@ -1816,17 +1834,24 @@
       $('heroBio').textContent = prof.bio;
       $('btnViewSchedule').textContent = t.btnViewSchedule;
       $('btnQuickBook').textContent = t.btnQuickBook;
-      $('copyContactBtn').textContent = prof.contactBtnLabel;
 
       if (PROFILE_CONFIG.avatarUrl) {
-        $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(t.name)}">`;
+        $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(prof.name)}">`;
       } else {
         $('heroAvatar').textContent = PROFILE_CONFIG.avatarText || 'DF';
       }
 
-      $('socialRow').innerHTML = PROFILE_CONFIG.socials
-        .map(s => `<a class="social-pill" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label[currentLang])} ↗</a>`)
+      // Unified single-row social & WeChat pills with real brand SVG icons
+      const wechatBtnHtml = `<button type="button" class="social-pill" id="wechatCopyPill">${BRAND_ICONS.wechat}<span>${esc(prof.wechat)}</span></button>`;
+      const socialsHtml = PROFILE_CONFIG.socials
+        .map(s => `<a class="social-pill" href="${esc(s.url)}" target="_blank" rel="noopener">${BRAND_ICONS[s.key] || ''}<span>${esc(s.label[currentLang])}</span></a>`)
         .join('');
+      $('socialRow').innerHTML = wechatBtnHtml + socialsHtml;
+      $('wechatCopyPill').addEventListener('click', () => {
+        navigator.clipboard?.writeText(prof.wechat)
+          .then(() => showToast(t.toastCopied + prof.wechat))
+          .catch(() => showToast(prof.wechat));
+      });
 
       $('worksTitle').textContent = t.worksTitle;
       $('worksSub').textContent = t.worksSub;
@@ -1858,6 +1883,7 @@
         <tbody>${t.rateRows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
       `;
       $('rateNotes').innerHTML = t.rateNotes.map(n => `<li>${esc(n)}</li>`).join('');
+      $('rateHourlyTitle').textContent = t.rateHourlyTitle;
       $('rateHourlyBox').innerHTML = t.rateHourlyHtml;
 
       $('postTitle').textContent = t.postTitle;
@@ -1884,11 +1910,14 @@
       $('lblBkDance').textContent = t.lblBkDance;
       $('bkDance').placeholder = t.phBkDance;
       $('lblBkTime').textContent = t.lblBkTime;
-      $('bkTime').placeholder = t.phBkTime;
+      $('bkTimeSlot').innerHTML = t.timeSlots.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
       $('lblBkLocation').textContent = t.lblBkLocation;
       $('bkLocation').placeholder = t.phBkLocation;
       $('lblBkPeople').textContent = t.lblBkPeople;
-      $('bkPeople').placeholder = t.phBkPeople;
+      $('bkPeople').innerHTML = Array.from({ length: 15 }, (_, i) => {
+        const label = `${i + 1} ${t.peopleUnit}`;
+        return `<option value="${esc(label)}">${esc(label)}</option>`;
+      }).join('');
       $('lblBkCamera').textContent = t.lblBkCamera;
       $('bkCamera').innerHTML = t.cameraOpts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
       $('lblBkContact').textContent = t.lblBkContact;
