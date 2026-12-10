@@ -963,7 +963,7 @@
       renderWorks();
     }
 
-    $('worksAdminBtn').addEventListener('click', () => {
+    $('worksAdminBtn').addEventListener('click', async () => {
       if (isAdmin) {
         isAdmin = false;
         adminKey = '';
@@ -974,11 +974,25 @@
       }
       const key = prompt('请输入管理员密钥（ADMIN_KEY）：');
       if (!key) return;
-      adminKey = key.trim();
-      sessionStorage.setItem('adminKey', adminKey);
-      isAdmin = true;
-      updateAdminUI();
-      showToast('✓ 已进入样片管理模式');
+      const trimmed = key.trim();
+      try {
+        const res = await fetch('/api/admin/verify', {
+          method: 'POST',
+          headers: { 'X-Admin-Key': trimmed }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast('❌ ' + (data.error || '管理员密钥不正确'));
+          return;
+        }
+        adminKey = trimmed;
+        sessionStorage.setItem('adminKey', adminKey);
+        isAdmin = true;
+        updateAdminUI();
+        showToast('✓ 验证通过，已进入样片管理模式');
+      } catch {
+        showToast('❌ 网络异常，无法验证管理员密钥');
+      }
     });
 
     function openWorkModal(work = null) {

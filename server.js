@@ -33,8 +33,17 @@ app.get('/api/health', (req, res) => {
     node: process.version,
     ytdlpBin,
     ytdlpFileExists: fs.existsSync('/usr/local/bin/yt-dlp'),
-    hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+    hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+    hasMongoUri: Boolean(process.env.MONGODB_URI),
+    hasAdminKey: Boolean(process.env.ADMIN_KEY),
+    mongoReadyState: mongoose.connection.readyState,
+    mongoLastError
   });
+});
+
+// POST /api/admin/verify — verify admin key before unlocking admin UI
+app.post('/api/admin/verify', adminOnly, (req, res) => {
+  res.json({ ok: true });
 });
 
 // ── Lyrics Auto-Fetch API (LRCLIB primary + NetEase fallback) ────────────────
@@ -493,13 +502,25 @@ app.post(
 );
 
 // ── MongoDB ─────────────────────────────────────────────────────────────────
-if (process.env.MONGODB_URI) {
-  mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log('MongoDB connected'))
-    .catch(err => console.error('MongoDB connection error:', err));
-} else {
-  console.warn('MONGODB_URI not set — song library API disabled');
+let mongoLastError = '';
+
+function connectMongo() {
+  if (!process.env.MONGODB_URI) {
+    mongoLastError = 'MONGODB_URI 环境变量未设置';
+    console.warn('MONGODB_URI not set — song library & works API disabled');
+    return;
+  }
+  mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
+    .then(() => {
+      mongoLastError = '';
+      console.log('MongoDB connected');
+    })
+    .catch(err => {
+      mongoLastError = err.message || String(err);
+      console.error('MongoDB connection error:', err);
+    });
 }
+connectMongo();
 
 const versionSchema = new mongoose.Schema({
   choreographer: { type: String, default: '' }, // 振付
@@ -547,7 +568,8 @@ function adminOnly(req, res, next) {
 
 function dbRequired(req, res, next) {
   if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ error: '数据库未连接，请设置 MONGODB_URI 环境变量' });
+    const detail = mongoLastError ? `（原因：${mongoLastError}）` : '，请检查 MONGODB_URI 环境变量或 Atlas 白名单';
+    return res.status(503).json({ error: `数据库未连接${detail}` });
   }
   next();
 }
