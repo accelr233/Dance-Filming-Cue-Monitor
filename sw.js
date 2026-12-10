@@ -1,9 +1,10 @@
-const CACHE_VERSION = 'cue-monitor-v6';
+const CACHE_VERSION = 'cue-monitor-v7';
 const API_CACHE = 'cue-monitor-api-v1';
 
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/monitor.html',
   '/maker.html',
   '/library.html',
   '/manifest.json',
