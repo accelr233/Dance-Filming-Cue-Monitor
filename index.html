@@ -451,6 +451,42 @@
     .modal-field input:focus { border-color: var(--accent); }
     .modal-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    /* Hover-to-preview video overlay (Bilibili style) */
+    .work-video-overlay {
+      position: absolute; inset: 0; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, rgba(12,14,19,.10), rgba(12,14,19,.45));
+      transition: background .2s, opacity .2s;
+    }
+    .work-media.previewing .work-video-overlay {
+      background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.45));
+    }
+    .work-media.previewing .work-play-btn {
+      opacity: 0; transform: scale(.85); pointer-events: none;
+    }
+    .work-preview-pill {
+      position: absolute; right: 10px; bottom: 10px; z-index: 2;
+      font-size: 11px; font-weight: 700; color: #f8fafc;
+      background: rgba(12, 14, 19, .76); border: 1px solid rgba(255,255,255,.18);
+      padding: 3px 9px; border-radius: 999px;
+      opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s;
+      pointer-events: none;
+    }
+    .work-media.previewing .work-preview-pill { opacity: 1; transform: translateY(0); }
+
+    .upload-video-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 10px;
+      border: 1.5px dashed var(--line-strong); background: var(--surface-2);
+    }
+    .upload-video-btn {
+      padding: 6px 12px; border-radius: 8px; border: none;
+      background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .upload-video-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .upload-video-status { font-size: 12px; color: var(--muted); flex: 1; min-width: 120px; }
   </style>
 </head>
 <body>
@@ -605,8 +641,15 @@
         <input type="text" id="wTitleJa" placeholder="例：NMIXX スタジオ ワンカット撮影" autocomplete="off">
       </div>
       <div class="modal-field">
-        <label>视频地址 / B站 BV 号 *（直接粘贴 B站链接 或 直链 MP4）</label>
-        <input type="text" id="wVideoInput" placeholder="https://www.bilibili.com/video/BV1... 或 https://.../demo.mp4" autocomplete="off">
+        <label>视频地址 / B站 BV 号 *（粘贴 B站链接、直链 MP4，或下方直接上传视频）</label>
+        <input type="text" id="wVideoInput" placeholder="https://www.bilibili.com/video/BV1... 或上传视频自动填入" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <div class="upload-video-row">
+          <button type="button" class="upload-video-btn" id="wUploadVideoBtn">📤 上传本地视频</button>
+          <input type="file" id="wVideoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v" style="display:none;">
+          <span class="upload-video-status" id="wUploadStatus">支持 MP4 / MOV（最大 100MB，悬停可预览播放）</span>
+        </div>
       </div>
       <div class="modal-row-2">
         <div class="modal-field">
@@ -736,7 +779,8 @@
           filterAll: '全部',
           filterStudio: '棚拍',
           playInlineHint: '点击在站内直接播放',
-          playPlaceholderHint: '填入 BV号 或 MP4 链接即可站内播放（点击先看 B站主页）',
+          playHoverPill: '🔊 点击有声播放',
+          playPlaceholderHint: '填入 BV号 或上传视频即可站内预览播放',
           openExternal: '原站打开 ↗',
           viewChannel: '去 B站主页 ↗',
           scheduleTitle: '预约档期（Google 日历）',
@@ -806,7 +850,8 @@
           filterAll: 'すべて',
           filterStudio: 'スタジオ',
           playInlineHint: 'クリックしてページ内で再生',
-          playPlaceholderHint: 'MP4またはBilibili動画IDを設定するとここで直接再生できます',
+          playHoverPill: '🔊 クリックして音声ONで再生',
+          playPlaceholderHint: '動画をアップロードするとここでホバー再生できます',
           openExternal: '外部サイトで開く ↗',
           viewChannel: 'Bilibili を見る ↗',
           scheduleTitle: '予約スケジュール（Google カレンダー）',
@@ -949,10 +994,47 @@
       $('wTagsZh').value = (work?.tagsZh || []).join(', ');
       $('wTagsJa').value = (work?.tagsJa || []).join(', ');
       $('wPosterUrl').value = work?.posterUrl || '';
+      $('wVideoFile').value = '';
+      $('wUploadStatus').textContent = '支持 MP4 / MOV（最大 100MB，悬停可预览播放）';
       $('workModalErr').textContent = '';
       $('workModal').classList.add('open');
       $('wTitleZh').focus();
     }
+
+    $('wUploadVideoBtn').addEventListener('click', () => $('wVideoFile').click());
+    $('wVideoFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 100 * 1024 * 1024) {
+        $('wUploadStatus').textContent = '❌ 视频超过 100MB，建议先压缩到 1080p/720p 再上传';
+        return;
+      }
+      const btn = $('wUploadVideoBtn');
+      const status = $('wUploadStatus');
+      btn.disabled = true;
+      btn.textContent = '上传中…';
+      status.textContent = `⏳ 正在上传 ${(file.size / 1024 / 1024).toFixed(1)} MB…`;
+      try {
+        const res = await fetch('/api/works/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': file.type || 'video/mp4',
+            'X-Admin-Key': adminKey,
+            'X-File-Name': encodeURIComponent(file.name)
+          },
+          body: file
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '上传失败');
+        $('wVideoInput').value = data.mp4Url;
+        status.textContent = `✓ 上传成功（${(data.size / 1024 / 1024).toFixed(1)} MB），可直接点保存`;
+      } catch (err) {
+        status.textContent = `❌ ${err.message || '上传失败'}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 上传本地视频';
+      }
+    });
 
     function closeWorkModal() { $('workModal').classList.remove('open'); }
     $('addWorkBtn').addEventListener('click', () => openWorkModal(null));
@@ -1087,8 +1169,55 @@
         const hasInlineMedia = Boolean(w.mp4Url || w.bilibiliBvid);
 
         if (w.mp4Url) {
-          // Direct native HTML5 video player right inside the website
-          media.innerHTML = `<video controls playsinline preload="metadata" ${w.posterUrl ? `poster="${esc(w.posterUrl)}"` : ''} src="${esc(w.mp4Url)}"></video>`;
+          // Bilibili-style hover muted preview + click for full playback with sound
+          const video = document.createElement('video');
+          video.src = w.mp4Url;
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          if (w.posterUrl) video.poster = w.posterUrl;
+
+          const overlay = document.createElement('div');
+          overlay.className = 'work-video-overlay';
+          overlay.innerHTML = `
+            <span class="work-badge">${esc(w.category === 'Studio' ? t.filterStudio : w.category)}</span>
+            <div class="work-play-btn">▶</div>
+            <span class="work-preview-pill">${esc(t.playHoverPill)}</span>
+          `;
+
+          media.appendChild(video);
+          media.appendChild(overlay);
+
+          // Desktop hover: start silent preview; mouseleave: pause & reset
+          media.addEventListener('mouseenter', () => {
+            if (media.dataset.activePlay === '1') return;
+            media.classList.add('previewing');
+            video.muted = true;
+            video.play().catch(() => {});
+          });
+          media.addEventListener('mouseleave', () => {
+            if (media.dataset.activePlay === '1') return;
+            media.classList.remove('previewing');
+            video.pause();
+            video.currentTime = 0;
+          });
+
+          // Click / Tap: switch to full playback with sound & native controls
+          overlay.addEventListener('click', () => {
+            // Pause any other currently playing videos on page
+            document.querySelectorAll('#worksGrid video').forEach(v => {
+              if (v !== video) { v.pause(); }
+            });
+            media.dataset.activePlay = '1';
+            media.classList.remove('previewing');
+            overlay.remove();
+            video.muted = false;
+            video.loop = false;
+            video.controls = true;
+            video.currentTime = 0;
+            video.play().catch(() => {});
+          });
         } else {
           const posterBg = w.posterUrl
             ? `background-image:url('${esc(w.posterUrl)}')`
@@ -1123,7 +1252,7 @@
           <div class="work-meta">${esc(creditText)}</div>
           <div class="work-foot">
             <div class="work-tags">${tags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}</div>
-            <a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>
+            ${w.url && !w.url.startsWith('/api/works/video/') ? `<a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>` : ''}
           </div>
         `;
 

@@ -665,7 +665,7 @@ function normalizeWorkBody(body = {}) {
       bilibiliBvid = bvMatch[0];
       mp4Url = '';
       if (!url) url = `https://www.bilibili.com/video/${bilibiliBvid}`;
-    } else if (/^https?:\/\//i.test(rawVideo)) {
+    } else if (/^(https?:\/\/|\/api\/works\/video\/)/i.test(rawVideo)) {
       mp4Url = rawVideo;
       bilibiliBvid = '';
       if (!url) url = rawVideo;
@@ -722,12 +722,103 @@ app.patch('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// DELETE /api/works/:id — delete sample reel (admin)
+// DELETE /api/works/:id — delete sample reel + its GridFS video if any (admin)
 app.delete('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
   try {
-    await Work.findByIdAndDelete(req.params.id);
+    const work = await Work.findByIdAndDelete(req.params.id);
+    if (work?.mp4Url) {
+      const m = work.mp4Url.match(/^\/api\/works\/video\/([a-f0-9]{24})$/i);
+      if (m) {
+        const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'workVideos' });
+        bucket.delete(new mongoose.Types.ObjectId(m[1])).catch(() => {});
+      }
+    }
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/works/upload — upload local MP4/MOV video into MongoDB GridFS (admin)
+app.post(
+  '/api/works/upload',
+  dbRequired,
+  adminOnly,
+  express.raw({ type: ['video/*', 'application/octet-stream'], limit: '100mb' }),
+  async (req, res) => {
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || !buf.length) {
+      return res.status(400).json({ error: '未收到视频文件' });
+    }
+    const contentType = (req.headers['content-type'] || 'video/mp4').split(';')[0].trim();
+    const filename = decodeURIComponent(String(req.headers['x-file-name'] || 'sample.mp4')).slice(0, 120);
+
+    try {
+      const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'workVideos' });
+      const uploadStream = bucket.openUploadStream(filename, { contentType });
+
+      await new Promise((resolve, reject) => {
+        uploadStream.on('finish', resolve);
+        uploadStream.on('error', reject);
+        uploadStream.end(buf);
+      });
+
+      const videoId = String(uploadStream.id);
+      res.json({
+        videoId,
+        mp4Url: `/api/works/video/${videoId}`,
+        size: buf.length
+      });
+    } catch (e) {
+      res.status(500).json({ error: `视频上传失败：${e.message}` });
+    }
+  }
+);
+
+// GET /api/works/video/:id — stream uploaded video with HTTP Range support (iOS Safari compatible)
+app.get('/api/works/video/:id', dbRequired, async (req, res) => {
+  const id = String(req.params.id || '');
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ error: '无效的视频 ID' });
+  }
+  try {
+    const objectId = new mongoose.Types.ObjectId(id);
+    const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'workVideos' });
+    const files = await bucket.find({ _id: objectId }).toArray();
+    if (!files.length) return res.status(404).send('Video not found');
+
+    const file = files[0];
+    const fileSize = file.length;
+    const contentType = file.contentType || 'video/mp4';
+    const range = req.headers.range;
+
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    if (range) {
+      const match = range.match(/bytes=(\d*)-(\d*)/);
+      const start = match && match[1] ? parseInt(match[1], 10) : 0;
+      const end = match && match[2] ? Math.min(parseInt(match[2], 10), fileSize - 1) : fileSize - 1;
+      if (start >= fileSize || start > end) {
+        res.status(416).setHeader('Content-Range', `bytes */${fileSize}`);
+        return res.end();
+      }
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      res.setHeader('Content-Type', contentType);
+      const stream = bucket.openDownloadStream(objectId, { start, end: end + 1 });
+      stream.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+      stream.pipe(res);
+    } else {
+      res.status(200);
+      res.setHeader('Content-Length', String(fileSize));
+      res.setHeader('Content-Type', contentType);
+      const stream = bucket.openDownloadStream(objectId);
+      stream.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+      stream.pipe(res);
+    }
+  } catch (e) {
+    if (!res.headersSent) res.status(500).json({ error: e.message });
+  }
 });
 
 // ── Room state (existing) ────────────────────────────────────────────────────
