@@ -661,7 +661,6 @@
         <div>
           <div class="sec-kicker">SHOWREEL & WORKS</div>
           <h2 class="sec-title" id="worksTitle"></h2>
-          <p class="sec-sub" id="worksSub"></p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="filter-row" id="workFilters"></div>
@@ -1281,8 +1280,9 @@
     let dynamicWorks = []; // Loaded live from GCS / MongoDB (/api/works)
     let profileOverrides = {}; // Loaded live from GCS / MongoDB (/api/profile)
     let bookingConfigOverrides = {}; // Loaded live from GCS / MongoDB (/api/booking-config)
-    let adminKey = sessionStorage.getItem('adminKey') || '';
-    let isAdmin = Boolean(adminKey);
+    // In-memory only: refreshing the page always returns to clean visitor view
+    let adminKey = '';
+    let isAdmin = false;
     let editingWorkId = null;
 
     function getActiveBookingText() {
@@ -1572,10 +1572,9 @@
           return;
         }
         adminKey = trimmed;
-        sessionStorage.setItem('adminKey', adminKey);
         isAdmin = true;
         updateAdminUI();
-        showToast('✓ 验证通过，已进入样片管理模式');
+        showToast('✓ 验证通过，已进入管理模式');
       } catch {
         showToast('❌ 网络异常，无法验证管理员密钥');
       }
@@ -2084,7 +2083,6 @@
       });
 
       $('worksTitle').textContent = t.worksTitle;
-      $('worksSub').textContent = t.worksSub;
       renderFilters();
       renderWorks();
 
