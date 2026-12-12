@@ -37,6 +37,8 @@ app.get('/api/health', (req, res) => {
     hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
     hasMongoUri: Boolean(process.env.MONGODB_URI),
     hasAdminKey: Boolean(process.env.ADMIN_KEY),
+    hasGcsBucket: Boolean(process.env.GCS_BUCKET),
+    gcsBucket: process.env.GCS_BUCKET || '',
     mongoReadyState: mongoose.connection.readyState,
     mongoLastError
   });
@@ -750,38 +752,133 @@ function normalizeWorkBody(body = {}) {
   };
 }
 
-// GET /api/works — public list of sample reels
-app.get('/api/works', dbRequired, async (req, res) => {
+// ── Google Cloud Storage Helpers (zero cold-start storage for works, profile & videos) ──
+const getGcsBucket = () => (process.env.GCS_BUCKET || '').trim();
+
+async function getGcpAccessToken() {
+  const res = await fetch(
+    'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+    { headers: { 'Metadata-Flavor': 'Google' } }
+  );
+  if (!res.ok) throw new Error('无法获取 Cloud Run GCS 令牌');
+  const data = await res.json();
+  return data.access_token;
+}
+
+async function gcsReadJson(objectName, fallback) {
+  const bucket = getGcsBucket();
+  if (!bucket) return fallback;
   try {
+    const token = await getGcpAccessToken();
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}?alt=media`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 404) return fallback;
+    if (!res.ok) throw new Error(`GCS 读取失败 (${res.status})`);
+    return await res.json();
+  } catch (e) {
+    console.warn(`gcsReadJson(${objectName}):`, e.message);
+    return fallback;
+  }
+}
+
+async function gcsWriteJson(objectName, data) {
+  const bucket = getGcsBucket();
+  const token = await getGcpAccessToken();
+  const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-cache, max-age=0'
+    },
+    body: JSON.stringify(data, null, 2)
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`GCS 写入失败 (${res.status}): ${txt.slice(0, 160)}`);
+  }
+}
+
+async function gcsDeleteObject(objectName) {
+  const bucket = getGcsBucket();
+  if (!bucket || !objectName) return;
+  try {
+    const token = await getGcpAccessToken();
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}`;
+    await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  } catch {}
+}
+
+// GET /api/works — public list of sample reels (GCS primary, MongoDB fallback)
+app.get('/api/works', async (req, res) => {
+  try {
+    if (getGcsBucket()) {
+      const works = await gcsReadJson('data/works.json', []);
+      works.sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      return res.json(works);
+    }
+    if (mongoose.connection.readyState !== 1) return res.json([]);
     const works = await Work.find({}).sort({ order: 1, createdAt: -1 }).limit(100).lean();
     res.json(works);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // POST /api/works — add new sample reel (admin)
-app.post('/api/works', dbRequired, adminOnly, async (req, res) => {
+app.post('/api/works', adminOnly, async (req, res) => {
   try {
     const doc = normalizeWorkBody(req.body);
     if (!doc.titleZh) return res.status(400).json({ error: '请输入样片标题' });
+    if (getGcsBucket()) {
+      const works = await gcsReadJson('data/works.json', []);
+      const item = { _id: 'w_' + Date.now(), ...doc, createdAt: new Date().toISOString() };
+      works.push(item);
+      await gcsWriteJson('data/works.json', works);
+      return res.json(item);
+    }
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
     const work = await Work.create(doc);
     res.json(work);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // PATCH /api/works/:id — update sample reel (admin)
-app.patch('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
+app.patch('/api/works/:id', adminOnly, async (req, res) => {
   try {
     const doc = normalizeWorkBody(req.body);
     if (!doc.titleZh) return res.status(400).json({ error: '请输入样片标题' });
+    if (getGcsBucket()) {
+      const works = await gcsReadJson('data/works.json', []);
+      const idx = works.findIndex(w => String(w._id) === String(req.params.id));
+      if (idx < 0) return res.status(404).json({ error: '样片未找到' });
+      works[idx] = { ...works[idx], ...doc };
+      await gcsWriteJson('data/works.json', works);
+      return res.json(works[idx]);
+    }
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
     const work = await Work.findByIdAndUpdate(req.params.id, doc, { new: true });
     if (!work) return res.status(404).json({ error: '样片未找到' });
     res.json(work);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// DELETE /api/works/:id — delete sample reel + its GridFS video if any (admin)
-app.delete('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
+// DELETE /api/works/:id — delete sample reel + its GCS/GridFS video if any (admin)
+app.delete('/api/works/:id', adminOnly, async (req, res) => {
   try {
+    if (getGcsBucket()) {
+      const works = await gcsReadJson('data/works.json', []);
+      const target = works.find(w => String(w._id) === String(req.params.id));
+      const next = works.filter(w => String(w._id) !== String(req.params.id));
+      await gcsWriteJson('data/works.json', next);
+      if (target?.mp4Url) {
+        const prefix = `https://storage.googleapis.com/${getGcsBucket()}/`;
+        if (target.mp4Url.startsWith(prefix)) {
+          await gcsDeleteObject(decodeURIComponent(target.mp4Url.slice(prefix.length)));
+        }
+      }
+      return res.json({ ok: true });
+    }
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
     const work = await Work.findByIdAndDelete(req.params.id);
     if (work?.mp4Url) {
       const m = work.mp4Url.match(/^\/api\/works\/video\/([a-f0-9]{24})$/i);
@@ -794,16 +891,50 @@ app.delete('/api/works/:id', dbRequired, adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Helper: get Google Cloud Run default service account access token (for GCS upload)
-async function getGcpAccessToken() {
-  const res = await fetch(
-    'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
-    { headers: { 'Metadata-Flavor': 'Google' } }
-  );
-  if (!res.ok) throw new Error('无法获取 Cloud Run GCS 令牌');
-  const data = await res.json();
-  return data.access_token;
-}
+// POST /api/works/upload-session — creates a direct GCS Resumable Upload URL (bypasses Cloud Run 32MB limit!)
+app.post('/api/works/upload-session', adminOnly, async (req, res) => {
+  const bucket = getGcsBucket();
+  if (!bucket) return res.status(400).json({ error: 'GCS_BUCKET 未配置', code: 'NO_GCS' });
+
+  const rawName = String(req.body?.filename || 'sample.mp4').slice(0, 120);
+  const contentType = String(req.body?.contentType || 'video/mp4').split(';')[0].trim();
+  const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectName = `works/${Date.now()}_${safeName}`;
+  const origin = req.headers.origin || '';
+
+  try {
+    const token = await getGcpAccessToken();
+    const initUrl = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=resumable&name=${encodeURIComponent(objectName)}`;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Upload-Content-Type': contentType
+    };
+    if (origin) headers.Origin = origin;
+
+    const initRes = await fetch(initUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        contentType,
+        cacheControl: 'public, max-age=31536000'
+      })
+    });
+    if (!initRes.ok) {
+      const txt = await initRes.text();
+      throw new Error(`初始化 GCS 直传失败 (${initRes.status}): ${txt.slice(0, 160)}`);
+    }
+    const uploadUrl = initRes.headers.get('location');
+    if (!uploadUrl) throw new Error('GCS 未返回直传地址');
+
+    res.json({
+      uploadUrl,
+      mp4Url: `https://storage.googleapis.com/${bucket}/${objectName}`
+    });
+  } catch (e) {
+    res.status(502).json({ error: e.message || '创建直传会话失败' });
+  }
+});
 
 // POST /api/works/upload — uploads to Google Cloud Storage (if GCS_BUCKET set) or MongoDB GridFS
 app.post(
@@ -908,10 +1039,14 @@ app.get('/api/works/gdrive/:id', async (req, res) => {
   }
 });
 
-// ── Editable Profile API (no redeploy needed) ────────────────────────────────
+// ── Editable Profile API (GCS primary, MongoDB fallback — zero cold start!) ──
 app.get('/api/profile', async (req, res) => {
-  if (mongoose.connection.readyState !== 1) return res.json({});
   try {
+    if (getGcsBucket()) {
+      const doc = await gcsReadJson('data/profile.json', {});
+      return res.json(doc || {});
+    }
+    if (mongoose.connection.readyState !== 1) return res.json({});
     const doc = await Profile.findOne({ key: 'main' }).lean();
     res.json(doc || {});
   } catch {
@@ -919,13 +1054,20 @@ app.get('/api/profile', async (req, res) => {
   }
 });
 
-app.put('/api/profile', dbRequired, adminOnly, async (req, res) => {
+app.put('/api/profile', adminOnly, async (req, res) => {
   try {
     const fields = ['nameZh', 'nameJa', 'roleZh', 'roleJa', 'bioZh', 'bioJa', 'statusZh', 'statusJa', 'wechatId'];
-    const update = { updatedAt: new Date() };
+    const update = { updatedAt: new Date().toISOString() };
     fields.forEach(k => {
       if (req.body[k] !== undefined) update[k] = String(req.body[k]).trim();
     });
+    if (getGcsBucket()) {
+      const prev = await gcsReadJson('data/profile.json', {});
+      const merged = { ...prev, ...update };
+      await gcsWriteJson('data/profile.json', merged);
+      return res.json(merged);
+    }
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
     const doc = await Profile.findOneAndUpdate(
       { key: 'main' },
       { $set: update },
