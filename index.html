@@ -666,7 +666,6 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="filter-row" id="workFilters"></div>
           <button type="button" class="filter-btn" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
-          <button type="button" class="filter-btn" id="worksAdminBtn" title="管理员编辑样片">🔐 管理</button>
         </div>
       </div>
       <div class="works-grid" id="worksGrid"></div>
@@ -706,6 +705,7 @@
           <h2 class="sec-title" id="bookingTitle"></h2>
           <p class="sec-sub" id="bookingSub"></p>
         </div>
+        <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">✏️ 编辑计费与说明</button>
       </div>
 
       <div class="booking-stack">
@@ -804,12 +804,58 @@
       </div>
     </section>
 
-    <footer>
+    <footer style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
       <span id="footerText"></span>
+      <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
     </footer>
   </main>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Edit Pricing, Equipment & Booking Rules Modal (Admin, no redeploy needed) -->
+  <div class="modal-overlay" id="pricingModal">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 id="pricingModalTitle" style="font-size:17px;font-weight:800;">✏️ 编辑设备、计费与说明</h3>
+        <button type="button" id="pricingModalClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:-4px;" id="pricingModalLangHint"></p>
+
+      <div class="modal-field">
+        <label>⚙️ 拍摄设备（每行一条，格式：分类 | 内容）</label>
+        <textarea id="cfgEquip" style="width:100%;min-height:92px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:12.5px;line-height:1.55;"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>💰 ① 按舞计费表（每行一条，格式：人数（时间） | 定机位 | +运镜）</label>
+        <textarea id="cfgRateRows" style="width:100%;min-height:105px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:12.5px;line-height:1.55;"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>💰 拍摄计费备注（每行一条）</label>
+        <textarea id="cfgRateNotes" style="width:100%;min-height:85px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:12.5px;line-height:1.55;"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>💰 ② 时间计费说明</label>
+        <input type="text" id="cfgRateHourly">
+      </div>
+      <div class="modal-field">
+        <label>✂️ 后期价格（每行一条，格式：档位 | 说明 | 价格）</label>
+        <textarea id="cfgPostRows" style="width:100%;min-height:76px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:12.5px;line-height:1.55;"></textarea>
+      </div>
+      <div class="modal-field">
+        <label>✂️ 后期补充说明</label>
+        <input type="text" id="cfgPostDesc">
+      </div>
+      <div class="modal-field">
+        <label>📌 注意 · 确认事项（每行一条）</label>
+        <textarea id="cfgRules" style="width:100%;min-height:110px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:12.5px;line-height:1.55;"></textarea>
+      </div>
+      <p id="pricingModalErr" style="font-size:13px;color:#dc2626;min-height:16px;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="pricingModalCancel" style="height:38px;padding:0 16px;">取消</button>
+        <button type="button" class="btn btn-primary" id="pricingModalSave" style="height:38px;padding:0 18px;">保存生效</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Edit Profile Modal (Admin, no redeploy needed) -->
   <div class="modal-overlay" id="profileModal">
@@ -1232,11 +1278,38 @@
     let currentTheme = localStorage.getItem('site-theme') || 'light';
     let activeCategory = '';
     let calMode = 'MONTH';
-    let dynamicWorks = []; // Loaded live from MongoDB (/api/works)
-    let profileOverrides = {}; // Loaded live from MongoDB (/api/profile)
+    let dynamicWorks = []; // Loaded live from GCS / MongoDB (/api/works)
+    let profileOverrides = {}; // Loaded live from GCS / MongoDB (/api/profile)
+    let bookingConfigOverrides = {}; // Loaded live from GCS / MongoDB (/api/booking-config)
     let adminKey = sessionStorage.getItem('adminKey') || '';
     let isAdmin = Boolean(adminKey);
     let editingWorkId = null;
+
+    function getActiveBookingText() {
+      const base = PROFILE_CONFIG.i18n[currentLang];
+      const ov = (bookingConfigOverrides && bookingConfigOverrides[currentLang]) || {};
+      return {
+        equipItems: (ov.equipItems && ov.equipItems.length) ? ov.equipItems : base.equipItems,
+        rateRows: (ov.rateRows && ov.rateRows.length) ? ov.rateRows : base.rateRows,
+        rateNotes: (ov.rateNotes && ov.rateNotes.length) ? ov.rateNotes : base.rateNotes,
+        rateHourlyHtml: ov.rateHourlyHtml || base.rateHourlyHtml,
+        postPackages: (ov.postPackages && ov.postPackages.length) ? ov.postPackages : base.postPackages,
+        postDesc: ov.postDesc || base.postDesc,
+        bookingRules: (ov.bookingRules && ov.bookingRules.length) ? ov.bookingRules : base.bookingRules
+      };
+    }
+
+    async function loadBookingConfigFromApi() {
+      try {
+        const res = await fetch('/api/booking-config');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          bookingConfigOverrides = data;
+          renderAll();
+        }
+      } catch {}
+    }
 
     function getActiveProfileText() {
       const base = PROFILE_CONFIG.i18n[currentLang];
@@ -1307,12 +1380,76 @@
     }
 
     function updateAdminUI() {
-      $('worksAdminBtn').classList.toggle('active', isAdmin);
-      $('worksAdminBtn').textContent = isAdmin ? '✓ 管理中' : '🔐 管理';
+      $('worksAdminBtn').textContent = isAdmin ? '· 退出管理' : '· 管理';
+      $('worksAdminBtn').style.opacity = isAdmin ? '1' : '.45';
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editProfileBtn').style.display = isAdmin ? 'inline-block' : 'none';
+      $('editPricingBtn').style.display = isAdmin ? 'inline-block' : 'none';
       renderWorks();
     }
+
+    // Pricing, Equipment & Rules modal (edits active language, saved to GCS)
+    function openPricingModal() {
+      const cur = getActiveBookingText();
+      $('pricingModalLangHint').textContent = currentLang === 'ja'
+        ? '当前正在编辑【日语版】内容（如需编辑中文版，请先切回中文再点编辑）'
+        : '当前正在编辑【中文版】内容（如需编辑日语版，请先切换到日本語再点编辑）';
+      $('cfgEquip').value = cur.equipItems.map(x => `${x.label} | ${x.val}`).join('\n');
+      $('cfgRateRows').value = cur.rateRows.map(r => r.join(' | ')).join('\n');
+      $('cfgRateNotes').value = cur.rateNotes.join('\n');
+      $('cfgRateHourly').value = cur.rateHourlyHtml.replace(/<[^>]+>/g, '');
+      $('cfgPostRows').value = cur.postPackages.map(p => `${p.name} | ${p.desc} | ${p.price}`).join('\n');
+      $('cfgPostDesc').value = cur.postDesc;
+      $('cfgRules').value = cur.bookingRules.join('\n');
+      $('pricingModalErr').textContent = '';
+      $('pricingModal').classList.add('open');
+    }
+    function closePricingModal() { $('pricingModal').classList.remove('open'); }
+    $('editPricingBtn').addEventListener('click', openPricingModal);
+    $('pricingModalClose').addEventListener('click', closePricingModal);
+    $('pricingModalCancel').addEventListener('click', closePricingModal);
+    $('pricingModal').addEventListener('click', e => { if (e.target === $('pricingModal')) closePricingModal(); });
+
+    $('pricingModalSave').addEventListener('click', async () => {
+      const splitLines = str => String(str || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const equipItems = splitLines($('cfgEquip').value).map(line => {
+        const [label, ...rest] = line.split('|').map(s => s.trim());
+        return { label: label || '设备', val: rest.join(' | ') || '' };
+      });
+      const rateRows = splitLines($('cfgRateRows').value).map(line => {
+        const cols = line.split('|').map(s => s.trim());
+        return [cols[0] || '', cols[1] || '', cols[2] || ''];
+      });
+      const rateNotes = splitLines($('cfgRateNotes').value);
+      const rateHourlyHtml = esc($('cfgRateHourly').value.trim());
+      const postPackages = splitLines($('cfgPostRows').value).map(line => {
+        const cols = line.split('|').map(s => s.trim());
+        return { name: cols[0] || '', desc: cols[1] || '', price: cols[2] || '' };
+      });
+      const postDesc = $('cfgPostDesc').value.trim();
+      const bookingRules = splitLines($('cfgRules').value);
+
+      const nextAll = {
+        ...(bookingConfigOverrides || {}),
+        [currentLang]: { equipItems, rateRows, rateNotes, rateHourlyHtml, postPackages, postDesc, bookingRules }
+      };
+      $('pricingModalErr').textContent = '';
+      try {
+        const res = await fetch('/api/booking-config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+          body: JSON.stringify(nextAll)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '保存失败');
+        bookingConfigOverrides = data;
+        closePricingModal();
+        renderAll();
+        showToast('✓ 计费与说明已更新');
+      } catch (e) {
+        $('pricingModalErr').textContent = e.message || '保存失败';
+      }
+    });
 
     // Profile inline edit modal (no redeploy needed)
     function openProfileModal() {
@@ -1960,10 +2097,11 @@
       $('calOpenLink').textContent = t.calOpenLink;
       renderCalendar();
 
+      const bk = getActiveBookingText();
       $('bookingTitle').textContent = t.bookingTitle;
       $('bookingSub').textContent = t.bookingSub;
       $('equipTitle').textContent = t.equipTitle;
-      $('equipGrid').innerHTML = t.equipItems
+      $('equipGrid').innerHTML = bk.equipItems
         .map(item => `<div class="equip-item"><div class="equip-label">${esc(item.label)}</div><div>${esc(item.val)}</div></div>`)
         .join('');
 
@@ -1973,14 +2111,14 @@
       $('rateFormula').textContent = t.rateFormula;
       $('rateTable').innerHTML = `
         <thead><tr>${t.rateHeaders.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-        <tbody>${t.rateRows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${bk.rateRows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
       `;
-      $('rateNotes').innerHTML = t.rateNotes.map(n => `<li>${esc(n)}</li>`).join('');
+      $('rateNotes').innerHTML = bk.rateNotes.map(n => `<li>${esc(n)}</li>`).join('');
       $('rateHourlyTitle').textContent = t.rateHourlyTitle;
-      $('rateHourlyBox').innerHTML = t.rateHourlyHtml;
+      $('rateHourlyBox').innerHTML = bk.rateHourlyHtml;
 
       $('postTitle').textContent = t.postTitle;
-      $('postList').innerHTML = t.postPackages
+      $('postList').innerHTML = bk.postPackages
         .map(p => `
           <div class="price-item">
             <div>
@@ -1990,10 +2128,10 @@
             <div class="price-val">${esc(p.price)}</div>
           </div>
         `).join('');
-      $('postDesc').textContent = t.postDesc;
+      $('postDesc').textContent = bk.postDesc;
 
       $('rulesTitle').textContent = t.rulesTitle;
-      $('bookingRules').innerHTML = t.bookingRules
+      $('bookingRules').innerHTML = bk.bookingRules
         .map((r, i) => `<li><span class="step-num">${i + 1}</span><span>${esc(r)}</span></li>`)
         .join('');
 
@@ -2038,6 +2176,7 @@
     renderAll();
     updateAdminUI();
     loadProfileFromApi();
+    loadBookingConfigFromApi();
     loadWorksFromApi();
 
     // Register Service Worker for PWA offline caching

@@ -1079,6 +1079,41 @@ app.put('/api/profile', adminOnly, async (req, res) => {
   }
 });
 
+// ── Editable Pricing & Booking Config API (GCS primary, MongoDB fallback) ────
+app.get('/api/booking-config', async (req, res) => {
+  try {
+    if (getGcsBucket()) {
+      const doc = await gcsReadJson('data/booking-config.json', {});
+      return res.json(doc || {});
+    }
+    if (mongoose.connection.readyState !== 1) return res.json({});
+    const doc = await mongoose.connection.db.collection('configs').findOne({ key: 'booking-config' });
+    res.json(doc?.data || {});
+  } catch {
+    res.json({});
+  }
+});
+
+app.put('/api/booking-config', adminOnly, async (req, res) => {
+  try {
+    const data = req.body && typeof req.body === 'object' ? req.body : {};
+    data.updatedAt = new Date().toISOString();
+    if (getGcsBucket()) {
+      await gcsWriteJson('data/booking-config.json', data);
+      return res.json(data);
+    }
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
+    await mongoose.connection.db.collection('configs').updateOne(
+      { key: 'booking-config' },
+      { $set: { key: 'booking-config', data, updatedAt: new Date() } },
+      { upsert: true }
+    );
+    res.json(data);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── Temporary Booking Inquiry API (saves to DB + emails accelr233@gmail.com) ─
 app.post('/api/booking', async (req, res) => {
   const b = req.body || {};
