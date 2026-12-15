@@ -251,24 +251,28 @@ const STORYBOARD_PROMPT = [
   '  ],',
   '  "shots": [',
   '    {',
-  '      "time": 0.0,',
+  '      "start": 0.0,',
+  '      "end": 5.0,',
   '      "subject": "全员",',
-  '      "camera": "远景推近→全景固定"',
+  '      "framing": "全景",',
+  '      "movement": "由远到近稍微推进→全景定机"',
   '    },',
   '    {',
-  '      "time": 5.0,',
+  '      "start": 5.0,',
+  '      "end": 9.0,',
   '      "subject": "A·白衣长发",',
-  '      "camera": "中景推近→特写跟拍→横摇"',
+  '      "framing": "特写",',
+  '      "movement": "由远到近推到半身→自由半身游机"' ,
   '    }',
   '  ]',
   '}',
   '严格要求：',
   '1. 【先识别固定人物】先在 dancers 数组中列出视频里所有舞者，每人分配一个唯一且固定的短代号，格式为「字母·外观特征」（如 A·白衣长发、B·黑卫衣短发、C·红裙马尾）。禁止使用「左/中/右/前/后/C位」等会随走位变化的词，确保同一个人从头到尾代号 100% 一致，方便后续一键分组替换成真实舞者名字。',
   '2. 【统一 subject 格式】每条 shot 的 subject 只能填以下三种之一：「全员」、单个舞者代号（如「A·白衣长发」）、或多人组合（按字母顺序用顿号连接，如「A·白衣长发、B·黑卫衣短发」）。',
-  '3. 【绝不遗漏人物切换】从 0 秒一直完整分析到视频结尾，只要拍摄主体（人或组合）发生切换——哪怕只有 0.8～1 秒的单人特写或副歌快速轮切——都必须准确标出时间并单独记录，严禁为了减少条数而跳过任何舞者的镜头！',
-  '4. 【仅合并连续同一主体】只有当连续一段时间内都在拍同一个人或同一组人时，才合并为一条分镜，并把这段期间的所有关键景别与运镜变化按时间顺序用「→」写在 camera 里（如「中景推近→特写跟拍→拉远全景」），保留完整运镜轨迹。',
+  '3. 【绝不遗漏人物切换】从 0 秒一直完整分析到视频结尾，只要拍摄主体（人或组合）发生切换——哪怕只有 0.8～1 秒的单人特写或副歌快速轮切——都必须准确标出 start/end 并单独记录，严禁为了减少条数而跳过任何舞者的镜头！',
+  '4. 【仅合并连续同一主体】只有当连续一段时间内都在拍同一个人或同一组人时，才合并为一条分镜，并在 framing 写主要景别（全景/全身/半身/近景/特写/半身特写），在 movement 里按时间顺序写清运镜轨迹。',
   '5. 【仅过滤无关画面】忽略「观众」「台下」「纯舞台空镜/灯光」这类非舞者镜头，不要让它们打断前后同一主体的连续拍摄。',
-  '6. 【时间与文字规范】time 为数字（单位：秒，可保留1位小数），按从小到大排列覆盖全曲。camera 简洁精准，方便摄影师现场扫视。'
+  '6. 【时间与文字规范】start 和 end 为数字（单位：秒，保留1位小数），按从小到大连续排列覆盖全曲。framing 与 movement 简洁精准，方便摄影师现场扫视。'
 ].join('\n');
 
 const IGNORED_SUBJECT_RE = /^(观众|台下|观众席|空镜|舞台空镜|灯光|片头|片尾|字幕)$/;
@@ -293,25 +297,38 @@ function parseGeminiShots(genJson) {
   const parsed = JSON.parse(cleaned);
   const rawShots = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
   const sorted = rawShots
-    .map(s => ({
-      time: Math.max(0, Number(s.time) || 0),
-      subject: String(s.subject || '').trim(),
-      camera: String(s.camera || '').trim()
-    }))
-    .filter(s => (s.subject || s.camera) && !IGNORED_SUBJECT_RE.test(s.subject))
-    .sort((a, b) => a.time - b.time);
+    .map(s => {
+      const start = Math.max(0, Math.round((Number(s.start ?? s.time) || 0) * 10) / 10);
+      const endRaw = Number(s.end);
+      const end = Number.isFinite(endRaw) && endRaw > start ? Math.round(endRaw * 10) / 10 : null;
+      const subject = String(s.subject || s.title || '').trim();
+      const framing = String(s.framing || '').trim();
+      const movement = String(s.movement || s.camera || '').trim();
+      return { time: start, start, end, subject, framing, movement, camera: movement };
+    })
+    .filter(s => (s.subject || s.framing || s.movement) && !IGNORED_SUBJECT_RE.test(s.subject))
+    .sort((a, b) => a.start - b.start);
 
   // Merge consecutive shots with the same subject into a single filming segment
   const merged = [];
   for (const shot of sorted) {
     const prev = merged[merged.length - 1];
     if (prev && prev.subject && prev.subject === shot.subject) {
-      prev.camera = mergeCameraMoves(prev.camera, shot.camera);
+      prev.movement = mergeCameraMoves(prev.movement, shot.movement);
+      prev.camera = prev.movement;
+      if (shot.end && (!prev.end || shot.end > prev.end)) prev.end = shot.end;
+      if (!prev.framing && shot.framing) prev.framing = shot.framing;
     } else {
       merged.push({ ...shot });
     }
   }
-  return merged;
+
+  return merged.map((s, i) => ({
+    ...s,
+    id: `shot-${i + 1}`,
+    index: i + 1,
+    end: s.end ?? (merged[i + 1] ? merged[i + 1].start : Math.round((s.start + 3) * 10) / 10)
+  }));
 }
 
 const ALLOWED_GEMINI_MODELS = new Set([

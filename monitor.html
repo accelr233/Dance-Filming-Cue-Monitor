@@ -1026,12 +1026,14 @@
             <button class="small-btn host-only" id="sortBtn" type="button">排序</button>
           </div>
         </div>
-        <!-- Global time offset nudge (host only) -->
-        <div class="host-only nudge" id="timeOffsetRow" style="margin-bottom:2px;">
-          <button class="small-btn" data-offset="-2" type="button">-2s</button>
+        <!-- Global time offset nudge (host only, 0.1s precision) -->
+        <div class="host-only nudge" id="timeOffsetRow" style="margin-bottom:2px;grid-template-columns:repeat(6,1fr);">
           <button class="small-btn" data-offset="-1" type="button">-1s</button>
+          <button class="small-btn" data-offset="-0.5" type="button">-0.5s</button>
+          <button class="small-btn" data-offset="-0.1" type="button">-0.1s</button>
+          <button class="small-btn" data-offset="0.1" type="button">+0.1s</button>
+          <button class="small-btn" data-offset="0.5" type="button">+0.5s</button>
           <button class="small-btn" data-offset="1" type="button">+1s</button>
-          <button class="small-btn" data-offset="2" type="button">+2s</button>
         </div>
         <div class="cue-list" id="cueList"></div>
       </section>
@@ -1065,10 +1067,10 @@
         </div>
         <textarea id="bulkText" spellcheck="false" aria-label="批量编辑"></textarea>
         <div class="wide-actions">
-          <button class="secondary" id="loadBulkBtn" type="button">应用文本</button>
-          <button class="secondary" id="copyBtn" type="button">复制备份</button>
+          <button class="secondary" id="loadBulkBtn" type="button">应用导入</button>
+          <button class="secondary" id="copyBtn" type="button">复制 JSON</button>
         </div>
-        <p class="hint">每行格式：时间, 名字, 镜头。例：00:18, 小林, 中景跟拍</p>
+        <p class="hint">支持直接粘贴标准分镜 JSON 数组（<code>start/end/title/framing/movement</code>），也兼容旧版每行 <code>00:18, 名字, 镜头</code> 文本。</p>
       </section>
     </div>
   </main>
@@ -1145,11 +1147,70 @@
       }
     }
 
+    function cuesToUnifiedJson(list) {
+      const sorted = [...list].sort((a, b) => a.time - b.time);
+      return sorted.map((cue, i) => {
+        const start = Math.round(Math.max(0, Number(cue.time) || 0) * 10) / 10;
+        const nextStart = sorted[i + 1] ? Math.round(Math.max(0, Number(sorted[i + 1].time) || 0) * 10) / 10 : Math.round((start + 3) * 10) / 10;
+        const end = (Number.isFinite(Number(cue.end)) && Number(cue.end) > start)
+          ? Math.round(Number(cue.end) * 10) / 10
+          : nextStart;
+        const framing = (cue.framing || '').trim();
+        const movement = (cue.movement || cue.shot || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+        return {
+          id: `shot-${i + 1}`,
+          index: i + 1,
+          start,
+          end,
+          title: cue.name || '',
+          framing,
+          movement
+        };
+      });
+    }
+
+    function parseBulkInput(rawText) {
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return [];
+      // 1. Unified Shot JSON format: [{ id, index, start, end, title, framing, movement }]
+      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.shots) ? parsed.shots : []);
+          return arr
+            .map(s => {
+              const time = Number.isFinite(Number(s.start)) ? Number(s.start) : parseTime(String(s.time ?? ''));
+              const end = Number.isFinite(Number(s.end)) ? Number(s.end) : undefined;
+              const name = String(s.title || s.name || s.subject || '').trim();
+              const framing = String(s.framing || '').trim();
+              const movement = String(s.movement || s.shot || s.camera || '').trim();
+              const shot = framing && movement
+                ? `[${framing}] ${movement}`
+                : (movement || framing);
+              return { time, end, name, framing, movement, shot };
+            })
+            .filter(cue => Number.isFinite(cue.time) && cue.name);
+        } catch {
+          return [];
+        }
+      }
+      // 2. Legacy plain-text format: 00:18, 名字, 镜头
+      return trimmed.split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const [timeText, name = "", ...shotParts] = line.split(/[,，]/).map(part => part.trim());
+          const shot = shotParts.join(", ");
+          return { time: parseTime(timeText), name, framing: "", movement: shot, shot };
+        })
+        .filter(cue => Number.isFinite(cue.time) && cue.name);
+    }
+
     function saveCues(broadcast = true) {
       state.cues.sort((a, b) => a.time - b.time);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cues));
       if (bulkText) {
-        bulkText.value = state.cues.map(cue => `${formatTime(cue.time)}, ${cue.name}, ${cue.shot}`).join("\n");
+        bulkText.value = JSON.stringify(cuesToUnifiedJson(state.cues), null, 2);
       }
       if (broadcast && socket && state.role === 'host') {
         socket.emit('updateCues', state.cues);
@@ -1168,10 +1229,12 @@
     }
 
     function formatTime(seconds) {
-      const safe = Math.max(0, seconds);
-      const mins = Math.floor(safe / 60);
-      const secs = Math.floor(safe % 60);
-      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      const rounded = Math.round(Math.max(0, Number(seconds) || 0) * 10) / 10;
+      const mins = Math.floor(rounded / 60);
+      const secs = Math.floor(rounded % 60);
+      const tenths = Math.round((rounded - Math.floor(rounded)) * 10);
+      const base = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      return tenths ? `${base}.${tenths}` : base;
     }
 
     function formatClock(seconds) {
@@ -1501,7 +1564,8 @@
         const delta = Number(btn.dataset.offset);
         state.cues = state.cues.map(cue => ({
           ...cue,
-          time: Math.max(0, cue.time + delta)
+          time: Math.max(0, Math.round((cue.time + delta) * 10) / 10),
+          end: Number.isFinite(Number(cue.end)) ? Math.max(0, Math.round((Number(cue.end) + delta) * 10) / 10) : cue.end
         }));
         saveCues();
         state.lastListKey = "";
@@ -1515,15 +1579,11 @@
 
 
     $("#loadBulkBtn").addEventListener("click", () => {
-      const parsed = bulkText.value.split(/\r?\n/)
-        .map(line => line.trim())
-        .filter(Boolean)
-        .map(line => {
-          const [timeText, name = "", ...shotParts] = line.split(",").map(part => part.trim());
-          return { time: parseTime(timeText), name, shot: shotParts.join(", ") };
-        })
-        .filter(cue => Number.isFinite(cue.time) && cue.name);
-      if (!parsed.length) return;
+      const parsed = parseBulkInput(bulkText.value);
+      if (!parsed.length) {
+        alert("未解析到有效分镜，请检查 JSON 或文本格式");
+        return;
+      }
       state.cues = parsed;
       saveCues();
       state.lastListKey = "";

@@ -491,17 +491,53 @@ function buildSongCard(song) {
   return card;
 }
 
+function parseJsonCues(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed.startsWith('[')) return null;
+  try {
+    const arr = JSON.parse(trimmed);
+    return Array.isArray(arr) ? arr : null;
+  } catch {
+    return null;
+  }
+}
+
+function fmtSec(s) {
+  const rounded = Math.round(Math.max(0, Number(s) || 0) * 10) / 10;
+  const m = Math.floor(rounded / 60);
+  const sec = Math.floor(rounded % 60);
+  const tenths = Math.round((rounded - Math.floor(rounded)) * 10);
+  const base = `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  return tenths ? `${base}.${tenths}` : base;
+}
+
 function buildVersionHTML(songId, v) {
-  const lines = cueLineCount(v.cues);
-  const preview = (v.cues || '').split('\n').slice(0, 6).join('\n');
-  const needsExpand = (v.cues || '').split('\n').length > 6;
+  const jsonArr = parseJsonCues(v.cues);
+  let count = 0;
+  let displayLines = [];
+  if (jsonArr) {
+    count = jsonArr.length;
+    displayLines = jsonArr.map(s => {
+      const t = fmtSec(s.start ?? s.time ?? 0);
+      const title = s.title || s.name || '';
+      const framing = s.framing ? `[${s.framing}] ` : '';
+      const move = s.movement || s.shot || '';
+      return `${t}  ${title}  ${framing}${move}`.trim();
+    });
+  } else {
+    displayLines = (v.cues || '').split('\n');
+    count = cueLineCount(v.cues);
+  }
+  const preview = displayLines.slice(0, 6).join('\n');
+  const needsExpand = displayLines.length > 6;
   return `
     <div class="version-item">
       <div class="version-header">
         <div class="version-tags">
           ${v.label ? `<span class="tag label">${esc(v.label)}</span>` : ''}
           ${v.choreographer ? `<span class="tag choreo">振付：${esc(v.choreographer)}</span>` : ''}
-          <span class="tag">${lines} 条提示</span>
+          ${jsonArr ? '<span class="tag" style="color:var(--accent-2);">JSON</span>' : ''}
+          <span class="tag">${count} 条提示</span>
         </div>
         <div class="version-date">${fmtDate(v.createdAt)}</div>
       </div>

@@ -626,9 +626,14 @@
 
     <div class="video-time-bar">
       <span class="playing-dot" id="playingDot"></span>
-      <span class="time-display" id="currentTimeDisplay">00:00</span>
+      <span class="time-display" id="currentTimeDisplay">00:00.0</span>
       <span class="hint" id="totalTimeDisplay">/ --:--</span>
       <span class="spacer"></span>
+      <div style="display:inline-flex;gap:4px;align-items:center;" id="speedRow" title="慢速播放便于精确打点">
+        <button type="button" class="lrc-nudge-btn" data-speed="0.5" style="padding:3px 7px;font-size:11px;">0.5x</button>
+        <button type="button" class="lrc-nudge-btn" data-speed="0.75" style="padding:3px 7px;font-size:11px;">0.75x</button>
+        <button type="button" class="lrc-nudge-btn" data-speed="1" style="padding:3px 7px;font-size:11px;border-color:var(--accent-2);color:var(--accent-2);">1x</button>
+      </div>
       <span class="hint" id="cueCountLabel" style="font-weight:600;"></span>
     </div>
 
@@ -676,10 +681,12 @@
           <button class="btn-clear" id="shotClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空分镜</button>
         </div>
         <div class="lrc-toolbar">
-          <button class="lrc-nudge-btn" data-shot-nudge="-2" type="button">-2s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="-1" type="button">-1s</button>
           <button class="lrc-nudge-btn" data-shot-nudge="-0.5" type="button">-0.5s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="-0.1" type="button">-0.1s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="0.1" type="button">+0.1s</button>
           <button class="lrc-nudge-btn" data-shot-nudge="0.5" type="button">+0.5s</button>
-          <button class="lrc-nudge-btn" data-shot-nudge="2" type="button">+2s</button>
+          <button class="lrc-nudge-btn" data-shot-nudge="1" type="button">+1s</button>
           <span class="lrc-offset-pill" id="shotOffsetPill">偏移 0s</span>
         </div>
         <p class="hint" style="font-size:12px;">点时间跳转离线视频核对画面，点分镜行手动填入对应翻跳舞者名字（支持同名一键批量替换）。</p>
@@ -700,10 +707,12 @@
           <button class="btn-clear" id="lrcClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空歌词</button>
         </div>
         <div class="lrc-toolbar">
-          <button class="lrc-nudge-btn" data-nudge="-2" type="button">-2s</button>
+          <button class="lrc-nudge-btn" data-nudge="-1" type="button">-1s</button>
           <button class="lrc-nudge-btn" data-nudge="-0.5" type="button">-0.5s</button>
+          <button class="lrc-nudge-btn" data-nudge="-0.1" type="button">-0.1s</button>
+          <button class="lrc-nudge-btn" data-nudge="0.1" type="button">+0.1s</button>
           <button class="lrc-nudge-btn" data-nudge="0.5" type="button">+0.5s</button>
-          <button class="lrc-nudge-btn" data-nudge="2" type="button">+2s</button>
+          <button class="lrc-nudge-btn" data-nudge="1" type="button">+1s</button>
           <span class="lrc-offset-pill" id="lrcOffsetPill">偏移 0s</span>
           <span class="spacer"></span>
           <label class="lrc-toggle-label">
@@ -735,12 +744,17 @@
 
       <!-- Cue form (shown when paused) -->
       <div class="card" id="cueFormCard" style="display:none; gap:16px; flex-direction:column;">
-        <div class="row">
+        <div class="row" style="flex-wrap:wrap;gap:8px;">
           <div class="marked-badge">
             <span style="font-size:13px;color:var(--muted);">📍</span>
-            <span class="marked-badge-time" id="markedTimeEl">00:00</span>
+            <span class="marked-badge-time" id="markedTimeEl">00:00.0</span>
           </div>
-          <span class="hint">记录时间点</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;" id="markTimeNudgeRow">
+            <button type="button" class="lrc-nudge-btn" data-mark-nudge="-0.5">-0.5s</button>
+            <button type="button" class="lrc-nudge-btn" data-mark-nudge="-0.1">-0.1s</button>
+            <button type="button" class="lrc-nudge-btn" data-mark-nudge="0.1">+0.1s</button>
+            <button type="button" class="lrc-nudge-btn" data-mark-nudge="0.5">+0.5s</button>
+          </div>
         </div>
 
         <hr class="divider">
@@ -778,14 +792,15 @@
     <!-- Output -->
     <div id="outputSection" style="display:none; flex-direction:column; gap:10px;">
       <div class="output-header">
-        <h2>生成的提示词 <span id="outputCount" style="font-weight:400;text-transform:none;letter-spacing:0;"></span></h2>
-        <div style="display:flex;gap:8px;">
+        <h2>生成的分镜 <span id="outputCount" style="font-weight:400;text-transform:none;letter-spacing:0;"></span></h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn-copy" id="fmtToggleBtn" type="button" title="切换输出格式">格式：JSON</button>
           <button class="btn-clear" id="clearBtn">清空</button>
           <button class="btn-copy" id="copyBtn">复制全部</button>
         </div>
       </div>
       <textarea class="text-output" id="outputArea" readonly placeholder="添加提示词后显示在这里…"></textarea>
-      <p class="hint">复制后可粘贴到监控界面的「批量编辑」框中直接导入。</p>
+      <p class="hint">默认输出标准分镜 JSON（与提词器「批量编辑」及外部剪辑/分镜项目完全互通），可点上方按钮切换旧版文本。</p>
       <button class="action-btn secondary-btn" id="saveToLibraryBtn" style="height:52px;font-size:15px;border-color:rgba(66,211,165,.3);color:var(--accent-2);">🎵 保存到歌曲库</button>
     </div>
 
@@ -911,10 +926,11 @@ let isAudioMode = false;
 
 // ── Helpers ───────────────────────────────────────
 function fmt(s) {
-  const safe = Math.max(0, s);
-  const m = Math.floor(safe / 60);
-  const sec = Math.floor(safe % 60);
-  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  const rounded = Math.round(Math.max(0, Number(s) || 0) * 10) / 10;
+  const m = Math.floor(rounded / 60);
+  const sec = Math.floor(rounded % 60);
+  const tenths = Math.round((rounded - Math.floor(rounded)) * 10);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${tenths}`;
 }
 
 function showPhase(n) {
@@ -1371,18 +1387,68 @@ backToUploadBtn.addEventListener('click', () => {
 });
 
 // ── Phase 3: Recording ────────────────────────────
+let clockRafId = null;
+function startClockLoop() {
+  if (clockRafId) return;
+  const step = () => {
+    if (activePlayer && !activePlayer.paused) {
+      currentTimeDisplay.textContent = fmt(activePlayer.currentTime);
+      clockRafId = requestAnimationFrame(step);
+    } else {
+      clockRafId = null;
+    }
+  };
+  clockRafId = requestAnimationFrame(step);
+}
+
 function bindPlayerEvents(player) {
   player.addEventListener('loadedmetadata', () => {
     totalTimeDisplay.textContent = `/ ${fmt(player.duration)}`;
   });
   player.addEventListener('timeupdate', () => {
-    currentTimeDisplay.textContent = fmt(player.currentTime);
+    if (player === activePlayer) currentTimeDisplay.textContent = fmt(player.currentTime);
   });
-  player.addEventListener('play', () => playingDot.classList.remove('paused'));
-  player.addEventListener('pause', () => playingDot.classList.add('paused'));
+  player.addEventListener('seeked', () => {
+    if (player === activePlayer) currentTimeDisplay.textContent = fmt(player.currentTime);
+  });
+  player.addEventListener('play', () => {
+    playingDot.classList.remove('paused');
+    startClockLoop();
+  });
+  player.addEventListener('pause', () => {
+    playingDot.classList.add('paused');
+    if (player === activePlayer) currentTimeDisplay.textContent = fmt(player.currentTime);
+  });
 }
 bindPlayerEvents(videoPlayer);
 bindPlayerEvents(audioPlayer);
+
+// Playback speed controls (0.5x / 0.75x / 1x) for sub-second precision cueing
+$('speedRow').querySelectorAll('[data-speed]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const rate = parseFloat(btn.dataset.speed) || 1;
+    videoPlayer.playbackRate = rate;
+    audioPlayer.playbackRate = rate;
+    $('speedRow').querySelectorAll('[data-speed]').forEach(b => {
+      const on = b === btn;
+      b.style.borderColor = on ? 'var(--accent-2)' : '';
+      b.style.color = on ? 'var(--accent-2)' : '';
+    });
+  });
+});
+
+// Fine-tune marked time by ±0.1s / ±0.5s and seek video frame live
+$('markTimeNudgeRow').querySelectorAll('[data-mark-nudge]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const delta = parseFloat(btn.dataset.markNudge) || 0;
+    markedTime = Math.max(0, Math.round((markedTime + delta) * 10) / 10);
+    markedTimeEl.textContent = fmt(markedTime);
+    if (activePlayer && activePlayer.src) {
+      activePlayer.currentTime = markedTime;
+      currentTimeDisplay.textContent = fmt(markedTime);
+    }
+  });
+});
 
 
 // Name chips
@@ -1522,7 +1588,7 @@ addBtn.addEventListener('click', () => {
   const tipPart = $('tipInput').value.trim();
   const line = `${fmt(markedTime)}, ${namePart}${tipPart ? ', ' + tipPart : ''}`;
 
-  cues.push({ time: markedTime, line });
+  cues.push({ time: markedTime, name: namePart, movement: tipPart, framing: inferFraming(tipPart), line });
   cues.sort((a, b) => a.time - b.time);
   updateOutput();
   enterSavedState();
@@ -1543,36 +1609,100 @@ document.querySelectorAll('#modeSwitcher .mode-tab').forEach(tab => {
   tab.addEventListener('click', () => setMakerMode(tab.dataset.mode));
 });
 
-// Output
+// Output (unified Shot JSON by default, toggleable to legacy text)
+let outputFormat = 'json'; // 'json' | 'text'
+
+function inferFraming(text) {
+  const s = String(text || '');
+  const list = ['半身定机特写', '半身特写', '全景', '全身', '半身', '中景', '近景', '特写', '远景'];
+  for (const f of list) {
+    if (s.includes(f)) return f;
+  }
+  return '';
+}
+
 function getMergedCues() {
+  const fromManual = cues.map(c => ({
+    time: Math.max(0, Number(c.time) || 0),
+    end: null,
+    name: c.name || '',
+    framing: c.framing || inferFraming(c.movement || ''),
+    movement: c.movement || '',
+    line: c.line
+  }));
   const fromLrc = lrcItems.map(item => {
     const t = Math.max(0, item.baseTime + lrcOffset);
     const orderedNames = dancers.filter(n => item.names.includes(n));
-    const namePart = orderedNames.length ? orderedNames.join('、') : item.lyric;
+    const namePart = orderedNames.length ? orderedNames.join(' ') : item.lyric;
     const tipParts = [...item.tips];
     if (item.customTip.trim()) tipParts.push(item.customTip.trim());
     if (lrcIncludeText && orderedNames.length) tipParts.push(item.lyric);
     const tipStr = tipParts.join('、');
-    return { time: t, line: `${fmt(t)}, ${namePart}${tipStr ? ', ' + tipStr : ''}` };
+    const framing = inferFraming(tipStr);
+    return {
+      time: t,
+      end: null,
+      name: namePart,
+      framing,
+      movement: tipStr,
+      line: `${fmt(t)}, ${namePart}${tipStr ? ', ' + tipStr : ''}`
+    };
   });
   const fromShots = shotItems.map(item => {
     const t = Math.max(0, item.baseTime + shotOffset);
+    const end = Number.isFinite(item.baseEnd) ? Math.max(t, item.baseEnd + shotOffset) : null;
     const namePart = item.dancerName.trim() || item.subject || '待分配';
     const camPart = item.camera.trim();
-    return { time: t, line: `${fmt(t)}, ${namePart}${camPart ? ', ' + camPart : ''}` };
+    const framing = (item.framing || '').trim() || inferFraming(camPart);
+    return {
+      time: t,
+      end,
+      name: namePart,
+      framing,
+      movement: camPart,
+      line: `${fmt(t)}, ${namePart}${camPart ? ', ' + camPart : ''}`
+    };
   });
-  return [...cues, ...fromLrc, ...fromShots].sort((a, b) => a.time - b.time);
+  return [...fromManual, ...fromLrc, ...fromShots].sort((a, b) => a.time - b.time);
+}
+
+function buildUnifiedJson(all) {
+  return all.map((c, i) => {
+    const start = Math.round(Math.max(0, c.time) * 10) / 10;
+    const nextStart = all[i + 1] ? Math.round(Math.max(0, all[i + 1].time) * 10) / 10 : Math.round((start + 3) * 10) / 10;
+    const end = (Number.isFinite(c.end) && c.end > start) ? Math.round(c.end * 10) / 10 : nextStart;
+    const framing = c.framing || '';
+    const title = (c.name && framing && !c.name.includes('·') && !c.name.includes(framing))
+      ? `${c.name} · ${framing}`
+      : (c.name || framing || `镜头 ${i + 1}`);
+    return {
+      id: `shot-${i + 1}`,
+      index: i + 1,
+      start,
+      end,
+      title,
+      framing,
+      movement: c.movement || ''
+    };
+  });
 }
 
 function updateOutput() {
   const all = getMergedCues();
-  const text = all.map(c => c.line).join('\n');
-  outputArea.value = text;
+  outputArea.value = outputFormat === 'json'
+    ? JSON.stringify(buildUnifiedJson(all), null, 2)
+    : all.map(c => c.line).join('\n');
   const hasItems = all.length > 0;
   outputSection.style.display = hasItems ? 'flex' : 'none';
   outputCount.textContent = `（${all.length} 条）`;
   cueCountLabel.textContent = all.length ? `${all.length} 条` : '';
 }
+
+$('fmtToggleBtn').addEventListener('click', () => {
+  outputFormat = outputFormat === 'json' ? 'text' : 'json';
+  $('fmtToggleBtn').textContent = outputFormat === 'json' ? '格式：JSON' : '格式：文本';
+  updateOutput();
+});
 
 copyBtn.addEventListener('click', async () => {
   await navigator.clipboard.writeText(outputArea.value).catch(() => {});
@@ -1667,10 +1797,12 @@ aiAnalyzeBtn.addEventListener('click', async () => {
 
     shotItems = shots.map(s => ({
       id: shotNextId++,
-      baseTime: Math.max(0, Number(s.time) || 0),
+      baseTime: Math.max(0, Number(s.start ?? s.time) || 0),
+      baseEnd: Number.isFinite(Number(s.end)) ? Number(s.end) : null,
       subject: String(s.subject || ''),
       dancerName: '',
-      camera: String(s.camera || '')
+      framing: String(s.framing || ''),
+      camera: String(s.movement || s.camera || '')
     }));
     shotOffset = 0;
     expandedShotId = shotItems[0]?.id || null;
