@@ -604,6 +604,42 @@
       background: linear-gradient(90deg, var(--emerald), var(--accent));
       transition: width .12s linear;
     }
+
+    /* Admin Works & GCS List Manager */
+    .admin-mgr {
+      display: none; margin-bottom: 18px;
+      background: var(--surface); border: 1px solid var(--accent-border);
+      border-radius: 16px; padding: 16px; box-shadow: var(--shadow-sm);
+      flex-direction: column; gap: 12px;
+    }
+    .admin-mgr.open { display: flex; }
+    .admin-mgr-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .admin-mgr-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .admin-list { display: flex; flex-direction: column; gap: 8px; }
+    .admin-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .admin-row-main { flex: 1; min-width: 180px; }
+    .admin-row-title { font-weight: 800; color: var(--text); word-break: break-all; }
+    .admin-row-meta {
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
+    .badge-warn {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;
+      background: rgba(245, 158, 11, .15); color: var(--accent);
+    }
+    .badge-ok {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;
+      background: var(--emerald-soft); color: var(--emerald);
+    }
+    .admin-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -667,6 +703,18 @@
           <button type="button" class="filter-btn" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
         </div>
       </div>
+      <!-- Admin-only: Unified List Manager for Published Works + GCS Bucket Files -->
+      <div class="admin-mgr" id="adminWorksManager">
+        <div class="admin-mgr-head">
+          <div class="admin-mgr-tabs">
+            <button type="button" class="filter-btn active" id="mgrTabWorks">📋 已上线样片列表</button>
+            <button type="button" class="filter-btn" id="mgrTabGcs">☁️ GCS 存储桶文件</button>
+          </div>
+          <button type="button" class="filter-btn" id="mgrRefreshBtn">🔄 刷新列表</button>
+        </div>
+        <div class="admin-list" id="adminWorksList"></div>
+      </div>
+
       <div class="works-grid" id="worksGrid"></div>
     </section>
 
@@ -934,7 +982,7 @@
         <div class="upload-video-row">
           <button type="button" class="upload-video-btn" id="wUploadVideoBtn">📤 上传本地视频</button>
           <input type="file" id="wVideoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v" style="display:none;">
-          <span class="upload-video-status" id="wUploadStatus">直传 Google Cloud Storage（支持大文件，悬停/滑卡自动预览）</span>
+          <span class="upload-video-status" id="wUploadStatus">推荐上传 H.264 编码的 .mp4（.mov 在 Windows Chrome 容易黑屏）</span>
           <div class="upload-progress-track" id="wUploadTrack">
             <div class="upload-progress-fill" id="wUploadFill"></div>
           </div>
@@ -1380,8 +1428,154 @@
         worksLoaded = true;
         renderFilters();
         renderWorks();
+        renderAdminManager();
       }
     }
+
+    let adminMgrTab = 'works'; // 'works' | 'gcs'
+    let gcsFilesCache = [];
+
+    async function loadGcsFiles() {
+      if (!isAdmin) return;
+      try {
+        const res = await fetch(`/api/works/gcs-files?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'X-Admin-Key': adminKey }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) gcsFilesCache = data;
+      } catch {}
+      renderAdminManager();
+    }
+
+    function renderAdminManager() {
+      const box = $('adminWorksManager');
+      if (!box) return;
+      box.classList.toggle('open', isAdmin);
+      if (!isAdmin) return;
+
+      $('mgrTabWorks').classList.toggle('active', adminMgrTab === 'works');
+      $('mgrTabGcs').classList.toggle('active', adminMgrTab === 'gcs');
+      $('mgrTabWorks').textContent = `📋 已上线样片 (${dynamicWorks.length})`;
+      $('mgrTabGcs').textContent = `☁️ GCS 存储桶文件 (${gcsFilesCache.length})`;
+
+      const listEl = $('adminWorksList');
+      listEl.innerHTML = '';
+
+      if (adminMgrTab === 'works') {
+        if (!dynamicWorks.length) {
+          listEl.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:8px 4px;">暂无已上线样片，点「＋ 添加样片」或在「GCS 存储桶文件」里把已上传视频一键设为样片。</p>';
+          return;
+        }
+        dynamicWorks.forEach(w => {
+          const row = document.createElement('div');
+          row.className = 'admin-row';
+          const isMov = /\.mov(\?|$)/i.test(w.mp4Url || '');
+          const srcLabel = w.mp4Url
+            ? (w.mp4Url.includes('storage.googleapis.com') ? 'GCS 视频' : '直链视频')
+            : (w.bilibiliBvid ? `B站 ${w.bilibiliBvid}` : '无视频');
+
+          row.innerHTML = `
+            <div class="admin-row-main">
+              <div class="admin-row-title">#${esc(w.order ?? 100)} · ${esc(w.titleZh)}</div>
+              <div class="admin-row-meta">
+                <span class="badge-ok">分类：${esc(w.category || '未分类')}</span>
+                <span>来源：${esc(srcLabel)}</span>
+                ${isMov ? '<span class="badge-warn">⚠️ .mov 格式（电脑 Chrome 可能黑屏，建议转 MP4）</span>' : ''}
+              </div>
+            </div>
+          `;
+          const actions = document.createElement('div');
+          actions.className = 'admin-row-actions';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'work-admin-btn';
+          editBtn.textContent = '✏️ 编辑';
+          editBtn.addEventListener('click', () => openWorkModal(w));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'work-admin-btn danger';
+          delBtn.textContent = '🗑 删除';
+          delBtn.addEventListener('click', () => deleteWorkItem(w));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      } else {
+        if (!gcsFilesCache.length) {
+          listEl.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:8px 4px;">存储桶 works/ 目录暂无文件，点右上角「🔄 刷新列表」重新读取。</p>';
+          return;
+        }
+        gcsFilesCache.forEach(f => {
+          const row = document.createElement('div');
+          row.className = 'admin-row';
+          const sizeMB = (f.size / 1024 / 1024).toFixed(1) + ' MB';
+          const isMov = /\.mov$/i.test(f.shortName) || f.contentType === 'video/quicktime';
+          row.innerHTML = `
+            <div class="admin-row-main">
+              <div class="admin-row-title">${esc(f.shortName)}</div>
+              <div class="admin-row-meta">
+                <span>${sizeMB}</span>
+                <span>${esc(f.contentType || 'video')}</span>
+                ${f.inUse ? '<span class="badge-ok">✓ 已绑定样片</span>' : '<span class="badge-warn">未绑定（未在主页显示）</span>'}
+                ${isMov ? '<span class="badge-warn">⚠️ .mov</span>' : ''}
+              </div>
+            </div>
+          `;
+          const actions = document.createElement('div');
+          actions.className = 'admin-row-actions';
+
+          if (!f.inUse) {
+            const bindBtn = document.createElement('button');
+            bindBtn.type = 'button';
+            bindBtn.className = 'work-admin-btn';
+            bindBtn.textContent = '＋ 设为样片';
+            bindBtn.addEventListener('click', () => {
+              openWorkModal(null);
+              $('wVideoInput').value = f.publicUrl;
+              $('wUploadStatus').textContent = `✓ 已选用 GCS 文件（${sizeMB}），填好标题和分类后点保存即可`;
+            });
+            actions.appendChild(bindBtn);
+          }
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'work-admin-btn danger';
+          delBtn.textContent = '🗑 删文件';
+          delBtn.addEventListener('click', async () => {
+            if (!confirm(`确定从 GCS 存储桶永久删除「${f.shortName}」？`)) return;
+            try {
+              const res = await fetch('/api/works/gcs-files', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+                body: JSON.stringify({ name: f.name })
+              });
+              if (!res.ok) throw new Error('删除失败');
+              showToast('✓ 已从存储桶删除');
+              loadGcsFiles();
+            } catch (e) {
+              showToast('❌ ' + (e.message || '删除失败'));
+            }
+          });
+          actions.appendChild(delBtn);
+
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      }
+    }
+
+    $('mgrTabWorks').addEventListener('click', () => { adminMgrTab = 'works'; renderAdminManager(); });
+    $('mgrTabGcs').addEventListener('click', () => { adminMgrTab = 'gcs'; loadGcsFiles(); });
+    $('mgrRefreshBtn').addEventListener('click', async () => {
+      await loadWorksFromApi();
+      await loadGcsFiles();
+      showToast('✓ 列表已刷新');
+    });
 
     function updateAdminUI() {
       $('worksAdminBtn').textContent = isAdmin ? '· 退出管理' : '· 管理';
@@ -1389,6 +1583,8 @@
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editProfileBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editPricingBtn').style.display = isAdmin ? 'inline-block' : 'none';
+      renderAdminManager();
+      if (isAdmin) loadGcsFiles();
       renderWorks();
     }
 
@@ -1755,6 +1951,7 @@
         activeCategory = data.category || payload.category;
         closeWorkModal();
         await loadWorksFromApi();
+        loadGcsFiles();
         showToast(editingWorkId ? '✓ 样片已更新' : '✓ 新样片已上线');
       } catch (e) {
         $('workModalErr').textContent = e.message || '保存失败';
@@ -1771,6 +1968,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '删除失败');
         await loadWorksFromApi();
+        loadGcsFiles();
         showToast('✓ 已删除样片');
       } catch (e) {
         showToast('❌ ' + (e.message || '删除失败'));

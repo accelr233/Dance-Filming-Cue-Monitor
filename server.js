@@ -957,6 +957,58 @@ app.post('/api/works/upload-session', adminOnly, async (req, res) => {
   }
 });
 
+// GET /api/works/gcs-files — list all video objects in GCS bucket works/ folder (admin)
+app.get('/api/works/gcs-files', adminOnly, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const bucket = getGcsBucket();
+  if (!bucket) return res.json([]);
+  try {
+    const token = await getGcpAccessToken();
+    const listUrl = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o?prefix=${encodeURIComponent('works/')}&maxResults=100`;
+    const listRes = await fetch(listUrl, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+    if (!listRes.ok) throw new Error(`列出存储桶失败 (${listRes.status})`);
+    const listData = await listRes.json();
+    const items = Array.isArray(listData.items) ? listData.items : [];
+
+    const works = await gcsReadJson('data/works.json', []);
+    const usedUrls = new Set(works.map(w => w.mp4Url || ''));
+
+    const files = items
+      .filter(o => o.name && !o.name.endsWith('/'))
+      .map(o => {
+        const publicUrl = `https://storage.googleapis.com/${bucket}/${o.name}`;
+        return {
+          name: o.name,
+          shortName: o.name.replace(/^works\//, ''),
+          size: Number(o.size) || 0,
+          contentType: o.contentType || '',
+          createdAt: o.timeCreated || '',
+          publicUrl,
+          inUse: usedUrls.has(publicUrl)
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.json(files);
+  } catch (e) {
+    res.status(502).json({ error: e.message || '读取存储桶失败' });
+  }
+});
+
+// DELETE /api/works/gcs-files — delete an orphan video object from GCS bucket (admin)
+app.delete('/api/works/gcs-files', adminOnly, async (req, res) => {
+  const objectName = String(req.body?.name || req.query.name || '').trim();
+  if (!objectName.startsWith('works/')) {
+    return res.status(400).json({ error: '仅允许删除 works/ 目录下的视频文件' });
+  }
+  try {
+    await gcsDeleteObject(objectName);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // POST /api/works/upload — uploads to Google Cloud Storage (if GCS_BUCKET set) or MongoDB GridFS
 app.post(
   '/api/works/upload',
