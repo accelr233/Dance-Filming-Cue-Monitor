@@ -788,7 +788,10 @@ async function gcsReadJson(objectName, fallback) {
   try {
     const token = await getGcpAccessToken();
     const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}?alt=media`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, 'Cache-Control': 'no-cache' }
+    });
     if (res.status === 404) return fallback;
     if (!res.ok) throw new Error(`GCS 读取失败 (${res.status})`);
     return await res.json();
@@ -827,8 +830,9 @@ async function gcsDeleteObject(objectName) {
   } catch {}
 }
 
-// GET /api/works — public list of sample reels (GCS primary, MongoDB fallback)
+// GET /api/works — public list of sample reels (GCS primary, MongoDB fallback, never cached stale)
 app.get('/api/works', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   try {
     if (getGcsBucket()) {
       const works = await gcsReadJson('data/works.json', []);
@@ -1058,6 +1062,7 @@ app.get('/api/works/gdrive/:id', async (req, res) => {
 
 // ── Editable Profile API (GCS primary, MongoDB fallback — zero cold start!) ──
 app.get('/api/profile', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   try {
     if (getGcsBucket()) {
       const doc = await gcsReadJson('data/profile.json', {});
@@ -1098,6 +1103,7 @@ app.put('/api/profile', adminOnly, async (req, res) => {
 
 // ── Editable Pricing & Booking Config API (GCS primary, MongoDB fallback) ────
 app.get('/api/booking-config', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   try {
     if (getGcsBucket()) {
       const doc = await gcsReadJson('data/booking-config.json', {});

@@ -1278,6 +1278,7 @@
     let activeCategory = '';
     let calMode = 'MONTH';
     let dynamicWorks = []; // Loaded live from GCS / MongoDB (/api/works)
+    let worksLoaded = false;
     let profileOverrides = {}; // Loaded live from GCS / MongoDB (/api/profile)
     let bookingConfigOverrides = {}; // Loaded live from GCS / MongoDB (/api/booking-config)
     // In-memory only: refreshing the page always returns to clean visitor view
@@ -1301,7 +1302,7 @@
 
     async function loadBookingConfigFromApi() {
       try {
-        const res = await fetch('/api/booking-config');
+        const res = await fetch(`/api/booking-config?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (data && typeof data === 'object') {
@@ -1328,7 +1329,7 @@
 
     async function loadProfileFromApi() {
       try {
-        const res = await fetch('/api/profile');
+        const res = await fetch(`/api/profile?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (data && typeof data === 'object') {
@@ -1347,7 +1348,8 @@
 
     function getDisplayWorks() {
       if (dynamicWorks.length > 0) return dynamicWorks;
-      // Show starter placeholder cards only before the first real sample is added
+      if (!worksLoaded) return [];
+      // Show starter placeholder cards only after API confirms 0 real works exist
       return PROFILE_CONFIG.works.map((w, i) => ({
         _id: '',
         isDemo: true,
@@ -1368,15 +1370,17 @@
 
     async function loadWorksFromApi() {
       try {
-        const res = await fetch('/api/works');
+        const res = await fetch(`/api/works?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data)) {
           dynamicWorks = data;
-          renderFilters();
-          renderWorks();
         }
-      } catch {}
+      } catch {} finally {
+        worksLoaded = true;
+        renderFilters();
+        renderWorks();
+      }
     }
 
     function updateAdminUI() {
@@ -1586,7 +1590,7 @@
       $('wTitleZh').value = work?.titleZh || '';
       $('wTitleJa').value = work?.titleJa || '';
       $('wVideoInput').value = work?.bilibiliBvid || work?.mp4Url || '';
-      $('wCategory').value = work?.category || 'K-pop';
+      $('wCategory').value = work?.category || activeCategory || '宅舞';
       $('wOrder').value = work?.order ?? 100;
       $('wCreditZh').value = work?.creditZh || '';
       $('wCreditJa').value = work?.creditJa || '';
@@ -1748,6 +1752,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '保存失败');
+        activeCategory = data.category || payload.category;
         closeWorkModal();
         await loadWorksFromApi();
         showToast(editingWorkId ? '✓ 样片已更新' : '✓ 新样片已上线');
@@ -1825,7 +1830,10 @@
       const labelOf = c => c === 'Studio' ? t.filterStudio : c;
 
       $('workFilters').innerHTML = cats
-        .map(cat => `<button type="button" class="filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${esc(cat)}">${esc(labelOf(cat))}</button>`)
+        .map(cat => {
+          const cnt = all.filter(w => w.category === cat).length;
+          return `<button type="button" class="filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${esc(cat)}">${esc(labelOf(cat))} (${cnt})</button>`;
+        })
         .join('');
       $('workFilters').querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {

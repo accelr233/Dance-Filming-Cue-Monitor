@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'cue-monitor-v19';
-const API_CACHE = 'cue-monitor-api-v1';
+const CACHE_VERSION = 'cue-monitor-v20';
+const API_CACHE = 'cue-monitor-api-v2';
 
 const APP_SHELL = [
   '/',
@@ -58,9 +58,16 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept Socket.IO transport, keep-alive ping, live lyrics search, video APIs, booking, or video streams
+  // Never intercept Socket.IO transport, keep-alive ping, live lyrics, video APIs, booking, or dynamic portfolio data
   if (url.pathname === '/ping') return;
-  if (url.pathname.startsWith('/api/lyrics') || url.pathname.startsWith('/api/video') || url.pathname.startsWith('/api/works/video/') || url.pathname.startsWith('/api/works/gdrive/') || url.pathname.startsWith('/api/booking')) return;
+  if (
+    url.pathname.startsWith('/api/lyrics') ||
+    url.pathname.startsWith('/api/video') ||
+    url.pathname.startsWith('/api/works') ||
+    url.pathname.startsWith('/api/profile') ||
+    url.pathname.startsWith('/api/booking') ||
+    url.pathname.startsWith('/api/admin')
+  ) return;
   if (url.pathname.startsWith('/socket.io/') && url.pathname !== '/socket.io/socket.io.js') {
     return;
   }
@@ -84,8 +91,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Song Library & Portfolio Works API (GET /api/songs, /api/works): network-first, fallback to cached JSON
-  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/songs') || url.pathname.startsWith('/api/works'))) {
+  // Song Library API (GET /api/songs): network-first, fallback to cached JSON for underground offline use
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/songs')) {
     event.respondWith(
       fetchWithTimeout(req, 3000)
         .then((res) => {
