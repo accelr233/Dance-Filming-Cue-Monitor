@@ -353,11 +353,11 @@
       font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
       background: rgba(24, 24, 27, .75); color: #f8fafc;
     }
-    .work-body { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .work-title { font-size: 16px; font-weight: 800; line-height: 1.38; }
+    .work-body { padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .work-title { font-size: 15.5px; font-weight: 800; line-height: 1.35; }
     .work-meta { font-size: 12.5px; color: var(--muted); }
     .work-foot {
-      margin-top: auto; padding-top: 6px;
+      padding-top: 4px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .work-tags { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1017,6 +1017,10 @@
         </div>
       </div>
       <div class="modal-field">
+        <label>B站 / 原片跳转链接（选填，点击「原站打开」时跳转到这里）</label>
+        <input type="url" id="wExternalUrl" placeholder="https://www.bilibili.com/video/BV1...（留空则不显示跳转按钮）" autocomplete="off">
+      </div>
+      <div class="modal-field">
         <label>自定义封面图 URL（可选）</label>
         <input type="text" id="wPosterUrl" placeholder="留空自动使用默认渐变封面" autocomplete="off">
       </div>
@@ -1549,12 +1553,12 @@
           delBtn.addEventListener('click', async () => {
             if (!confirm(`确定从 GCS 存储桶永久删除「${f.shortName}」？`)) return;
             try {
-              const res = await fetch('/api/works/gcs-files', {
+              const res = await fetch(`/api/works/gcs-files?name=${encodeURIComponent(f.name)}`, {
                 method: 'DELETE',
-                headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
-                body: JSON.stringify({ name: f.name })
+                headers: { 'X-Admin-Key': adminKey }
               });
-              if (!res.ok) throw new Error('删除失败');
+              const d = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(d.error || '删除失败');
               showToast('✓ 已从存储桶删除');
               loadGcsFiles();
             } catch (e) {
@@ -1792,6 +1796,8 @@
       $('wCreditJa').value = work?.creditJa || '';
       $('wTagsZh').value = (work?.tagsZh || []).join(', ');
       $('wTagsJa').value = (work?.tagsJa || []).join(', ');
+      const extUrl = work?.url && !/storage\.googleapis\.com|^\/api\/works\//i.test(work.url) ? work.url : '';
+      $('wExternalUrl').value = extUrl;
       $('wPosterUrl').value = work?.posterUrl || '';
       $('wVideoFile').value = '';
       $('wUploadStatus').textContent = '直传 Google Cloud Storage（支持大文件，悬停/滑卡自动预览）';
@@ -1932,6 +1938,7 @@
         creditJa: $('wCreditJa').value.trim(),
         tagsZh: $('wTagsZh').value.trim(),
         tagsJa: $('wTagsJa').value.trim(),
+        url: $('wExternalUrl').value.trim(),
         posterUrl: $('wPosterUrl').value.trim()
       };
       if (!payload.titleZh) { $('workModalErr').textContent = '请输入中文标题'; return; }
@@ -1961,15 +1968,15 @@
     async function deleteWorkItem(work) {
       if (!confirm(`确定删除样片「${work.titleZh}」？`)) return;
       try {
-        const res = await fetch(`/api/works/${work._id}`, {
+        const res = await fetch(`/api/works/${encodeURIComponent(work._id)}`, {
           method: 'DELETE',
           headers: { 'X-Admin-Key': adminKey }
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || '删除失败');
         await loadWorksFromApi();
         loadGcsFiles();
-        showToast('✓ 已删除样片');
+        showToast(data.warning ? `✓ 样片已删（存储桶提示：${data.warning}）` : '✓ 已删除样片');
       } catch (e) {
         showToast('❌ ' + (e.message || '删除失败'));
       }
@@ -2187,13 +2194,17 @@
         const creditText = currentLang === 'ja' ? (w.creditJa || w.creditZh) : w.creditZh;
         const tags = currentLang === 'ja' ? ((w.tagsJa && w.tagsJa.length) ? w.tagsJa : (w.tagsZh || [])) : (w.tagsZh || []);
 
+        const externalUrl = (w.url && !/storage\.googleapis\.com|^\/api\/works\//i.test(w.url)) ? w.url : '';
+        const hasFoot = tags.length > 0 || Boolean(externalUrl);
+
         body.innerHTML = `
           <div class="work-title">${esc(titleText)}</div>
-          <div class="work-meta">${esc(creditText)}</div>
+          ${creditText ? `<div class="work-meta">${esc(creditText)}</div>` : ''}
+          ${hasFoot ? `
           <div class="work-foot">
             <div class="work-tags">${tags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}</div>
-            ${w.url && !w.url.startsWith('/api/works/video/') ? `<a class="work-ext" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>` : ''}
-          </div>
+            ${externalUrl ? `<a class="work-ext" href="${esc(externalUrl)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>` : ''}
+          </div>` : ''}
         `;
 
         if (isAdmin && !w.isDemo && w._id) {

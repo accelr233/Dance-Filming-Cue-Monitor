@@ -740,14 +740,18 @@ function normalizeWorkBody(body = {}) {
     } else if (gdMatch) {
       mp4Url = `/api/works/gdrive/${gdMatch[1]}`;
       bilibiliBvid = '';
-      if (!url) url = rawVideo;
     } else if (/^(https?:\/\/|\/api\/works\/(video|gdrive)\/)/i.test(rawVideo)) {
       mp4Url = rawVideo;
       bilibiliBvid = '';
-      if (!url) url = rawVideo;
     }
   }
-  if (!url) url = bilibiliBvid ? `https://www.bilibili.com/video/${bilibiliBvid}` : 'https://space.bilibili.com/294744';
+  // Never auto-set external "原站打开" URL to raw GCS or internal proxy URL
+  if (/storage\.googleapis\.com|^\/api\/works\//i.test(url)) {
+    url = '';
+  }
+  if (!url && bilibiliBvid) {
+    url = `https://www.bilibili.com/video/${bilibiliBvid}`;
+  }
 
   const splitTags = v => Array.isArray(v)
     ? v.map(s => String(s).trim()).filter(Boolean)
@@ -823,11 +827,13 @@ async function gcsWriteJson(objectName, data) {
 async function gcsDeleteObject(objectName) {
   const bucket = getGcsBucket();
   if (!bucket || !objectName) return;
-  try {
-    const token = await getGcpAccessToken();
-    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}`;
-    await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-  } catch {}
+  const token = await getGcpAccessToken();
+  const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}`;
+  const res = await fetch(url, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok && res.status !== 404) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`GCS 删除失败 (${res.status}): ${txt.slice(0, 160)}`);
+  }
 }
 
 // GET /api/works — public list of sample reels (GCS primary, MongoDB fallback, never cached stale)
@@ -863,6 +869,59 @@ app.post('/api/works', adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// GET /api/works/gcs-files — list all video objects in GCS bucket works/ folder (admin)
+// (Must be registered BEFORE /api/works/:id so Express doesn't match 'gcs-files' as :id!)
+app.get('/api/works/gcs-files', adminOnly, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const bucket = getGcsBucket();
+  if (!bucket) return res.json([]);
+  try {
+    const token = await getGcpAccessToken();
+    const listUrl = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o?prefix=${encodeURIComponent('works/')}&maxResults=100`;
+    const listRes = await fetch(listUrl, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+    if (!listRes.ok) throw new Error(`列出存储桶失败 (${listRes.status})`);
+    const listData = await listRes.json();
+    const items = Array.isArray(listData.items) ? listData.items : [];
+
+    const works = await gcsReadJson('data/works.json', []);
+    const usedUrls = new Set(works.map(w => w.mp4Url || ''));
+
+    const files = items
+      .filter(o => o.name && !o.name.endsWith('/'))
+      .map(o => {
+        const publicUrl = `https://storage.googleapis.com/${bucket}/${o.name}`;
+        return {
+          name: o.name,
+          shortName: o.name.replace(/^works\//, ''),
+          size: Number(o.size) || 0,
+          contentType: o.contentType || '',
+          createdAt: o.timeCreated || '',
+          publicUrl,
+          inUse: usedUrls.has(publicUrl)
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.json(files);
+  } catch (e) {
+    res.status(502).json({ error: e.message || '读取存储桶失败' });
+  }
+});
+
+// DELETE /api/works/gcs-files?name=works/... — delete an orphan video object from GCS bucket (admin)
+app.delete('/api/works/gcs-files', adminOnly, async (req, res) => {
+  const objectName = String(req.query.name || req.body?.name || '').trim();
+  if (!objectName.startsWith('works/')) {
+    return res.status(400).json({ error: '仅允许删除 works/ 目录下的视频文件' });
+  }
+  try {
+    await gcsDeleteObject(objectName);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(502).json({ error: e.message || 'GCS 删除失败' });
+  }
+});
+
 // PATCH /api/works/:id — update sample reel (admin)
 app.patch('/api/works/:id', adminOnly, async (req, res) => {
   try {
@@ -886,21 +945,27 @@ app.patch('/api/works/:id', adminOnly, async (req, res) => {
 // DELETE /api/works/:id — delete sample reel + its GCS/GridFS video if any (admin)
 app.delete('/api/works/:id', adminOnly, async (req, res) => {
   try {
+    const targetId = decodeURIComponent(String(req.params.id || ''));
     if (getGcsBucket()) {
       const works = await gcsReadJson('data/works.json', []);
-      const target = works.find(w => String(w._id) === String(req.params.id));
-      const next = works.filter(w => String(w._id) !== String(req.params.id));
+      const target = works.find(w => String(w._id) === targetId);
+      const next = works.filter(w => String(w._id) !== targetId);
       await gcsWriteJson('data/works.json', next);
+      let fileWarning = '';
       if (target?.mp4Url) {
         const prefix = `https://storage.googleapis.com/${getGcsBucket()}/`;
         if (target.mp4Url.startsWith(prefix)) {
-          await gcsDeleteObject(decodeURIComponent(target.mp4Url.slice(prefix.length)));
+          try {
+            await gcsDeleteObject(decodeURIComponent(target.mp4Url.slice(prefix.length)));
+          } catch (delErr) {
+            fileWarning = delErr.message;
+          }
         }
       }
-      return res.json({ ok: true });
+      return res.json({ ok: true, remaining: next.length, warning: fileWarning });
     }
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
-    const work = await Work.findByIdAndDelete(req.params.id);
+    const work = await Work.findByIdAndDelete(targetId);
     if (work?.mp4Url) {
       const m = work.mp4Url.match(/^\/api\/works\/video\/([a-f0-9]{24})$/i);
       if (m) {
@@ -954,58 +1019,6 @@ app.post('/api/works/upload-session', adminOnly, async (req, res) => {
     });
   } catch (e) {
     res.status(502).json({ error: e.message || '创建直传会话失败' });
-  }
-});
-
-// GET /api/works/gcs-files — list all video objects in GCS bucket works/ folder (admin)
-app.get('/api/works/gcs-files', adminOnly, async (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const bucket = getGcsBucket();
-  if (!bucket) return res.json([]);
-  try {
-    const token = await getGcpAccessToken();
-    const listUrl = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o?prefix=${encodeURIComponent('works/')}&maxResults=100`;
-    const listRes = await fetch(listUrl, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
-    if (!listRes.ok) throw new Error(`列出存储桶失败 (${listRes.status})`);
-    const listData = await listRes.json();
-    const items = Array.isArray(listData.items) ? listData.items : [];
-
-    const works = await gcsReadJson('data/works.json', []);
-    const usedUrls = new Set(works.map(w => w.mp4Url || ''));
-
-    const files = items
-      .filter(o => o.name && !o.name.endsWith('/'))
-      .map(o => {
-        const publicUrl = `https://storage.googleapis.com/${bucket}/${o.name}`;
-        return {
-          name: o.name,
-          shortName: o.name.replace(/^works\//, ''),
-          size: Number(o.size) || 0,
-          contentType: o.contentType || '',
-          createdAt: o.timeCreated || '',
-          publicUrl,
-          inUse: usedUrls.has(publicUrl)
-        };
-      })
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-    res.json(files);
-  } catch (e) {
-    res.status(502).json({ error: e.message || '读取存储桶失败' });
-  }
-});
-
-// DELETE /api/works/gcs-files — delete an orphan video object from GCS bucket (admin)
-app.delete('/api/works/gcs-files', adminOnly, async (req, res) => {
-  const objectName = String(req.body?.name || req.query.name || '').trim();
-  if (!objectName.startsWith('works/')) {
-    return res.status(400).json({ error: '仅允许删除 works/ 目录下的视频文件' });
-  }
-  try {
-    await gcsDeleteObject(objectName);
-    res.json({ ok: true });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
   }
 });
 
