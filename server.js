@@ -791,7 +791,20 @@ async function gcsReadJson(objectName, fallback) {
   if (!bucket) return fallback;
   try {
     const token = await getGcpAccessToken();
-    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}?alt=media`;
+    const encoded = encodeURIComponent(objectName);
+    // 1. Fetch strongly-consistent object metadata to get exact latest generation (bypasses public bucket 3600s CDN cache!)
+    const metaUrl = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encoded}?fields=generation`;
+    const metaRes = await fetch(metaUrl, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, 'Cache-Control': 'no-cache' }
+    });
+    if (metaRes.status === 404) return fallback;
+    if (!metaRes.ok) throw new Error(`GCS 元数据读取失败 (${metaRes.status})`);
+    const meta = await metaRes.json();
+    const genParam = meta?.generation ? `&generation=${encodeURIComponent(meta.generation)}` : '';
+
+    // 2. Fetch exact generation bytes
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encoded}?alt=media${genParam}`;
     const res = await fetch(url, {
       cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, 'Cache-Control': 'no-cache' }
@@ -808,15 +821,32 @@ async function gcsReadJson(objectName, fallback) {
 async function gcsWriteJson(objectName, data) {
   const bucket = getGcsBucket();
   const token = await getGcpAccessToken();
-  const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+  // Use multipart upload so GCS object metadata explicitly sets cacheControl: no-store
+  // (Prevents public bucket from caching data/works.json for 3600s!)
+  const boundary = 'gcs_json_' + Date.now();
+  const metadata = JSON.stringify({
+    name: objectName,
+    contentType: 'application/json; charset=utf-8',
+    cacheControl: 'no-cache, no-store, max-age=0'
+  });
+  const payload = JSON.stringify(data, null, 2);
+  const body =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${metadata}\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${payload}\r\n` +
+    `--${boundary}--`;
+
+  const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=multipart`;
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-cache, max-age=0'
+      'Content-Type': `multipart/related; boundary=${boundary}`
     },
-    body: JSON.stringify(data, null, 2)
+    body
   });
   if (!res.ok) {
     const txt = await res.text();
