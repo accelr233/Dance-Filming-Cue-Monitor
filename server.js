@@ -826,7 +826,7 @@ async function gcsWriteJson(objectName, data) {
   const boundary = 'gcs_json_' + Date.now();
   const metadata = JSON.stringify({
     name: objectName,
-    contentType: 'application/json; charset=utf-8',
+    contentType: 'application/json',
     cacheControl: 'no-cache, no-store, max-age=0'
   });
   const payload = JSON.stringify(data, null, 2);
@@ -835,7 +835,7 @@ async function gcsWriteJson(objectName, data) {
     `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
     `${metadata}\r\n` +
     `--${boundary}\r\n` +
-    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `Content-Type: application/json\r\n\r\n` +
     `${payload}\r\n` +
     `--${boundary}--`;
 
