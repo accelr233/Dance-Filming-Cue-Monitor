@@ -1007,6 +1007,156 @@ app.delete('/api/works/:id', adminOnly, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+function runFfmpeg(args, cwd) {
+  return new Promise((resolve, reject) => {
+    const bin = process.env.FFMPEG_BIN || 'ffmpeg';
+    execFile(bin, args, { cwd, timeout: 180000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        if (err.code === 'ENOENT') return reject(new Error('服务器未安装 ffmpeg'));
+        const msg = (stderr || err.message || '').trim().split('\n').slice(-2).join(' ');
+        return reject(new Error(msg || 'ffmpeg 转码失败'));
+      }
+      resolve({ stdout, stderr });
+    });
+  });
+}
+
+function parseClipStartSec(val) {
+  const raw = String(val ?? '').trim();
+  if (!raw) return 0;
+  if (raw.includes(':')) {
+    const parts = raw.split(':').map(Number);
+    if (parts.some(Number.isNaN)) return 0;
+    return Math.max(0, parts.reduce((acc, p) => acc * 60 + p, 0));
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+// POST /api/works/clip-from-url — fetch Bilibili/video URL, trim & transcode to 720p H.264 MP4, upload to GCS
+app.post('/api/works/clip-from-url', adminOnly, async (req, res) => {
+  const rawUrl = String(req.body?.url || '').trim();
+  if (!rawUrl) return res.status(400).json({ error: '请输入 B站或其他视频链接' });
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('bad protocol');
+  } catch {
+    return res.status(400).json({ error: '无效的视频链接格式' });
+  }
+
+  const startSec = parseClipStartSec(req.body?.start);
+  const durRaw = Number(req.body?.duration);
+  const durationSec = Math.min(90, Math.max(5, Number.isFinite(durRaw) ? durRaw : 25));
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cueclip-'));
+  const cleanup = () => {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  };
+
+  try {
+    const host = parsedUrl.hostname.toLowerCase();
+    const isBilibili = host.includes('bilibili.com') || host.includes('b23.tv');
+    const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+    const ytArgs = [
+      '--no-playlist',
+      '--no-warnings',
+      '--retries', '3',
+      '--fragment-retries', '3',
+      '--user-agent', ua,
+      '-f', 'best[height<=720][ext=mp4]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080]/best',
+      '--merge-output-format', 'mp4',
+      '--print-to-file', 'title', 'title.txt',
+      '-o', 'source.%(ext)s'
+    ];
+    if (isBilibili) {
+      ytArgs.push('--add-headers', 'Range:bytes=0-');
+      ytArgs.push('--add-headers', 'Referer:https://www.bilibili.com/');
+    }
+    ytArgs.push('--', parsedUrl.toString());
+
+    await runYtDlp(ytArgs, tmpDir);
+
+    const files = fs.readdirSync(tmpDir).filter(f => f.startsWith('source.') && !f.endsWith('.part'));
+    if (!files.length) throw new Error('未能下载到原视频');
+    const sourcePath = path.join(tmpDir, files[0]);
+
+    let title = '';
+    const titlePath = path.join(tmpDir, 'title.txt');
+    if (fs.existsSync(titlePath)) title = fs.readFileSync(titlePath, 'utf8').trim();
+
+    // Trim & transcode to universal web-ready 720p H.264 MP4 with faststart
+    const outPath = path.join(tmpDir, 'clip.mp4');
+    await runFfmpeg([
+      '-y',
+      '-ss', String(startSec),
+      '-i', sourcePath,
+      '-t', String(durationSec),
+      '-vf', "scale=-2:'min(720,ih)'",
+      '-c:v', 'libx264',
+      '-crf', '24',
+      '-preset', 'veryfast',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-movflags', '+faststart',
+      outPath
+    ], tmpDir);
+
+    const clipBuf = fs.readFileSync(outPath);
+    if (!clipBuf.length) throw new Error('裁剪生成的视频为空（请检查开始时间是否超过视频总时长）');
+
+    // Upload to GCS (preferred) or MongoDB GridFS
+    const bucket = getGcsBucket();
+    let mp4Url = '';
+    if (bucket) {
+      const token = await getGcpAccessToken();
+      const objectName = `works/${Date.now()}_clip720p.mp4`;
+      const upUrl = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+      const upRes = await fetch(upUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'video/mp4',
+          'Content-Length': String(clipBuf.length)
+        },
+        body: clipBuf
+      });
+      if (!upRes.ok) {
+        const txt = await upRes.text().catch(() => '');
+        throw new Error(`GCS 上传样片失败 (${upRes.status}): ${txt.slice(0, 160)}`);
+      }
+      mp4Url = `https://storage.googleapis.com/${bucket}/${objectName}`;
+    } else if (mongoose.connection.readyState === 1) {
+      const gfs = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'workVideos' });
+      const uploadStream = gfs.openUploadStream('clip720p.mp4', { contentType: 'video/mp4' });
+      await new Promise((resolve, reject) => {
+        uploadStream.on('finish', resolve);
+        uploadStream.on('error', reject);
+        uploadStream.end(clipBuf);
+      });
+      mp4Url = `/api/works/video/${uploadStream.id}`;
+    } else {
+      throw new Error('未配置 GCS_BUCKET 或 MONGODB_URI');
+    }
+
+    res.json({
+      mp4Url,
+      title,
+      size: clipBuf.length,
+      startSec,
+      durationSec,
+      sourceUrl: parsedUrl.toString()
+    });
+  } catch (e) {
+    res.status(502).json({ error: e.message || '云端裁剪样片失败' });
+  } finally {
+    cleanup();
+  }
+});
+
 // POST /api/works/upload-session — creates a direct GCS Resumable Upload URL (bypasses Cloud Run 32MB limit!)
 app.post('/api/works/upload-session', adminOnly, async (req, res) => {
   const bucket = getGcsBucket();

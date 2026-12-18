@@ -979,6 +979,18 @@
         <input type="text" id="wVideoInput" placeholder="https://www.bilibili.com/video/BV1... 或上传视频自动填入" autocomplete="off">
       </div>
       <div class="modal-field">
+        <div class="upload-video-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div style="font-size:12px;font-weight:800;color:var(--emerald);">✂️ 从 B站成片一键截取 720p H.264 样片（免下载、免剪辑）</div>
+          <input type="url" id="wClipUrl" placeholder="粘贴 B站成片链接（如 https://www.bilibili.com/video/BV1...）" autocomplete="off" style="height:36px;font-size:13px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;">
+            <input type="text" id="wClipStart" value="00:30" placeholder="开始 如 00:35" autocomplete="off" style="height:36px;font-size:13px;">
+            <input type="number" id="wClipDur" value="25" min="5" max="90" placeholder="时长(秒)" style="height:36px;font-size:13px;">
+            <button type="button" class="upload-video-btn" id="wClipBtn" style="height:36px;background:var(--emerald);">✂️ 截取 720p</button>
+          </div>
+          <span class="upload-video-status" id="wClipStatus">自动截出 720p 流畅 MP4 并存入 GCS，同时自动填好 B站原片链接</span>
+        </div>
+      </div>
+      <div class="modal-field">
         <div class="upload-video-row">
           <button type="button" class="upload-video-btn" id="wUploadVideoBtn">📤 上传本地视频</button>
           <input type="file" id="wVideoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v" style="display:none;">
@@ -1800,7 +1812,11 @@
       $('wExternalUrl').value = extUrl;
       $('wPosterUrl').value = work?.posterUrl || '';
       $('wVideoFile').value = '';
-      $('wUploadStatus').textContent = '直传 Google Cloud Storage（支持大文件，悬停/滑卡自动预览）';
+      $('wClipUrl').value = extUrl || '';
+      $('wClipStart').value = '00:30';
+      $('wClipDur').value = '25';
+      $('wClipStatus').textContent = '自动截出 720p 流畅 MP4 并存入 GCS，同时自动填好 B站原片链接';
+      $('wUploadStatus').textContent = '推荐上传 H.264 编码的 .mp4（.mov 在 Windows Chrome 容易黑屏）';
       $('wUploadTrack').classList.remove('active');
       $('wUploadFill').style.width = '0%';
       $('workModalErr').textContent = '';
@@ -1822,6 +1838,49 @@
         xhr.send(body);
       });
     }
+
+    $('wClipBtn').addEventListener('click', async () => {
+      const url = ($('wClipUrl').value || $('wExternalUrl').value || $('wVideoInput').value || '').trim();
+      if (!url || !/^https?:\/\//i.test(url)) {
+        $('wClipStatus').textContent = '❌ 请先粘贴 B站或其他视频链接';
+        $('wClipUrl').focus();
+        return;
+      }
+      const start = $('wClipStart').value.trim() || '00:30';
+      const duration = Math.min(90, Math.max(5, Number($('wClipDur').value) || 25));
+      const btn = $('wClipBtn');
+      const st = $('wClipStatus');
+
+      btn.disabled = true;
+      btn.textContent = '裁剪中…';
+      st.textContent = `⏳ 云端正在拉取原片并截取 ${duration} 秒 720p H.264 MP4（约 20～50 秒）…`;
+
+      try {
+        const res = await fetch('/api/works/clip-from-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+          body: JSON.stringify({ url, start, duration })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `裁剪失败 (HTTP ${res.status})`);
+
+        $('wVideoInput').value = data.mp4Url;
+        if (!$('wExternalUrl').value.trim() && data.sourceUrl) {
+          $('wExternalUrl').value = data.sourceUrl;
+        }
+        if (!$('wTitleZh').value.trim() && data.title) {
+          $('wTitleZh').value = data.title;
+        }
+        const sizeMB = ((data.size || 0) / 1024 / 1024).toFixed(1);
+        st.textContent = `✓ 已生成 720p 样片（${sizeMB} MB）并存入 GCS，点底部「保存」即可上线！`;
+        loadGcsFiles();
+      } catch (err) {
+        st.textContent = `❌ ${err.message || '云端裁剪失败'}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✂️ 截取 720p';
+      }
+    });
 
     $('wUploadVideoBtn').addEventListener('click', () => $('wVideoFile').click());
     $('wVideoFile').addEventListener('change', async (e) => {
