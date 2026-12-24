@@ -87,20 +87,35 @@
 
     a { color: inherit; text-decoration: none; }
 
-    /* ── Sticky Top Nav ─────────────────────────────── */
+    /* ── Top Scroll Progress Hairline ───────────────── */
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; z-index: 60;
+      background: linear-gradient(90deg, var(--emerald), var(--accent));
+      transition: width .08s linear;
+      pointer-events: none;
+    }
+
+    /* ── Floating Expandable Glass Navbar ───────────── */
     .nav {
-      position: sticky; top: 0; z-index: 40;
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      background: var(--nav-bg);
-      border-bottom: 1px solid var(--line);
+      position: sticky; top: 10px; z-index: 45;
+      max-width: 980px; margin: 10px auto 0; padding: 0 14px;
+      pointer-events: none;
     }
     .nav-inner {
-      max-width: 980px; margin: 0 auto; padding: 11px 16px;
+      pointer-events: auto;
+      padding: 8px 12px 8px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+      background: var(--nav-bg);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
       display: flex; align-items: center; gap: 8px;
       min-width: 0;
+      transition: box-shadow .25s, border-color .25s;
     }
+    [data-theme="dark"] .nav-inner { box-shadow: 0 12px 36px rgba(0, 0, 0, .42); }
     .nav-brand {
-      display: flex; align-items: center; gap: 7px;
+      display: flex; align-items: center; gap: 8px;
       font-weight: 800; font-size: 14px; letter-spacing: -.01em;
       white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
@@ -108,58 +123,191 @@
     .nav-dot {
       width: 9px; height: 9px; border-radius: 50%;
       background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald-border);
+      box-shadow: 0 0 0 0 rgba(5, 150, 105, .55);
+      animation: dotPulse 2.4s ease-out infinite;
       flex-shrink: 0;
     }
-    .nav-links {
-      display: flex; align-items: center; gap: 2px; margin-left: auto;
+    @keyframes dotPulse {
+      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, .55); }
+      70% { box-shadow: 0 0 0 8px rgba(5, 150, 105, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
     }
-    .nav-link {
-      font-size: 13px; font-weight: 600; color: var(--muted);
-      padding: 6px 10px; border-radius: 999px; transition: color .15s, background .15s;
-      white-space: nowrap;
-    }
-    .nav-link:hover { color: var(--text); background: var(--surface-2); }
 
-    .nav-controls {
-      display: flex; align-items: center; gap: 6px;
+    .nav-right {
+      margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
     }
+
+    /* Expandable Toolbar Pill */
+    .expand-bar {
+      display: inline-flex; align-items: center;
+      padding: 3px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      transition: border-color .25s, background .25s, box-shadow .25s;
+    }
+    .expand-bar.open {
+      border-color: var(--accent-border);
+      box-shadow: 0 4px 16px rgba(217, 119, 6, .12);
+    }
+    .expand-toggle {
+      height: 30px; padding: 0 11px; border-radius: 999px;
+      border: none; background: var(--surface);
+      color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; transition: background .2s, transform .2s;
+    }
+    .expand-toggle-icon {
+      display: inline-block; transition: transform .35s cubic-bezier(.22,1,.36,1);
+    }
+    .expand-bar.open .expand-toggle-icon { transform: rotate(90deg); }
+    .expand-items {
+      display: inline-flex; align-items: center; gap: 5px;
+      max-width: 0; opacity: 0; overflow: hidden;
+      transition: max-width .42s cubic-bezier(.22,1,.36,1), opacity .28s ease, margin .35s ease;
+    }
+    .expand-bar.open .expand-items {
+      max-width: 340px; opacity: 1; margin-left: 5px; margin-right: 3px;
+    }
+
     .nav-icon-btn {
-      height: 33px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid var(--line-strong); background: var(--surface);
+      height: 30px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface);
       color: var(--text); font-size: 12px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
       white-space: nowrap; transition: background .15s, border-color .15s;
     }
-    .nav-icon-btn:hover { background: var(--surface-2); }
+    .nav-icon-btn:hover { border-color: var(--line-strong); }
     .nav-cue-btn {
-      height: 33px; padding: 0 13px; border-radius: 999px;
+      height: 30px; padding: 0 11px; border-radius: 999px;
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
-      color: var(--accent); font-size: 12.5px; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 5px;
-      white-space: nowrap; transition: opacity .15s, transform .1s;
+      color: var(--accent); font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; transition: opacity .15s, transform .15s;
     }
     .nav-cue-btn:hover { opacity: .88; }
-    .nav-cue-btn:active { transform: scale(.97); }
 
-    @media (max-width: 720px) {
-      .nav-links { display: none; }
-      .nav-controls { margin-left: auto; flex-shrink: 0; }
+    /* Top-right Menu Drawer Trigger */
+    .nav-menu-btn {
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      border: none; background: var(--text); color: var(--bg);
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
+      transition: opacity .15s, transform .2s cubic-bezier(.22,1,.36,1);
     }
-    @media (max-width: 480px) {
-      .nav-inner { padding: 10px 12px; gap: 6px; }
+    .nav-menu-btn:hover { opacity: .92; }
+
+    @media (max-width: 520px) {
+      .nav { top: 8px; padding: 0 10px; }
+      .nav-inner { padding: 7px 8px 7px 12px; gap: 6px; }
       .nav-brand { font-size: 13px; }
-      .nav-controls { gap: 5px; }
-      .nav-icon-btn { height: 30px; padding: 0 8px; font-size: 11.5px; }
-      .nav-cue-btn { height: 30px; padding: 0 9px; font-size: 11.5px; }
+      .expand-toggle { height: 28px; padding: 0 9px; font-size: 11.5px; }
+      .nav-icon-btn, .nav-cue-btn { height: 28px; padding: 0 8px; font-size: 11px; }
+      .nav-menu-btn { height: 32px; padding: 0 11px; font-size: 11.5px; }
+      .expand-bar.open .expand-items { max-width: 240px; }
+    }
+
+    /* ── Scroll-Reveal Story Animations ─────────────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(34px) scale(.985);
+      filter: blur(4px);
+      transition:
+        opacity .78s cubic-bezier(.22, 1, .36, 1),
+        transform .78s cubic-bezier(.22, 1, .36, 1),
+        filter .68s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform, filter;
+    }
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+    .reveal-delay-1 { transition-delay: .08s; }
+    .reveal-delay-2 { transition-delay: .16s; }
+    .reveal-delay-3 { transition-delay: .24s; }
+
+    /* ── Magnetic Button Physics ────────────────────── */
+    .magnetic {
+      position: relative;
+      transition: transform .32s cubic-bezier(.22, 1, .36, 1), box-shadow .25s, background .2s, border-color .2s;
+      will-change: transform;
+    }
+    .magnetic.is-pulling {
+      transition: transform .08s linear, box-shadow .2s;
+    }
+
+    /* ── Slide-Over Glass Menu Drawer (Booking + Inquiry) ── */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(9, 11, 15, .52);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none;
+      transition: opacity .32s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer-panel {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 95;
+      width: min(600px, 95vw);
+      background: var(--bg);
+      border-left: 1px solid var(--line-strong);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, .28);
+      transform: translateX(104%);
+      transition: transform .44s cubic-bezier(.22, 1, .36, 1);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-panel.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .drawer-tabs {
+      display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--line);
+    }
+    .drawer-tab {
+      padding: 7px 14px; border-radius: 999px; border: none;
+      background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background .2s, color .2s, box-shadow .2s;
+    }
+    .drawer-tab.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    }
+    .drawer-close {
+      margin-left: auto; width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--line-strong); background: var(--surface);
+      color: var(--text); font-size: 18px; cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform .2s, background .15s;
+    }
+    .drawer-close:hover { transform: rotate(90deg); background: var(--surface-2); }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 20px 20px 36px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .drawer-pane { display: none; flex-direction: column; gap: 16px; animation: paneFade .32s cubic-bezier(.22,1,.36,1); }
+    .drawer-pane.active { display: flex; }
+    @keyframes paneFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .drawer-quick-links {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding-top: 12px; border-top: 1px solid var(--line);
     }
 
     /* ── Main Container ─────────────────────────────── */
     .wrap {
       max-width: 980px; margin: 0 auto;
-      padding: 28px 18px 80px;
-      display: flex; flex-direction: column; gap: 54px;
+      padding: 26px 18px 86px;
+      display: flex; flex-direction: column; gap: 68px;
     }
 
     /* ── Hero Profile ───────────────────────────────── */
@@ -308,14 +456,44 @@
         scroll-snap-align: center;
       }
     }
+    /* ── Spotlight / Focus Highlight Work Cards ─────── */
     .work-card {
+      position: relative;
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); overflow: hidden;
       box-shadow: var(--shadow-sm);
       display: flex; flex-direction: column;
-      transition: border-color .18s, transform .18s, box-shadow .18s;
+      transition:
+        border-color .3s cubic-bezier(.22,1,.36,1),
+        transform .38s cubic-bezier(.22,1,.36,1),
+        box-shadow .38s cubic-bezier(.22,1,.36,1),
+        opacity .35s ease,
+        filter .35s ease;
     }
-    .work-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .work-card::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      border-radius: inherit;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 35%), rgba(251, 191, 36, .16), transparent 62%);
+      opacity: 0; transition: opacity .3s ease;
+    }
+    .works-grid.has-focus .work-card:not(.is-focused) {
+      opacity: .56;
+      transform: scale(.982);
+      filter: saturate(.76);
+    }
+    .work-card.is-focused,
+    .work-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-6px) scale(1.018);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, .14), 0 0 0 1px var(--accent-border);
+      z-index: 2;
+    }
+    [data-theme="dark"] .work-card.is-focused,
+    [data-theme="dark"] .work-card:hover {
+      box-shadow: 0 24px 56px rgba(0, 0, 0, .55), 0 0 28px rgba(251, 191, 36, .14);
+    }
+    .work-card.is-focused::after,
+    .work-card:hover::after { opacity: 1; }
     .work-media {
       position: relative; width: 100%; aspect-ratio: 16 / 9;
       background: #11141a; overflow: hidden;
@@ -643,29 +821,40 @@
   </style>
 </head>
 <body>
-  <!-- Sticky Navigation -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- Floating Expandable Glass Navigation -->
   <header class="nav">
     <div class="nav-inner">
       <a href="#top" class="nav-brand">
         <span class="nav-dot"></span>
         <span id="navBrandName"></span>
       </a>
-      <nav class="nav-links" aria-label="Navigation">
-        <a href="#works" class="nav-link" id="navWorks"></a>
-        <a href="#schedule" class="nav-link" id="navSchedule"></a>
-        <a href="#booking" class="nav-link" id="navBooking"></a>
-      </nav>
-      <div class="nav-controls">
-        <button type="button" class="nav-icon-btn" id="langToggleBtn" title="Switch Language">日本語</button>
-        <button type="button" class="nav-icon-btn" id="themeToggleBtn" title="切换浅色/深色风格">🌙</button>
-        <a href="/monitor.html" class="nav-cue-btn" id="navCueBtn">🎬 提词器</a>
+      <div class="nav-right">
+        <!-- Expandable Toolbar -->
+        <div class="expand-bar" id="expandBar">
+          <button type="button" class="expand-toggle magnetic" id="expandToggleBtn" aria-expanded="false">
+            <span class="expand-toggle-icon">✦</span>
+            <span id="expandToggleLabel">工具</span>
+          </button>
+          <div class="expand-items" id="expandItems">
+            <button type="button" class="nav-icon-btn magnetic" id="langToggleBtn" title="Switch Language">日本語</button>
+            <button type="button" class="nav-icon-btn magnetic" id="themeToggleBtn" title="切换浅色/深色风格">🌙</button>
+            <a href="/monitor.html" class="nav-cue-btn magnetic" id="navCueBtn">🎬 提词器</a>
+          </div>
+        </div>
+        <!-- Top-Right Menu Drawer Trigger (Booking Guide + Temporary Inquiry) -->
+        <button type="button" class="nav-menu-btn magnetic" id="menuDrawerBtn">
+          <span>☰</span>
+          <span id="navMenuLabel">预约 · 说明</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="wrap" id="top">
     <!-- 1. Hero / Profile + Equipment -->
-    <section class="hero">
+    <section class="hero reveal">
       <div class="hero-top">
         <div class="hero-avatar" id="heroAvatar">AC</div>
         <div>
@@ -677,22 +866,23 @@
           <div class="hero-role" id="heroRole"></div>
           <p class="hero-bio" id="heroBio"></p>
           <div class="hero-actions">
-            <a href="#schedule" class="btn btn-primary" id="btnViewSchedule"></a>
-            <a href="#inquiryCard" class="btn btn-secondary" id="btnQuickBook"></a>
+            <a href="#schedule" class="btn btn-primary magnetic" id="btnViewSchedule"></a>
+            <button type="button" class="btn btn-secondary magnetic" id="btnQuickBook"></button>
+            <button type="button" class="btn btn-secondary magnetic" id="btnOpenGuide"></button>
           </div>
           <div class="social-row" id="socialRow"></div>
         </div>
       </div>
 
       <!-- Equipment inside Profile card -->
-      <div class="hero-equip">
+      <div class="hero-equip reveal reveal-delay-1">
         <div class="hero-equip-title" id="equipTitle"></div>
         <div class="equip-grid" id="equipGrid"></div>
       </div>
     </section>
 
-    <!-- 2. Portfolio / Inline Playable Sample Reels -->
-    <section id="works">
+    <!-- 2. Portfolio / Spotlight Focus Cards -->
+    <section id="works" class="reveal">
       <div class="sec-head">
         <div>
           <div class="sec-kicker">SHOWREEL & WORKS</div>
@@ -700,7 +890,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="filter-row" id="workFilters"></div>
-          <button type="button" class="filter-btn" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
+          <button type="button" class="filter-btn magnetic" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
         </div>
       </div>
       <!-- Admin-only: Unified List Manager for Published Works + GCS Bucket Files -->
@@ -719,7 +909,7 @@
     </section>
 
     <!-- 3. Schedule (Live Google Calendar) -->
-    <section id="schedule">
+    <section id="schedule" class="reveal">
       <div class="sec-head">
         <div>
           <div class="sec-kicker">AVAILABILITY</div>
@@ -727,8 +917,8 @@
           <p class="sec-sub" id="scheduleSub"></p>
         </div>
         <div class="filter-row" id="calViewSwitch">
-          <button type="button" class="filter-btn active" data-mode="MONTH" id="calMonthBtn"></button>
-          <button type="button" class="filter-btn" data-mode="AGENDA" id="calAgendaBtn"></button>
+          <button type="button" class="filter-btn active magnetic" data-mode="MONTH" id="calMonthBtn"></button>
+          <button type="button" class="filter-btn magnetic" data-mode="AGENDA" id="calAgendaBtn"></button>
         </div>
       </div>
 
@@ -744,19 +934,47 @@
       </div>
     </section>
 
-    <!-- 4. Booking Details (Equipment + Rates + Post-Production + Notes) -->
-    <section id="booking">
-      <div class="sec-head">
+    <!-- 4. Studio Tool Dock (Cue Monitor Links) -->
+    <section id="tools" class="reveal">
+      <div class="tools-card">
+        <div class="sec-head" style="margin-bottom:0;">
+          <div>
+            <div class="sec-kicker">ON-SET WORKFLOW</div>
+            <h2 class="sec-title" style="font-size:19px;" id="toolsTitle"></h2>
+            <p class="sec-sub" id="toolsSub"></p>
+          </div>
+        </div>
+        <div class="tools-grid" id="toolsGrid"></div>
+      </div>
+    </section>
+
+    <footer class="reveal" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <span id="footerText"></span>
+      <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
+    </footer>
+  </main>
+
+  <!-- Top-Right Slide-Over Glass Menu Drawer (Booking Guide + Temporary Booking Form) -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer-panel" id="menuDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab active" id="drawerTabGuide" data-pane="guide"></button>
+        <button type="button" class="drawer-tab" id="drawerTabInquiry" data-pane="inquiry"></button>
+      </div>
+      <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
+      <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Pane 1: Booking Guide & Rates -->
+      <div class="drawer-pane active" id="drawerPaneGuide">
         <div>
-          <div class="sec-kicker">TOKYO DANCE FILMING · BOOKING GUIDE</div>
-          <h2 class="sec-title" id="bookingTitle"></h2>
+          <div class="sec-kicker">BOOKING GUIDE</div>
+          <h2 class="sec-title" id="bookingTitle" style="font-size:20px;"></h2>
           <p class="sec-sub" id="bookingSub"></p>
         </div>
-        <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">✏️ 编辑计费与说明</button>
-      </div>
 
-      <div class="booking-stack">
-        <!-- Shooting Rates (Clean unified layout, no nested boxes) -->
         <div class="info-card">
           <h3 id="packagesTitle"></h3>
           <p style="font-size:13px;color:var(--muted);" id="rateCurrencyNote"></p>
@@ -774,21 +992,20 @@
           </div>
         </div>
 
-        <!-- Post-production + Notes side by side -->
-        <div class="booking-grid">
-          <div class="info-card">
-            <h3 id="postTitle"></h3>
-            <div class="price-list" id="postList"></div>
-            <p style="font-size:13px;color:var(--text-soft);line-height:1.7;" id="postDesc"></p>
-          </div>
-
-          <div class="info-card">
-            <h3 id="rulesTitle"></h3>
-            <ol class="step-list" id="bookingRules"></ol>
-          </div>
+        <div class="info-card">
+          <h3 id="postTitle"></h3>
+          <div class="price-list" id="postList"></div>
+          <p style="font-size:13px;color:var(--text-soft);line-height:1.7;" id="postDesc"></p>
         </div>
 
-        <!-- Temporary Booking Inquiry Form -->
+        <div class="info-card">
+          <h3 id="rulesTitle"></h3>
+          <ol class="step-list" id="bookingRules"></ol>
+        </div>
+      </div>
+
+      <!-- Pane 2: Temporary Booking Inquiry Form -->
+      <div class="drawer-pane" id="drawerPaneInquiry">
         <div class="info-card" id="inquiryCard">
           <h3 id="inquiryTitle"></h3>
           <p style="font-size:13px;color:var(--muted);" id="inquirySub"></p>
@@ -830,32 +1047,20 @@
             </div>
             <div class="inquiry-field full" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
               <span class="inquiry-status" id="inquiryStatus"></span>
-              <button type="submit" class="btn btn-primary" id="bkSubmitBtn"></button>
+              <button type="submit" class="btn btn-primary magnetic" id="bkSubmitBtn"></button>
             </div>
           </form>
         </div>
       </div>
-    </section>
 
-    <!-- 5. Studio Tool Dock (Cue Monitor Links) -->
-    <section id="tools">
-      <div class="tools-card">
-        <div class="sec-head" style="margin-bottom:0;">
-          <div>
-            <div class="sec-kicker">ON-SET WORKFLOW</div>
-            <h2 class="sec-title" style="font-size:19px;" id="toolsTitle"></h2>
-            <p class="sec-sub" id="toolsSub"></p>
-          </div>
-        </div>
-        <div class="tools-grid" id="toolsGrid"></div>
+      <!-- Drawer Quick Navigation -->
+      <div class="drawer-quick-links">
+        <a href="#works" class="filter-btn" id="drawerLinkWorks">🎬 过往样片</a>
+        <a href="#schedule" class="filter-btn" id="drawerLinkSchedule">📅 预约档期</a>
+        <a href="/monitor.html" class="filter-btn" id="drawerLinkCue">🎥 提词器</a>
       </div>
-    </section>
-
-    <footer style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-      <span id="footerText"></span>
-      <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
-    </footer>
-  </main>
+    </div>
+  </aside>
 
   <div class="toast" id="toast"></div>
 
@@ -2126,7 +2331,14 @@
           if (!video || media.dataset.activePlay === '1') return;
 
           if (entry.isIntersecting) {
-            // Pause any other previewing videos
+            // Pause any other previewing videos & move spotlight focus to centered card
+            const gridEl = $('worksGrid');
+            const cardEl = media.closest('.work-card');
+            if (gridEl && cardEl) {
+              gridEl.classList.add('has-focus');
+              gridEl.querySelectorAll('.work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
+              cardEl.classList.add('is-focused');
+            }
             document.querySelectorAll('#worksGrid .work-media.previewing').forEach(other => {
               if (other !== media && other.dataset.activePlay !== '1') {
                 other.classList.remove('previewing');
@@ -2138,6 +2350,7 @@
             video.play().catch(() => {});
           } else {
             media.classList.remove('previewing');
+            media.closest('.work-card')?.classList.remove('is-focused');
             video.pause();
           }
         });
@@ -2286,12 +2499,34 @@
           body.appendChild(bar);
         }
 
+        // Spotlight Focus Highlight + Cursor Radial Glow on Desktop
+        card.classList.add('reveal');
+        card.style.transitionDelay = `${Math.min(idx * 75, 240)}ms`;
+        card.addEventListener('mouseenter', () => {
+          if (isTouchDevice()) return;
+          grid.classList.add('has-focus');
+          grid.querySelectorAll('.work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
+          card.classList.add('is-focused');
+        });
+        card.addEventListener('mousemove', (ev) => {
+          if (isTouchDevice()) return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+          card.style.setProperty('--my', `${ev.clientY - r.top}px`);
+        });
+        card.addEventListener('mouseleave', () => {
+          if (isTouchDevice()) return;
+          card.classList.remove('is-focused');
+          if (!grid.querySelector('.work-card.is-focused')) grid.classList.remove('has-focus');
+        });
+
         card.appendChild(media);
         card.appendChild(body);
         grid.appendChild(card);
       });
 
       setupMobileScrollAutoPlay();
+      observeReveals();
     }
 
     function renderCalendar() {
@@ -2327,11 +2562,15 @@
       document.title = t.pageTitle;
 
       $('navBrandName').textContent = t.navBrand;
-      $('navWorks').textContent = t.navWorks;
-      $('navSchedule').textContent = t.navSchedule;
-      $('navBooking').textContent = t.navBooking;
+      $('expandToggleLabel').textContent = currentLang === 'ja' ? 'ツール' : '工具';
+      $('navMenuLabel').textContent = currentLang === 'ja' ? '予約・案内' : '预约 · 说明';
       $('navCueBtn').textContent = t.navCue;
       $('langToggleBtn').textContent = t.langSwitchLabel;
+      $('drawerTabGuide').textContent = currentLang === 'ja' ? '📋 料金・案内' : '📋 预约说明';
+      $('drawerTabInquiry').textContent = currentLang === 'ja' ? '📝 仮予約' : '📝 临时预约';
+      $('drawerLinkWorks').textContent = `🎬 ${t.navWorks}`;
+      $('drawerLinkSchedule').textContent = `📅 ${t.navSchedule}`;
+      $('drawerLinkCue').textContent = t.navCue;
 
       $('heroStatus').textContent = prof.status;
       $('heroName').textContent = prof.name;
@@ -2339,6 +2578,7 @@
       $('heroBio').textContent = prof.bio;
       $('btnViewSchedule').textContent = t.btnViewSchedule;
       $('btnQuickBook').textContent = t.btnQuickBook;
+      $('btnOpenGuide').textContent = currentLang === 'ja' ? '📋 料金・ご予約案内' : '📋 预约详细说明';
 
       if (PROFILE_CONFIG.avatarUrl) {
         $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(prof.name)}">`;
@@ -2446,9 +2686,116 @@
       $('footerText').textContent = `© ${new Date().getFullYear()} ${t.name} · ${t.footerSuffix}`;
     }
 
+    // ── Expandable Top Toolbar ───────────────────────
+    const expandBar = $('expandBar');
+    const expandToggleBtn = $('expandToggleBtn');
+    expandToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = expandBar.classList.toggle('open');
+      expandToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (expandBar.classList.contains('open') && !expandBar.contains(e.target)) {
+        expandBar.classList.remove('open');
+        expandToggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // ── Top-Right Slide-Over Glass Menu Drawer ───────
+    const menuDrawer = $('menuDrawer');
+    const drawerBackdrop = $('drawerBackdrop');
+
+    function setDrawerPane(pane) {
+      const isInquiry = pane === 'inquiry';
+      $('drawerTabGuide').classList.toggle('active', !isInquiry);
+      $('drawerTabInquiry').classList.toggle('active', isInquiry);
+      $('drawerPaneGuide').classList.toggle('active', !isInquiry);
+      $('drawerPaneInquiry').classList.toggle('active', isInquiry);
+    }
+
+    function openMenuDrawer(pane = 'guide') {
+      setDrawerPane(pane);
+      drawerBackdrop.classList.add('open');
+      menuDrawer.classList.add('open');
+      menuDrawer.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMenuDrawer() {
+      drawerBackdrop.classList.remove('open');
+      menuDrawer.classList.remove('open');
+      menuDrawer.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    $('menuDrawerBtn').addEventListener('click', () => openMenuDrawer('guide'));
+    $('btnOpenGuide').addEventListener('click', () => openMenuDrawer('guide'));
+    $('btnQuickBook').addEventListener('click', () => openMenuDrawer('inquiry'));
+    $('drawerCloseBtn').addEventListener('click', closeMenuDrawer);
+    drawerBackdrop.addEventListener('click', closeMenuDrawer);
+    $('drawerTabGuide').addEventListener('click', () => setDrawerPane('guide'));
+    $('drawerTabInquiry').addEventListener('click', () => setDrawerPane('inquiry'));
+    $('drawerLinkWorks').addEventListener('click', closeMenuDrawer);
+    $('drawerLinkSchedule').addEventListener('click', closeMenuDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuDrawer.classList.contains('open')) closeMenuDrawer();
+    });
+
+    // ── Scroll-Reveal Story Observer & Progress Bar ──
+    let revealObserver = null;
+    function observeReveals() {
+      const els = document.querySelectorAll('.reveal:not(.in-view)');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(el => el.classList.add('in-view'));
+        return;
+      }
+      if (!revealObserver) {
+        revealObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in-view');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+      }
+      els.forEach(el => revealObserver.observe(el));
+    }
+
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const max = Math.max(1, h.scrollHeight - h.clientHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+      $('scrollProgress').style.width = pct + '%';
+    }, { passive: true });
+
+    // ── Magnetic Button Physics (Desktop fine pointer) ──
+    function setupMagneticButtons() {
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+      document.querySelectorAll('.magnetic').forEach(el => {
+        if (el.dataset.magBound) return;
+        el.dataset.magBound = '1';
+        el.addEventListener('mousemove', (e) => {
+          const r = el.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.24;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.28;
+          const cx = Math.max(-9, Math.min(9, dx));
+          const cy = Math.max(-7, Math.min(7, dy));
+          el.classList.add('is-pulling');
+          el.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+        });
+        el.addEventListener('mouseleave', () => {
+          el.classList.remove('is-pulling');
+          el.style.transform = '';
+        });
+      });
+    }
+
     applyTheme(currentTheme);
     renderAll();
     updateAdminUI();
+    observeReveals();
+    setupMagneticButtons();
     loadProfileFromApi();
     loadBookingConfigFromApi();
     loadWorksFromApi();
