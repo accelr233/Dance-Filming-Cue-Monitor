@@ -86,37 +86,38 @@
     }
 
     a { color: inherit; text-decoration: none; }
+    section[id] { scroll-margin-top: 84px; }
 
-    /* ── Top Scroll Progress Hairline ───────────────── */
-    .scroll-progress {
-      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; z-index: 60;
-      background: linear-gradient(90deg, var(--emerald), var(--accent));
-      transition: width .08s linear;
-      pointer-events: none;
-    }
-
-    /* ── Floating Expandable Glass Navbar (Pure Icons) ── */
+    /* ── Floating Glass Navbar + Scroll-to-Breathing-Orb Collapse ── */
     .nav {
       position: sticky; top: 12px; z-index: 45;
       max-width: 1080px; margin: 12px auto 0; padding: 0 20px;
+      display: flex; justify-content: flex-end;
       pointer-events: none;
     }
     .nav-inner {
       pointer-events: auto;
-      padding: 8px 10px 8px 18px;
+      width: 100%; height: 54px;
+      padding: 0 8px 0 18px;
       border-radius: 999px;
       backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
       background: var(--nav-bg);
       border: 1px solid var(--line);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
       display: flex; align-items: center; gap: 10px;
-      min-width: 0;
+      min-width: 0; position: relative;
+      transition:
+        width .45s cubic-bezier(.22, 1, .36, 1),
+        height .45s cubic-bezier(.22, 1, .36, 1),
+        padding .4s cubic-bezier(.22, 1, .36, 1),
+        background .3s, border-color .3s, box-shadow .35s;
     }
-    [data-theme="dark"] .nav-inner { box-shadow: 0 12px 36px rgba(0, 0, 0, .42); }
+    [data-theme="dark"] .nav-inner { box-shadow: 0 10px 30px rgba(0, 0, 0, .42); }
     .nav-brand {
       display: inline-flex; align-items: center; gap: 8px;
       font-weight: 800; font-size: 16px; letter-spacing: -.03em;
       white-space: nowrap;
+      transition: opacity .22s ease, transform .25s ease;
     }
     .nav-brand-dot {
       width: 7px; height: 7px; border-radius: 50%;
@@ -124,6 +125,7 @@
     }
     .nav-right {
       margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+      transition: opacity .22s ease, transform .25s ease;
     }
     .nav-socials {
       display: inline-flex; align-items: center; gap: 4px;
@@ -134,46 +136,62 @@
       color: var(--text); cursor: pointer;
       display: inline-grid; place-items: center; flex-shrink: 0;
       position: relative; overflow: hidden;
+      font-size: 12px; font-weight: 800;
       transition: border-color .22s, background .22s, color .22s, transform .25s cubic-bezier(.22,1,.36,1);
     }
     .icon-circle:hover { background: var(--surface-2); border-color: var(--line-strong); }
     .ui-svg { width: 16px; height: 16px; display: block; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* Expandable Pure-Icon Toolbar */
-    .expand-bar {
-      display: inline-flex; align-items: center;
-      padding: 2px; border-radius: 999px;
-      border: 1px solid var(--line); background: var(--surface-2);
-      transition: border-color .25s, box-shadow .25s;
+    /* Collapsed Breathing Light Orb (after scrolling ~50vh) */
+    .nav-orb-btn {
+      position: absolute; inset: 0;
+      border-radius: 50%; border: none; background: transparent;
+      color: var(--text); cursor: pointer;
+      display: grid; place-items: center;
+      opacity: 0; pointer-events: none; transform: scale(.6);
+      transition: opacity .28s ease, transform .36s cubic-bezier(.22,1,.36,1);
     }
-    .expand-bar.open { border-color: var(--line-strong); }
-    .expand-toggle {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: none; background: var(--surface); color: var(--text);
-      cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
-      transition: transform .38s cubic-bezier(.22,1,.36,1);
+    .nav.is-collapsed .nav-inner {
+      width: 46px; height: 46px; padding: 0;
+      background: var(--surface);
+      border-color: var(--accent-border);
+      animation: navBreathe 2.6s ease-in-out infinite;
     }
-    .expand-bar.open .expand-toggle { transform: rotate(90deg); }
-    .expand-items {
-      display: inline-flex; align-items: center; gap: 4px;
-      max-width: 0; opacity: 0; overflow: hidden;
-      transition: max-width .44s cubic-bezier(.22,1,.36,1), opacity .28s ease, margin .35s ease;
+    .nav.is-collapsed .nav-brand,
+    .nav.is-collapsed .nav-right {
+      opacity: 0; pointer-events: none; transform: scale(.85);
+      position: absolute; visibility: hidden;
     }
-    .expand-bar.open .expand-items {
-      max-width: 140px; opacity: 1; margin-left: 4px; margin-right: 2px;
+    .nav.is-collapsed .nav-orb-btn {
+      opacity: 1; pointer-events: auto; transform: scale(1);
     }
-    .expand-items .icon-circle {
-      width: 30px; height: 30px; background: var(--surface); border-color: transparent;
-      font-size: 11.5px; font-weight: 800;
+    @keyframes navBreathe {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, .34), 0 8px 22px rgba(0, 0, 0, .10);
+      }
+      50% {
+        box-shadow: 0 0 0 11px rgba(217, 119, 6, 0), 0 10px 28px rgba(217, 119, 6, .22);
+      }
+    }
+    [data-theme="dark"] .nav.is-collapsed .nav-inner {
+      animation: navBreatheDark 2.6s ease-in-out infinite;
+    }
+    @keyframes navBreatheDark {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, .38), 0 8px 26px rgba(0, 0, 0, .48);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(251, 191, 36, 0), 0 10px 30px rgba(251, 191, 36, .24);
+      }
     }
 
     /* Dennis Snellenberg Circular Hamburger Menu Button (Pure Icon, Zero Text) */
     .nav-menu-btn {
-      width: 40px; height: 40px; border-radius: 50%;
+      width: 38px; height: 38px; border-radius: 50%;
       border: none; background: var(--text); color: var(--bg);
       cursor: pointer; position: relative; overflow: hidden;
       display: inline-grid; place-items: center; flex-shrink: 0;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
     }
     .nav-menu-btn::before {
       content: ""; position: absolute; inset: 0; border-radius: 50%;
@@ -195,7 +213,7 @@
 
     @media (max-width: 520px) {
       .nav { top: 8px; padding: 0 12px; }
-      .nav-inner { padding: 6px 8px 6px 14px; gap: 6px; }
+      .nav-inner { height: 48px; padding: 0 6px 0 14px; gap: 6px; }
       .icon-circle { width: 32px; height: 32px; }
       .nav-menu-btn { width: 36px; height: 36px; }
     }
@@ -261,19 +279,29 @@
       width: min(600px, 95vw);
       background: var(--bg);
       border-left: 1px solid var(--line-strong);
-      box-shadow: -20px 0 60px rgba(0, 0, 0, .28);
-      transform: translateX(104%);
-      transition: transform .44s cubic-bezier(.22, 1, .36, 1);
+      box-shadow: none;
+      transform: translateX(102%);
+      transition: transform .44s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease;
       display: flex; flex-direction: column;
       overflow: hidden;
     }
-    .drawer-panel.open { transform: translateX(0); }
+    .drawer-panel.open {
+      transform: translateX(0);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, .26);
+    }
     .drawer-head {
-      padding: 16px 20px;
+      padding: 14px 18px;
       border-bottom: 1px solid var(--line);
       background: var(--nav-bg);
       backdrop-filter: blur(14px);
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .drawer-head-right {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .drawer-head-right .icon-circle {
+      width: 32px; height: 32px; background: var(--surface);
     }
     .drawer-tabs {
       position: relative;
@@ -290,7 +318,7 @@
     }
     .drawer-tab {
       position: relative; z-index: 1;
-      padding: 7px 16px; border-radius: 999px; border: none;
+      padding: 7px 14px; border-radius: 999px; border: none;
       background: transparent; color: var(--muted);
       font-size: 13px; font-weight: 700; cursor: pointer;
       transition: color .25s ease;
@@ -299,26 +327,39 @@
       background: transparent; color: var(--text); box-shadow: none;
     }
     .drawer-close {
-      margin-left: auto; width: 34px; height: 34px; border-radius: 50%;
+      width: 34px; height: 34px; border-radius: 50%;
       border: 1px solid var(--line-strong); background: var(--surface);
       color: var(--text); font-size: 18px; cursor: pointer;
-      display: grid; place-items: center;
+      display: grid; place-items: center; flex-shrink: 0;
       transition: transform .2s, background .15s;
     }
     .drawer-close:hover { transform: rotate(90deg); background: var(--surface-2); }
     .drawer-body {
-      flex: 1; overflow-y: auto; padding: 20px 20px 36px;
-      display: flex; flex-direction: column; gap: 16px;
+      flex: 1; overflow: hidden;
+      display: flex; flex-direction: column;
     }
-    .drawer-pane { display: none; flex-direction: column; gap: 16px; animation: paneFade .32s cubic-bezier(.22,1,.36,1); }
-    .drawer-pane.active { display: flex; }
-    @keyframes paneFade {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    .drawer-panes-viewport {
+      flex: 1; overflow: hidden; position: relative;
+    }
+    .drawer-panes-track {
+      display: flex; width: 200%; height: 100%;
+      transform: translateX(0);
+      transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+      will-change: transform;
+    }
+    .drawer-panes-track.show-inquiry {
+      transform: translateX(-50%);
+    }
+    .drawer-pane {
+      width: 50%; flex-shrink: 0; height: 100%;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 20px 22px 28px;
+      display: flex; flex-direction: column; gap: 18px;
     }
     .drawer-quick-links {
       display: flex; flex-wrap: wrap; gap: 8px;
-      padding-top: 12px; border-top: 1px solid var(--line);
+      padding: 12px 22px 16px; border-top: 1px solid var(--line);
+      background: var(--bg); flex-shrink: 0;
     }
 
     /* ── Main Editorial Container (Non-Card Open Flow) ── */
@@ -337,47 +378,63 @@
 
     /* ── Hero Profile (Open Non-Card First-Screen Editorial) ── */
     .hero {
-      min-height: calc(76svh - 68px);
+      min-height: calc(78svh - 68px);
       display: flex; flex-direction: column; justify-content: center;
-      gap: 28px;
-      padding: 24px 0 18px;
+      gap: 22px;
+      padding: 24px 0 12px;
+      position: relative;
     }
-    .hero-top {
-      display: grid; grid-template-columns: auto 1fr; gap: 36px;
-      align-items: center;
+    .hero-head-row {
+      display: flex; align-items: center; gap: 22px;
     }
-    .hero-equip {
-      border-top: 1px solid var(--line);
-      padding-top: 22px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .hero-equip-title {
-      font-size: 12px; font-weight: 800; color: var(--muted);
-      letter-spacing: .12em; text-transform: uppercase;
-      display: flex; align-items: center; gap: 8px;
-    }
-    @media (max-width: 640px) {
-      .hero { min-height: calc(74svh - 60px); padding: 18px 0 12px; }
-      .hero-top { grid-template-columns: 1fr; text-align: left; gap: 20px; }
+    .hero-head-meta {
+      min-width: 0; flex: 1;
     }
     .hero-avatar {
-      width: 118px; height: 118px; border-radius: 50%;
+      width: 108px; height: 108px; border-radius: 50%;
       background: var(--surface-2);
       border: 1px solid var(--line-strong);
       display: grid; place-items: center; overflow: hidden;
-      font-size: 36px; font-weight: 900; color: var(--text);
+      font-size: 34px; font-weight: 900; color: var(--text);
       flex-shrink: 0;
     }
     .hero-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .hero-name {
-      font-size: clamp(34px, 6.5vw, 56px); font-weight: 900;
+      font-size: clamp(30px, 6vw, 54px); font-weight: 900;
       letter-spacing: -.035em; line-height: 1.08;
     }
     .hero-role {
-      font-size: 15.5px; color: var(--accent); font-weight: 700; margin-top: 10px;
+      font-size: 14.5px; color: var(--accent); font-weight: 700; margin-top: 8px; line-height: 1.45;
     }
     .hero-bio {
-      color: var(--text-soft); font-size: 15.5px; margin-top: 14px; max-width: 640px; line-height: 1.75;
+      color: var(--text-soft); font-size: 15.5px; max-width: 660px; line-height: 1.8;
+    }
+    @media (max-width: 640px) {
+      .hero { min-height: calc(76svh - 60px); padding: 16px 0 8px; gap: 20px; }
+      .hero-head-row { gap: 16px; }
+      .hero-avatar { width: 82px; height: 82px; font-size: 26px; }
+      .hero-role { font-size: 13.5px; margin-top: 5px; }
+    }
+
+    /* Animated Down-Arrow Scroll Cue (Fades out on scroll) */
+    .scroll-cue {
+      margin-top: 26px;
+      align-self: center;
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      display: inline-grid; place-items: center;
+      cursor: pointer; background: transparent;
+      transition: opacity .45s ease, transform .45s ease, border-color .2s, color .2s;
+      animation: cueBob 2s ease-in-out infinite;
+    }
+    .scroll-cue:hover { border-color: var(--line-strong); color: var(--text); }
+    .scroll-cue.is-hidden {
+      opacity: 0; transform: translateY(12px); pointer-events: none;
+    }
+    @keyframes cueBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(7px); }
     }
     .hero-actions {
       display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px;
@@ -520,8 +577,8 @@
         overflow-x: auto;
         scroll-snap-type: x mandatory;
         gap: 16px;
-        margin: -14px -18px -28px;
-        padding: 22px 24px 40px;
+        margin: -16px -18px -38px;
+        padding: 24px 24px 54px;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
       }
@@ -559,13 +616,13 @@
     .work-card.is-focused,
     .work-card:hover {
       border-color: var(--accent);
-      transform: translateY(-6px) scale(1.018);
-      box-shadow: 0 22px 48px rgba(0, 0, 0, .14), 0 0 0 1px var(--accent-border);
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, .11), 0 0 0 1px var(--accent-border);
       z-index: 2;
     }
     [data-theme="dark"] .work-card.is-focused,
     [data-theme="dark"] .work-card:hover {
-      box-shadow: 0 24px 56px rgba(0, 0, 0, .55), 0 0 28px rgba(251, 191, 36, .14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .48), 0 0 22px rgba(251, 191, 36, .14);
     }
     .work-card.is-focused::after,
     .work-card:hover::after { opacity: 1; }
@@ -624,7 +681,7 @@
     }
     .work-ext { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
-    /* ── Schedule (Open Non-Card Google Calendar) ───── */
+    /* ── Custom Editorial Synced Calendar (Google ICS) ── */
     .cal-toolbar {
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap;
@@ -633,12 +690,126 @@
     .legend-dot {
       display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px;
     }
-    .cal-frame-wrap {
-      width: 100%; height: 560px; border-radius: 12px; overflow: hidden;
-      border: 1px solid var(--line); background: #ffffff;
+    .cal-switch {
+      position: relative; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--line);
     }
-    @media (max-width: 600px) { .cal-frame-wrap { height: 460px; } }
-    .cal-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .cal-switch-slider {
+      position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 999px;
+      background: var(--surface); box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+      transition: transform .36s cubic-bezier(.22, 1, .36, 1), width .36s cubic-bezier(.22, 1, .36, 1);
+      pointer-events: none; z-index: 0;
+    }
+    .cal-switch-btn {
+      position: relative; z-index: 1; padding: 6px 14px; border-radius: 999px;
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12.5px; font-weight: 700; cursor: pointer; transition: color .22s;
+    }
+    .cal-switch-btn.active { color: var(--text); }
+
+    .cal-nav-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .cal-month-label {
+      font-size: clamp(18px, 3vw, 22px); font-weight: 800; letter-spacing: -.02em;
+    }
+    .cal-nav-btns { display: inline-flex; align-items: center; gap: 6px; }
+    .cal-nav-btn {
+      height: 32px; min-width: 32px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: transparent; color: var(--text);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-grid; place-items: center; transition: background .18s, border-color .18s;
+    }
+    .cal-nav-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center; padding: 10px 0 6px;
+      font-size: 11.5px; font-weight: 700; color: var(--muted);
+    }
+    .cal-days {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cal-day {
+      min-height: 58px; padding: 6px 4px; border-radius: 12px;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-family: inherit; transition: background .18s, border-color .18s, transform .18s;
+    }
+    .cal-day:hover { background: var(--surface-2); }
+    .cal-day.is-other-month { opacity: .28; }
+    .cal-day.is-today .cal-day-num {
+      background: var(--text); color: var(--bg);
+    }
+    .cal-day.is-selected {
+      background: var(--surface); border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .06);
+    }
+    .cal-day-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    }
+    .cal-day-dots {
+      display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap;
+      min-height: 8px;
+    }
+    .cal-dot-busy {
+      width: 6px; height: 6px; border-radius: 50%; background: #ef4444;
+    }
+    .cal-dot-open {
+      width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); opacity: .65;
+    }
+    .cal-day-tag {
+      font-size: 10px; font-weight: 700; color: #ef4444;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      padding: 0 3px;
+    }
+    @media (max-width: 520px) {
+      .cal-day { min-height: 50px; padding: 5px 2px; }
+      .cal-day-tag { display: none; }
+    }
+
+    .cal-day-detail {
+      margin-top: 10px; padding: 16px 0 4px;
+      border-top: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .cal-detail-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .cal-detail-date { font-size: 15px; font-weight: 800; }
+    .cal-event-list { display: flex; flex-direction: column; gap: 8px; }
+    .cal-event-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+    }
+    .cal-event-row:last-child { border-bottom: none; }
+    .cal-event-time {
+      font-size: 12px; font-weight: 800; color: var(--accent);
+      white-space: nowrap; min-width: 96px;
+    }
+    .cal-event-title { font-weight: 700; color: var(--text); flex: 1; }
+    .cal-empty-msg { font-size: 13.5px; color: var(--emerald); font-weight: 600; }
+
+    .cal-agenda-list {
+      display: flex; flex-direction: column; border-top: 1px solid var(--line);
+    }
+    .cal-agenda-item {
+      display: flex; align-items: baseline; gap: 14px; padding: 13px 0;
+      border-bottom: 1px solid var(--line); font-size: 13.5px;
+    }
+    .cal-agenda-date {
+      font-size: 12.5px; font-weight: 800; color: var(--muted); min-width: 102px; flex-shrink: 0;
+    }
+    .cal-agenda-time {
+      font-size: 12px; font-weight: 700; color: var(--accent); min-width: 92px; flex-shrink: 0;
+    }
+    .cal-agenda-title { font-weight: 700; color: var(--text); flex: 1; }
+    @media (max-width: 520px) {
+      .cal-agenda-item { flex-wrap: wrap; gap: 4px 10px; }
+    }
 
     /* ── Booking Details (Open Editorial Non-Card Style inside Drawer) ── */
     .booking-grid {
@@ -861,11 +1032,9 @@
   </style>
 </head>
 <body>
-  <div class="scroll-progress" id="scrollProgress"></div>
-
-  <!-- Floating Expandable Glass Navigation (Pure Icons, Name-Only Brand) -->
-  <header class="nav">
-    <div class="nav-inner">
+  <!-- Floating Glass Navigation (Collapses to Right Breathing Orb on Scroll) -->
+  <header class="nav" id="topNav">
+    <div class="nav-inner" id="topNavInner">
       <a href="#top" class="nav-brand">
         <span class="nav-brand-dot"></span>
         <span id="navBrandName"></span>
@@ -874,42 +1043,41 @@
         <!-- 3 Pure-Icon Contact / Social Links (WeChat, Bilibili, Xiaohongshu) -->
         <div class="nav-socials" id="navSocials"></div>
 
-        <!-- Expandable Pure-Icon Toolbar (Sliders -> Lang / Theme / Cue Monitor) -->
-        <div class="expand-bar" id="expandBar">
-          <button type="button" class="expand-toggle magnetic" id="expandToggleBtn" aria-expanded="false" aria-label="Tools" title="工具">
-            <svg class="ui-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-          </button>
-          <div class="expand-items" id="expandItems">
-            <button type="button" class="icon-circle magnetic" id="langToggleBtn" title="Switch Language">日</button>
-            <button type="button" class="icon-circle magnetic" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
-            <a href="/monitor.html" class="icon-circle magnetic" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
-              <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
-            </a>
-          </div>
-        </div>
-
         <!-- Pure Circular Hamburger Menu Button (Zero Text) -->
         <button type="button" class="nav-menu-btn magnetic" id="menuDrawerBtn" aria-label="Menu" title="预约与详细说明">
           <span class="burger"><i></i><i></i></span>
         </button>
       </div>
+
+      <!-- Collapsed Breathing Light Orb Button (Custom Studio Aperture Glyph) -->
+      <button type="button" class="nav-orb-btn" id="navOrbBtn" aria-label="Expand Navigation" title="展开导航">
+        <svg class="ui-svg" style="width:20px;height:20px;" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.5" stroke-width="1.5"/>
+          <path d="M12 6.5 L14.8 12 L12 17.5 L9.2 12 Z" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
     </div>
   </header>
 
   <main class="wrap" id="top">
-    <!-- 1. Open Editorial Hero (First Screen: Personal Intro Only) -->
+    <!-- 1. Open Editorial Hero (First Screen: Avatar + Name/Role Side-by-Side, Bio Below, Animated Down Arrow) -->
     <section class="hero reveal">
-      <div class="hero-top">
+      <div class="hero-head-row">
         <div class="hero-avatar" id="heroAvatar">AC</div>
-        <div>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="hero-head-meta">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <h1 class="hero-name" id="heroName"></h1>
             <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">编辑简介</button>
           </div>
           <div class="hero-role" id="heroRole"></div>
-          <p class="hero-bio" id="heroBio"></p>
         </div>
       </div>
+      <p class="hero-bio" id="heroBio"></p>
+
+      <!-- Animated Down-Arrow Scroll Cue (Fades out on scroll) -->
+      <a href="#works" class="scroll-cue" id="scrollCue" aria-label="Scroll down">
+        <svg class="ui-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </a>
     </section>
 
     <!-- 2. Portfolio / Spotlight Focus Cards -->
@@ -946,9 +1114,10 @@
           <div class="sec-kicker">AVAILABILITY</div>
           <h2 class="sec-title" id="scheduleTitle"></h2>
         </div>
-        <div class="filter-row" id="calViewSwitch">
-          <button type="button" class="filter-btn active magnetic" data-mode="MONTH" id="calMonthBtn"></button>
-          <button type="button" class="filter-btn magnetic" data-mode="AGENDA" id="calAgendaBtn"></button>
+        <div class="cal-switch" id="calViewSwitch">
+          <span class="cal-switch-slider" id="calSwitchSlider" aria-hidden="true"></span>
+          <button type="button" class="cal-switch-btn active" data-mode="MONTH" id="calMonthBtn"></button>
+          <button type="button" class="cal-switch-btn" data-mode="AGENDA" id="calAgendaBtn"></button>
         </div>
       </div>
 
@@ -989,7 +1158,7 @@
     <a href="#schedule" class="btn btn-primary magnetic floating-cta-btn" id="btnViewSchedule"></a>
   </div>
 
-  <!-- Top-Right Slide-Over Glass Menu Drawer (Equipment + Booking Guide + Temporary Booking Form) -->
+  <!-- Top-Right Slide-Over Glass Menu Drawer (Tools + Equipment + Booking Guide + Temporary Booking Form) -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="menuDrawer" aria-hidden="true">
     <div class="drawer-head">
@@ -998,11 +1167,20 @@
         <button type="button" class="drawer-tab active" id="drawerTabGuide" data-pane="guide"></button>
         <button type="button" class="drawer-tab" id="drawerTabInquiry" data-pane="inquiry"></button>
       </div>
-      <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
-      <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
+      <div class="drawer-head-right">
+        <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
+        <button type="button" class="icon-circle" id="langToggleBtn" title="Switch Language">日</button>
+        <button type="button" class="icon-circle" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
+        <a href="/monitor.html" class="icon-circle" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
+          <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
+      </div>
     </div>
 
     <div class="drawer-body">
+      <div class="drawer-panes-viewport">
+        <div class="drawer-panes-track" id="drawerPanesTrack">
       <!-- Pane 1: Equipment + Booking Guide & Rates (Open Non-Card Editorial Style) -->
       <div class="drawer-pane active" id="drawerPaneGuide">
         <div>
@@ -1093,6 +1271,8 @@
           </form>
         </div>
       </div>
+        </div>
+      </div>
 
       <!-- Drawer Quick Navigation -->
       <div class="drawer-quick-links">
@@ -1150,12 +1330,43 @@
     </div>
   </div>
 
+  <!-- Admin Password Login Modal (Masked Password Input) -->
+  <div class="modal-overlay" id="adminLoginModal">
+    <div class="modal-box" style="max-width:360px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:16px;font-weight:800;">管理员验证</h3>
+        <button type="button" id="adminLoginClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <form id="adminLoginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="modal-field">
+          <label for="adminKeyInput">管理员密钥</label>
+          <input type="password" id="adminKeyInput" placeholder="请输入管理员密码" autocomplete="current-password" required>
+        </div>
+        <p id="adminLoginErr" style="font-size:12.5px;color:#dc2626;min-height:16px;"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="adminLoginCancel" style="height:36px;padding:0 14px;">取消</button>
+          <button type="submit" class="btn btn-primary" id="adminLoginSubmit" style="height:36px;padding:0 16px;">进入管理</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Edit Profile Modal (Admin, no redeploy needed) -->
   <div class="modal-overlay" id="profileModal">
     <div class="modal-box">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <h3 style="font-size:17px;font-weight:800;">✏️ 编辑个人简介（免部署实时生效）</h3>
         <button type="button" id="profileModalClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <div class="modal-field">
+        <label>头像</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div id="pAvatarPreview" style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:1px solid var(--line-strong);background:var(--surface-2);display:grid;place-items:center;font-weight:800;flex-shrink:0;"></div>
+          <input type="file" id="pAvatarFile" accept="image/*" style="display:none;">
+          <button type="button" class="upload-video-btn" id="pAvatarUploadBtn" style="height:34px;">上传更换头像</button>
+          <span id="pAvatarStatus" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+        <input type="hidden" id="pAvatarUrl">
       </div>
       <div class="modal-row-2">
         <div class="modal-field">
@@ -1913,11 +2124,19 @@
       }
     });
 
-    // Profile inline edit modal (no redeploy needed)
+    // Profile inline edit modal (no redeploy needed, supports avatar upload)
+    function updateProfileAvatarPreview(url) {
+      const el = $('pAvatarPreview');
+      if (!el) return;
+      if (url) el.innerHTML = `<img src="${esc(url)}" alt="avatar" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      else el.textContent = PROFILE_CONFIG.avatarText || 'AC';
+    }
+
     function openProfileModal() {
       const zh = PROFILE_CONFIG.i18n.zh;
       const ja = PROFILE_CONFIG.i18n.ja;
       const p = profileOverrides || {};
+      const curAvatar = p.avatarUrl || PROFILE_CONFIG.avatarUrl || '';
       $('pNameZh').value = p.nameZh || zh.name;
       $('pNameJa').value = p.nameJa || ja.name;
       $('pRoleZh').value = p.roleZh || zh.role;
@@ -1927,6 +2146,10 @@
       $('pStatusZh').value = p.statusZh || zh.status;
       $('pStatusJa').value = p.statusJa || ja.status;
       $('pWechatId').value = p.wechatId || PROFILE_CONFIG.contactCopyValue;
+      $('pAvatarUrl').value = curAvatar;
+      $('pAvatarStatus').textContent = '';
+      $('pAvatarFile').value = '';
+      updateProfileAvatarPreview(curAvatar);
       $('profileModalErr').textContent = '';
       $('profileModal').classList.add('open');
     }
@@ -1935,6 +2158,51 @@
     $('profileModalClose').addEventListener('click', closeProfileModal);
     $('profileModalCancel').addEventListener('click', closeProfileModal);
     $('profileModal').addEventListener('click', e => { if (e.target === $('profileModal')) closeProfileModal(); });
+
+    $('pAvatarUploadBtn').addEventListener('click', () => $('pAvatarFile').click());
+    $('pAvatarFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const st = $('pAvatarStatus');
+      const btn = $('pAvatarUploadBtn');
+      btn.disabled = true;
+      st.textContent = '压缩并上传中...';
+      try {
+        // Resize to max 512x512 square/fit JPEG on canvas so avatar is super crisp & fast
+        const blob = await new Promise((resolve, reject) => {
+          const img = new Image();
+          const objUrl = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(objUrl);
+            const maxDim = 512;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            c.toBlob(b => b ? resolve(b) : reject(new Error('图片处理失败')), 'image/jpeg', 0.88);
+          };
+          img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('无法读取图片')); };
+          img.src = objUrl;
+        });
+
+        const res = await fetch('/api/profile/avatar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg', 'X-Admin-Key': adminKey },
+          body: blob
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.avatarUrl) throw new Error(data.error || '头像上传失败');
+        $('pAvatarUrl').value = data.avatarUrl;
+        updateProfileAvatarPreview(data.avatarUrl);
+        st.textContent = '✓ 已上传，点下方保存生效';
+      } catch (err) {
+        st.textContent = '❌ ' + (err.message || '上传失败');
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     $('profileModalSave').addEventListener('click', async () => {
       const payload = {
@@ -1946,7 +2214,8 @@
         bioJa: $('pBioJa').value.trim(),
         statusZh: $('pStatusZh').value.trim(),
         statusJa: $('pStatusJa').value.trim(),
-        wechatId: $('pWechatId').value.trim()
+        wechatId: $('pWechatId').value.trim(),
+        avatarUrl: $('pAvatarUrl').value.trim()
       };
       $('profileModalErr').textContent = '';
       try {
@@ -2011,7 +2280,51 @@
       }
     });
 
-    $('worksAdminBtn').addEventListener('click', async () => {
+    function openAdminLoginModal() {
+      $('adminKeyInput').value = '';
+      $('adminLoginErr').textContent = '';
+      $('adminLoginModal').classList.add('open');
+      setTimeout(() => $('adminKeyInput').focus(), 40);
+    }
+    function closeAdminLoginModal() {
+      $('adminLoginModal').classList.remove('open');
+      $('adminKeyInput').value = '';
+    }
+    $('adminLoginClose').addEventListener('click', closeAdminLoginModal);
+    $('adminLoginCancel').addEventListener('click', closeAdminLoginModal);
+    $('adminLoginModal').addEventListener('click', e => { if (e.target === $('adminLoginModal')) closeAdminLoginModal(); });
+
+    $('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const trimmed = $('adminKeyInput').value.trim();
+      if (!trimmed) return;
+      const btn = $('adminLoginSubmit');
+      const errEl = $('adminLoginErr');
+      btn.disabled = true;
+      errEl.textContent = '';
+      try {
+        const res = await fetch('/api/admin/verify', {
+          method: 'POST',
+          headers: { 'X-Admin-Key': trimmed }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || '管理员密钥不正确';
+          return;
+        }
+        adminKey = trimmed;
+        isAdmin = true;
+        closeAdminLoginModal();
+        updateAdminUI();
+        showToast('✓ 验证通过，已进入管理模式');
+      } catch {
+        errEl.textContent = '网络异常，无法验证管理员密钥';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('worksAdminBtn').addEventListener('click', () => {
       if (isAdmin) {
         isAdmin = false;
         adminKey = '';
@@ -2020,26 +2333,7 @@
         showToast('已退出管理员模式');
         return;
       }
-      const key = prompt('请输入管理员密钥（ADMIN_KEY）：');
-      if (!key) return;
-      const trimmed = key.trim();
-      try {
-        const res = await fetch('/api/admin/verify', {
-          method: 'POST',
-          headers: { 'X-Admin-Key': trimmed }
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showToast('❌ ' + (data.error || '管理员密钥不正确'));
-          return;
-        }
-        adminKey = trimmed;
-        isAdmin = true;
-        updateAdminUI();
-        showToast('✓ 验证通过，已进入管理模式');
-      } catch {
-        showToast('❌ 网络异常，无法验证管理员密钥');
-      }
+      openAdminLoginModal();
     });
 
     function openWorkModal(work = null) {
@@ -2661,28 +2955,208 @@
       observeReveals();
     }
 
-    function renderCalendar() {
-      const mount = $('calendarMount');
-      const rawUrl = (PROFILE_CONFIG.calendarEmbedUrl || '').trim();
-      let iframeUrl = rawUrl;
-      try {
-        const u = new URL(rawUrl);
-        u.searchParams.set('mode', calMode);
-        u.searchParams.set('hl', currentLang === 'ja' ? 'ja' : 'zh-CN');
-        u.searchParams.set('showTitle', '0');
-        u.searchParams.set('showPrint', '0');
-        u.searchParams.set('showCalendars', '0');
-        iframeUrl = u.toString();
-      } catch {}
+    // ── Custom Editorial Synced Calendar (Google ICS via /api/calendar) ──
+    let calendarEvents = [];
+    let calendarLoaded = false;
+    let calendarError = '';
+    const todayTokyoStr = () => {
+      const now = new Date();
+      const jst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000);
+      const pad = n => String(n).padStart(2, '0');
+      return `${jst.getFullYear()}-${pad(jst.getMonth() + 1)}-${pad(jst.getDate())}`;
+    };
+    const initToday = todayTokyoStr();
+    let calViewYear = Number(initToday.slice(0, 4));
+    let calViewMonth = Number(initToday.slice(5, 7)) - 1; // 0-indexed
+    let calSelectedDate = initToday;
 
-      $('calOpenLink').href = iframeUrl;
-      mount.innerHTML = `<div class="cal-frame-wrap"><iframe src="${esc(iframeUrl)}" title="Google Calendar Schedule" loading="lazy"></iframe></div>`;
+    async function loadCalendarEvents() {
+      try {
+        const res = await fetch(`/api/calendar?t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && Array.isArray(data.events)) {
+          calendarEvents = data.events;
+          calendarLoaded = true;
+          calendarError = '';
+        } else {
+          calendarError = data.error || '日历同步暂不可用';
+        }
+      } catch {
+        calendarError = '网络异常，暂无法同步 Google 日历';
+      }
+      renderCalendar();
     }
 
-    $('calViewSwitch').querySelectorAll('.filter-btn').forEach(btn => {
+    function getEventsForDate(ymd) {
+      return calendarEvents.filter(ev => ev.startDate <= ymd && ev.endDate >= ymd);
+    }
+
+    function updateCalSwitchSlider() {
+      const slider = $('calSwitchSlider');
+      const activeBtn = document.querySelector('#calViewSwitch .cal-switch-btn.active');
+      if (!slider || !activeBtn || !activeBtn.offsetWidth) return;
+      slider.style.width = activeBtn.offsetWidth + 'px';
+      slider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+
+    function formatEventTime(ev, isJa) {
+      if (ev.allDay) return isJa ? '終日' : '全天';
+      if (ev.startTime && ev.endTime) return `${ev.startTime} - ${ev.endTime}`;
+      return ev.startTime || (isJa ? '予定あり' : '已有安排');
+    }
+
+    function renderCalendar() {
+      const mount = $('calendarMount');
+      const isJa = currentLang === 'ja';
+      const rawUrl = (PROFILE_CONFIG.calendarEmbedUrl || '').trim();
+      $('calOpenLink').href = rawUrl;
+      requestAnimationFrame(updateCalSwitchSlider);
+
+      const today = todayTokyoStr();
+
+      if (calMode === 'AGENDA') {
+        const upcoming = calendarEvents.filter(ev => ev.endDate >= today).slice(0, 40);
+        if (!calendarLoaded && !calendarError) {
+          mount.innerHTML = `<p style="font-size:13.5px;color:var(--muted);padding:18px 0;">${isJa ? 'スケジュールを同期中...' : '正在同步 Google 日历档期...'}</p>`;
+          return;
+        }
+        if (calendarError && !calendarEvents.length) {
+          mount.innerHTML = `<p style="font-size:13.5px;color:var(--muted);padding:18px 0;">${esc(calendarError)}</p>`;
+          return;
+        }
+        if (!upcoming.length) {
+          mount.innerHTML = `<p class="cal-empty-msg" style="padding:18px 0;">${isJa ? '今後の予定はありません（空きあり）' : '近期暂无已排满日程，均可预约'}</p>`;
+          return;
+        }
+        mount.innerHTML = `<div class="cal-agenda-list">${upcoming.map(ev => {
+          const dateLabel = ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} ~ ${ev.endDate.slice(5)}`;
+          return `
+            <div class="cal-agenda-item">
+              <span class="cal-agenda-date">${esc(dateLabel)}</span>
+              <span class="cal-agenda-time">${esc(formatEventTime(ev, isJa))}</span>
+              <span class="cal-agenda-title">${esc(ev.summary)}</span>
+            </div>
+          `;
+        }).join('')}</div>`;
+        return;
+      }
+
+      // MONTH VIEW (Monday-first, matching Google Calendar Asia/Tokyo)
+      const weekdays = isJa
+        ? ['月', '火', '水', '木', '金', '土', '日']
+        : ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      const monthTitle = `${calViewYear}年${calViewMonth + 1}月`;
+
+      const firstOfMonth = new Date(calViewYear, calViewMonth, 1);
+      const startOffset = (firstOfMonth.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+      const gridStart = new Date(calViewYear, calViewMonth, 1 - startOffset);
+      const pad = n => String(n).padStart(2, '0');
+      const toYmd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+      const cells = [];
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const ymd = toYmd(d);
+        const inMonth = d.getMonth() === calViewMonth;
+        const evs = getEventsForDate(ymd);
+        const isToday = ymd === today;
+        const isSelected = ymd === calSelectedDate;
+        const isFutureOrToday = ymd >= today;
+        const cls = [
+          'cal-day',
+          !inMonth ? 'is-other-month' : '',
+          isToday ? 'is-today' : '',
+          isSelected ? 'is-selected' : '',
+          evs.length ? 'is-busy' : ''
+        ].filter(Boolean).join(' ');
+
+        const firstEv = evs[0];
+        const shortTag = firstEv ? (firstEv.allDay ? firstEv.summary : (firstEv.startTime || firstEv.summary)) : '';
+        cells.push(`
+          <button type="button" class="${cls}" data-ymd="${ymd}">
+            <span class="cal-day-num">${d.getDate()}</span>
+            <span class="cal-day-dots">
+              ${evs.length
+                ? evs.slice(0, 3).map(() => '<span class="cal-dot-busy"></span>').join('')
+                : (inMonth && isFutureOrToday ? '<span class="cal-dot-open"></span>' : '')}
+            </span>
+            ${shortTag ? `<span class="cal-day-tag">${esc(shortTag)}</span>` : ''}
+          </button>
+        `);
+      }
+
+      const selEvents = getEventsForDate(calSelectedDate);
+      const bookBtnLabel = isJa ? 'この日を仮予約 →' : '预约这一天 →';
+      const detailHtml = `
+        <div class="cal-day-detail">
+          <div class="cal-detail-head">
+            <span class="cal-detail-date">${esc(calSelectedDate)}</span>
+            <button type="button" class="filter-btn" id="calBookSelectedBtn" style="background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">${esc(bookBtnLabel)}</button>
+          </div>
+          ${selEvents.length
+            ? `<div class="cal-event-list">${selEvents.map(ev => `
+                <div class="cal-event-row">
+                  <span class="cal-event-time">${esc(formatEventTime(ev, isJa))}</span>
+                  <span class="cal-event-title">${esc(ev.summary)}</span>
+                </div>
+              `).join('')}</div>`
+            : `<div class="cal-empty-msg">${isJa ? 'この日は現在空きがあります' : '该日暂无已约日程，可预约'}</div>`}
+        </div>
+      `;
+
+      mount.innerHTML = `
+        <div class="cal-nav-row">
+          <span class="cal-month-label">${esc(monthTitle)}</span>
+          <div class="cal-nav-btns">
+            <button type="button" class="cal-nav-btn" id="calPrevBtn" aria-label="Previous Month">‹</button>
+            <button type="button" class="cal-nav-btn" id="calTodayBtn">${isJa ? '今日' : '今天'}</button>
+            <button type="button" class="cal-nav-btn" id="calNextBtn" aria-label="Next Month">›</button>
+          </div>
+        </div>
+        <div class="cal-weekdays">${weekdays.map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="cal-days">${cells.join('')}</div>
+        ${detailHtml}
+      `;
+
+      $('calPrevBtn').addEventListener('click', () => {
+        calViewMonth--;
+        if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+        renderCalendar();
+      });
+      $('calNextBtn').addEventListener('click', () => {
+        calViewMonth++;
+        if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+        renderCalendar();
+      });
+      $('calTodayBtn').addEventListener('click', () => {
+        const td = todayTokyoStr();
+        calViewYear = Number(td.slice(0, 4));
+        calViewMonth = Number(td.slice(5, 7)) - 1;
+        calSelectedDate = td;
+        renderCalendar();
+      });
+      mount.querySelectorAll('.cal-day').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calSelectedDate = btn.dataset.ymd;
+          const y = Number(calSelectedDate.slice(0, 4));
+          const m = Number(calSelectedDate.slice(5, 7)) - 1;
+          if (y !== calViewYear || m !== calViewMonth) {
+            calViewYear = y;
+            calViewMonth = m;
+          }
+          renderCalendar();
+        });
+      });
+      $('calBookSelectedBtn').addEventListener('click', () => {
+        $('bkDate').value = calSelectedDate;
+        openMenuDrawer('inquiry');
+      });
+    }
+
+    $('calViewSwitch').querySelectorAll('.cal-switch-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         calMode = btn.dataset.mode;
-        $('calViewSwitch').querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        $('calViewSwitch').querySelectorAll('.cal-switch-btn').forEach(b => b.classList.toggle('active', b === btn));
         renderCalendar();
       });
     });
@@ -2709,8 +3183,9 @@
       $('heroBio').textContent = prof.bio;
       $('btnViewSchedule').innerHTML = `<span>${esc(t.btnViewSchedule)}</span>`;
 
-      if (PROFILE_CONFIG.avatarUrl) {
-        $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(prof.name)}">`;
+      const avatarSrc = (profileOverrides && profileOverrides.avatarUrl) || PROFILE_CONFIG.avatarUrl;
+      if (avatarSrc) {
+        $('heroAvatar').innerHTML = `<img src="${esc(avatarSrc)}" alt="${esc(prof.name)}">`;
       } else {
         $('heroAvatar').textContent = PROFILE_CONFIG.avatarText || 'AC';
       }
@@ -2817,24 +3292,10 @@
 
       $('footerText').textContent = `© ${new Date().getFullYear()} ${t.name} · ${t.footerSuffix}`;
       updateDrawerTabSlider();
+      updateCalSwitchSlider();
     }
 
-    // ── Expandable Top Toolbar ───────────────────────
-    const expandBar = $('expandBar');
-    const expandToggleBtn = $('expandToggleBtn');
-    expandToggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = expandBar.classList.toggle('open');
-      expandToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    document.addEventListener('click', (e) => {
-      if (expandBar.classList.contains('open') && !expandBar.contains(e.target)) {
-        expandBar.classList.remove('open');
-        expandToggleBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    // ── Top-Right Slide-Over Glass Menu Drawer ───────
+    // ── Top-Right Slide-Over Glass Menu Drawer (Horizontal Slide Panes) ──
     const menuDrawer = $('menuDrawer');
     const drawerBackdrop = $('drawerBackdrop');
 
@@ -2850,8 +3311,7 @@
       const isInquiry = pane === 'inquiry';
       $('drawerTabGuide').classList.toggle('active', !isInquiry);
       $('drawerTabInquiry').classList.toggle('active', isInquiry);
-      $('drawerPaneGuide').classList.toggle('active', !isInquiry);
-      $('drawerPaneInquiry').classList.toggle('active', isInquiry);
+      $('drawerPanesTrack').classList.toggle('show-inquiry', isInquiry);
       requestAnimationFrame(updateDrawerTabSlider);
     }
 
@@ -2883,12 +3343,44 @@
     $('drawerTabInquiry').addEventListener('click', () => setDrawerPane('inquiry'));
     $('drawerLinkWorks').addEventListener('click', closeMenuDrawer);
     $('drawerLinkSchedule').addEventListener('click', closeMenuDrawer);
-    window.addEventListener('resize', updateDrawerTabSlider);
+    window.addEventListener('resize', () => {
+      updateDrawerTabSlider();
+      updateCalSwitchSlider();
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && menuDrawer.classList.contains('open')) closeMenuDrawer();
     });
 
-    // ── Scroll-Reveal Story Observer & Progress Bar ──
+    // ── Scroll-Triggered Breathing Orb Nav + Down-Arrow Fade-Out ──
+    const topNav = $('topNav');
+    const scrollCue = $('scrollCue');
+    let navManualExpanded = false;
+
+    function updateNavAndCueOnScroll() {
+      const y = window.scrollY;
+      // 1. Fade out first-screen down-arrow once visitor scrolls down
+      if (scrollCue) {
+        scrollCue.classList.toggle('is-hidden', y > 60);
+      }
+      // 2. Collapse top navbar into right breathing orb after scrolling ~half a viewport
+      const threshold = Math.max(240, window.innerHeight * 0.48);
+      if (y < threshold * 0.72) {
+        navManualExpanded = false;
+        topNav.classList.remove('is-collapsed');
+      } else if (y > threshold && !navManualExpanded) {
+        topNav.classList.add('is-collapsed');
+      }
+    }
+
+    $('navOrbBtn').addEventListener('click', () => {
+      navManualExpanded = true;
+      topNav.classList.remove('is-collapsed');
+    });
+
+    window.addEventListener('scroll', updateNavAndCueOnScroll, { passive: true });
+    updateNavAndCueOnScroll();
+
+    // ── Scroll-Reveal Story Observer ──
     let revealObserver = null;
     function observeReveals() {
       const els = document.querySelectorAll('.reveal:not(.in-view)');
@@ -2914,13 +3406,6 @@
         }
       });
     }
-
-    window.addEventListener('scroll', () => {
-      const h = document.documentElement;
-      const max = Math.max(1, h.scrollHeight - h.clientHeight);
-      const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
-      $('scrollProgress').style.width = pct + '%';
-    }, { passive: true });
 
     // ── Magnetic Button Physics (Desktop fine pointer) ──
     function setupMagneticButtons() {
@@ -2952,6 +3437,7 @@
     loadProfileFromApi();
     loadBookingConfigFromApi();
     loadWorksFromApi();
+    loadCalendarEvents();
 
     // Register Service Worker for PWA offline caching
     if ('serviceWorker' in navigator) {

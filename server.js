@@ -1323,7 +1323,7 @@ app.get('/api/profile', async (req, res) => {
 
 app.put('/api/profile', adminOnly, async (req, res) => {
   try {
-    const fields = ['nameZh', 'nameJa', 'roleZh', 'roleJa', 'bioZh', 'bioJa', 'statusZh', 'statusJa', 'wechatId'];
+    const fields = ['nameZh', 'nameJa', 'roleZh', 'roleJa', 'bioZh', 'bioJa', 'statusZh', 'statusJa', 'wechatId', 'avatarUrl'];
     const update = { updatedAt: new Date().toISOString() };
     fields.forEach(k => {
       if (req.body[k] !== undefined) update[k] = String(req.body[k]).trim();
@@ -1343,6 +1343,167 @@ app.put('/api/profile', adminOnly, async (req, res) => {
     res.json(doc);
   } catch (e) {
     res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/profile/avatar — upload profile avatar image to GCS (admin)
+app.post(
+  '/api/profile/avatar',
+  adminOnly,
+  express.raw({ type: ['image/*', 'application/octet-stream'], limit: '6mb' }),
+  async (req, res) => {
+    try {
+      const buf = req.body;
+      if (!Buffer.isBuffer(buf) || !buf.length) {
+        return res.status(400).json({ error: '未收到图片数据' });
+      }
+      const rawType = (req.headers['content-type'] || 'image/jpeg').split(';')[0].trim().toLowerCase();
+      const mimeType = /^image\/(jpeg|jpg|png|webp|gif)$/.test(rawType) ? rawType : 'image/jpeg';
+      const ext = mimeType === 'image/png' ? 'png' : (mimeType === 'image/webp' ? 'webp' : 'jpg');
+      const bucket = getGcsBucket();
+
+      if (bucket) {
+        const token = await getGcpAccessToken();
+        const objectName = `avatars/avatar_${Date.now()}.${ext}`;
+        const upUrl = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+        const upRes = await fetch(upUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': mimeType,
+            'Cache-Control': 'public, max-age=31536000'
+          },
+          body: buf
+        });
+        if (!upRes.ok) {
+          const txt = await upRes.text();
+          throw new Error(`GCS 头像上传失败 (${upRes.status}): ${txt.slice(0, 140)}`);
+        }
+        const avatarUrl = `https://storage.googleapis.com/${encodeURIComponent(bucket)}/${objectName}`;
+        return res.json({ ok: true, avatarUrl });
+      }
+
+      // Fallback when GCS_BUCKET is not set (local dev): return compact data URL
+      const avatarUrl = `data:${mimeType};base64,${buf.toString('base64')}`;
+      res.json({ ok: true, avatarUrl });
+    } catch (e) {
+      res.status(500).json({ error: e.message || '头像上传失败' });
+    }
+  }
+);
+
+// ── Google Calendar Public ICS Sync API (custom styled calendar on homepage) ─
+const CALENDAR_ICS_URL = (process.env.GOOGLE_CALENDAR_ICS_URL || 'https://calendar.google.com/calendar/ical/accelr233%40gmail.com/public/basic.ics').trim();
+let calendarCache = { ts: 0, events: [] };
+
+function parseIcsDateToTokyo(rawVal, isDateOnly) {
+  const s = String(rawVal || '').trim();
+  const m = s.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+  if (!m) return null;
+  const [, Y, M, D, h, mi, se, isUtc] = m;
+  if (isDateOnly || h === undefined) {
+    return { date: `${Y}-${M}-${D}`, time: '', allDay: true };
+  }
+  if (isUtc) {
+    const utcMs = Date.UTC(Number(Y), Number(M) - 1, Number(D), Number(h), Number(mi), Number(se || 0));
+    // Asia/Tokyo is permanently UTC+9 (no DST)
+    const jst = new Date(utcMs + 9 * 3600 * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return {
+      date: `${jst.getUTCFullYear()}-${pad(jst.getUTCMonth() + 1)}-${pad(jst.getUTCDate())}`,
+      time: `${pad(jst.getUTCHours())}:${pad(jst.getUTCMinutes())}`,
+      allDay: false
+    };
+  }
+  return { date: `${Y}-${M}-${D}`, time: `${h}:${mi}`, allDay: false };
+}
+
+function shiftDateYmd(ymd, deltaDays) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+}
+
+function unescapeIcsText(str) {
+  return String(str || '')
+    .replace(/\\n/gi, ' ')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\')
+    .trim();
+}
+
+function parseIcsEvents(icsText) {
+  // Unfold RFC 5545 folded lines
+  const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, '');
+  const lines = unfolded.split(/\r?\n/);
+  const events = [];
+  let cur = null;
+
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') {
+      cur = {};
+    } else if (line === 'END:VEVENT') {
+      if (cur && cur.start) {
+        const allDay = cur.start.allDay;
+        let endDate = cur.end ? cur.end.date : cur.start.date;
+        if (allDay && cur.end && endDate > cur.start.date) {
+          // ICS DTEND for all-day events is exclusive
+          endDate = shiftDateYmd(endDate, -1);
+        }
+        if (endDate < cur.start.date) endDate = cur.start.date;
+        events.push({
+          id: cur.uid || `ev_${events.length}`,
+          summary: cur.summary || '已约 / 予定',
+          startDate: cur.start.date,
+          endDate,
+          allDay,
+          startTime: allDay ? '' : cur.start.time,
+          endTime: allDay ? '' : (cur.end ? cur.end.time : '')
+        });
+      }
+      cur = null;
+    } else if (cur) {
+      const idx = line.indexOf(':');
+      if (idx <= 0) continue;
+      const keyPart = line.slice(0, idx);
+      const val = line.slice(idx + 1);
+      const key = keyPart.split(';')[0].toUpperCase();
+      const isDateOnly = /VALUE=DATE\b/i.test(keyPart);
+      if (key === 'UID') cur.uid = val.trim();
+      else if (key === 'SUMMARY') cur.summary = unescapeIcsText(val);
+      else if (key === 'DTSTART') cur.start = parseIcsDateToTokyo(val, isDateOnly);
+      else if (key === 'DTEND') cur.end = parseIcsDateToTokyo(val, isDateOnly);
+    }
+  }
+
+  events.sort((a, b) => (a.startDate + a.startTime).localeCompare(b.startDate + b.startTime));
+  return events;
+}
+
+app.get('/api/calendar', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    const force = req.query.refresh === '1';
+    const now = Date.now();
+    if (!force && calendarCache.ts && (now - calendarCache.ts) < 120000) {
+      return res.json({ ok: true, events: calendarCache.events, cached: true });
+    }
+    const r = await fetch(CALENDAR_ICS_URL, {
+      cache: 'no-store',
+      headers: { 'User-Agent': 'DanceFilmingCueMonitor/1.0' }
+    });
+    if (!r.ok) throw new Error(`Google 日历读取失败 (${r.status})`);
+    const text = await r.text();
+    const events = parseIcsEvents(text);
+    calendarCache = { ts: now, events };
+    res.json({ ok: true, events, cached: false });
+  } catch (e) {
+    if (calendarCache.events.length) {
+      return res.json({ ok: true, events: calendarCache.events, stale: true });
+    }
+    res.status(502).json({ ok: false, error: e.message || '无法读取 Google 日历' });
   }
 });
 
