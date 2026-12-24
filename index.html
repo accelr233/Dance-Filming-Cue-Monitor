@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f6f2">
+  <meta name="theme-color" content="#f5f6fb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="舞蹈摄影主页">
@@ -20,58 +20,60 @@
     }());
   </script>
   <style>
-    /* ── Default: Bright Warm Editorial Studio Theme ── */
+    /* ── Palette D: Cool Frost & Indigo Violet (Light) ── */
     :root {
       color-scheme: light;
-      --bg: #f7f6f2;
-      --bg-grad-1: rgba(217, 119, 6, .07);
-      --bg-grad-2: rgba(5, 150, 105, .06);
+      --bg: #f5f6fb;
+      --bg-alt: #eaedf7;
+      --bg-grad-1: rgba(91, 76, 230, .07);
+      --bg-grad-2: rgba(14, 165, 164, .06);
       --surface: #ffffff;
-      --surface-2: #f1efe9;
-      --nav-bg: rgba(247, 246, 242, .84);
-      --line: rgba(24, 24, 27, .09);
-      --line-strong: rgba(24, 24, 27, .18);
-      --text: #18181b;
-      --text-soft: #3f3f46;
-      --muted: #71717a;
-      --accent: #d97706;
-      --accent-soft: rgba(217, 119, 6, .10);
-      --accent-border: rgba(217, 119, 6, .35);
-      --emerald: #059669;
-      --emerald-soft: rgba(5, 150, 105, .10);
-      --emerald-border: rgba(5, 150, 105, .28);
-      --shadow-sm: 0 2px 10px rgba(24, 24, 27, .04);
-      --shadow-md: 0 12px 32px rgba(24, 24, 27, .07);
+      --surface-2: #e7eaf6;
+      --nav-bg: rgba(245, 246, 251, .86);
+      --line: rgba(19, 22, 36, .09);
+      --line-strong: rgba(19, 22, 36, .18);
+      --text: #131624;
+      --text-soft: #3c4259;
+      --muted: #666d87;
+      --accent: #5b4ce6;
+      --accent-soft: rgba(91, 76, 230, .10);
+      --accent-border: rgba(91, 76, 230, .35);
+      --emerald: #0ea5a4;
+      --emerald-soft: rgba(14, 165, 164, .11);
+      --emerald-border: rgba(14, 165, 164, .30);
+      --shadow-sm: 0 2px 10px rgba(19, 22, 36, .04);
+      --shadow-md: 0 12px 32px rgba(19, 22, 36, .08);
       --radius: 18px;
       font-family: 'Inter', 'Noto Sans SC', 'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, sans-serif;
     }
 
-    /* ── Dark Theme Override ── */
+    /* ── Palette D: Cool Frost & Indigo Violet (Dark) ── */
     [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #0c0e13;
-      --bg-grad-1: rgba(251, 191, 36, .08);
-      --bg-grad-2: rgba(52, 211, 153, .07);
-      --surface: #141821;
-      --surface-2: #1c222e;
-      --nav-bg: rgba(12, 14, 19, .82);
+      --bg: #0b0d18;
+      --bg-alt: #111526;
+      --bg-grad-1: rgba(129, 140, 248, .09);
+      --bg-grad-2: rgba(45, 212, 191, .07);
+      --surface: #141829;
+      --surface-2: #1c2238;
+      --nav-bg: rgba(11, 13, 24, .84);
       --line: rgba(255, 255, 255, .09);
       --line-strong: rgba(255, 255, 255, .18);
-      --text: #f1f5f9;
-      --text-soft: #cbd5e1;
-      --muted: #94a3b8;
-      --accent: #fbbf24;
-      --accent-soft: rgba(251, 191, 36, .13);
-      --accent-border: rgba(251, 191, 36, .42);
-      --emerald: #34d399;
-      --emerald-soft: rgba(52, 211, 153, .12);
-      --emerald-border: rgba(52, 211, 153, .30);
-      --shadow-sm: 0 2px 12px rgba(0, 0, 0, .25);
-      --shadow-md: 0 16px 40px rgba(0, 0, 0, .42);
+      --text: #f1f3fa;
+      --text-soft: #cbd2ea;
+      --muted: #949bb8;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, .14);
+      --accent-border: rgba(129, 140, 248, .42);
+      --emerald: #2dd4bf;
+      --emerald-soft: rgba(45, 212, 191, .13);
+      --emerald-border: rgba(45, 212, 191, .32);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, .28);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, .48);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
     body {
       background:
         radial-gradient(920px 500px at 12% -8%, var(--bg-grad-1), transparent 60%),
@@ -100,16 +102,17 @@
       width: 100%; height: 54px;
       padding: 0 8px 0 18px;
       border-radius: 999px;
+      overflow: hidden;
       backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
       background: var(--nav-bg);
       border: 1px solid var(--line);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+      box-shadow: 0 8px 24px rgba(19, 22, 36, .06);
       display: flex; align-items: center; gap: 10px;
       min-width: 0; position: relative;
       transition:
-        width .45s cubic-bezier(.22, 1, .36, 1),
-        height .45s cubic-bezier(.22, 1, .36, 1),
-        padding .4s cubic-bezier(.22, 1, .36, 1),
+        width .42s cubic-bezier(.22, 1, .36, 1),
+        height .42s cubic-bezier(.22, 1, .36, 1),
+        padding .38s cubic-bezier(.22, 1, .36, 1),
         background .3s, border-color .3s, box-shadow .35s;
     }
     [data-theme="dark"] .nav-inner { box-shadow: 0 10px 30px rgba(0, 0, 0, .42); }
@@ -159,18 +162,17 @@
     }
     .nav.is-collapsed .nav-brand,
     .nav.is-collapsed .nav-right {
-      opacity: 0; pointer-events: none; transform: scale(.85);
-      position: absolute; visibility: hidden;
+      display: none;
     }
     .nav.is-collapsed .nav-orb-btn {
       opacity: 1; pointer-events: auto; transform: scale(1);
     }
     @keyframes navBreathe {
       0%, 100% {
-        box-shadow: 0 0 0 0 rgba(217, 119, 6, .34), 0 8px 22px rgba(0, 0, 0, .10);
+        box-shadow: 0 0 0 0 rgba(91, 76, 230, .34), 0 8px 22px rgba(19, 22, 36, .10);
       }
       50% {
-        box-shadow: 0 0 0 11px rgba(217, 119, 6, 0), 0 10px 28px rgba(217, 119, 6, .22);
+        box-shadow: 0 0 0 11px rgba(91, 76, 230, 0), 0 10px 28px rgba(91, 76, 230, .24);
       }
     }
     [data-theme="dark"] .nav.is-collapsed .nav-inner {
@@ -178,10 +180,10 @@
     }
     @keyframes navBreatheDark {
       0%, 100% {
-        box-shadow: 0 0 0 0 rgba(251, 191, 36, .38), 0 8px 26px rgba(0, 0, 0, .48);
+        box-shadow: 0 0 0 0 rgba(129, 140, 248, .40), 0 8px 26px rgba(0, 0, 0, .50);
       }
       50% {
-        box-shadow: 0 0 0 12px rgba(251, 191, 36, 0), 0 10px 30px rgba(251, 191, 36, .24);
+        box-shadow: 0 0 0 12px rgba(129, 140, 248, 0), 0 10px 30px rgba(129, 140, 248, .26);
       }
     }
 
@@ -300,9 +302,33 @@
       margin-left: auto;
       display: inline-flex; align-items: center; gap: 6px;
     }
-    .drawer-head-right .icon-circle {
-      width: 32px; height: 32px; background: var(--surface);
+    /* Expandable Pure-Icon Toolbar inside Drawer Header (next to Close button) */
+    .drawer-expand-bar {
+      display: inline-flex; align-items: center;
+      padding: 2px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-2);
+      transition: border-color .25s;
     }
+    .drawer-expand-bar.open { border-color: var(--line-strong); }
+    .drawer-expand-items {
+      display: inline-flex; align-items: center; gap: 4px;
+      max-width: 0; opacity: 0; overflow: hidden;
+      transition: max-width .4s cubic-bezier(.22,1,.36,1), opacity .25s ease, margin .32s ease;
+    }
+    .drawer-expand-bar.open .drawer-expand-items {
+      max-width: 126px; opacity: 1; margin-right: 4px; margin-left: 2px;
+    }
+    .drawer-expand-items .icon-circle {
+      width: 28px; height: 28px; background: var(--surface); border-color: transparent;
+      font-size: 11px; font-weight: 800;
+    }
+    .drawer-expand-toggle {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: none; background: var(--surface); color: var(--text);
+      cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
+      transition: transform .36s cubic-bezier(.22,1,.36,1);
+    }
+    .drawer-expand-bar.open .drawer-expand-toggle { transform: rotate(90deg); }
     .drawer-tabs {
       position: relative;
       display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
@@ -362,18 +388,33 @@
       background: var(--bg); flex-shrink: 0;
     }
 
-    /* ── Main Editorial Container (Non-Card Open Flow) ── */
+    /* ── Full-Bleed Alternating Color Bands (Zero Section Divider Lines) ── */
     .wrap {
-      max-width: 1080px; margin: 0 auto;
-      padding: 24px 24px 120px;
-      display: flex; flex-direction: column; gap: 84px;
+      width: 100%;
+      display: flex; flex-direction: column;
     }
-    @media (max-width: 640px) { .wrap { padding: 16px 18px 110px; gap: 64px; } }
-
-    /* Open Editorial Section Divider */
-    .editorial-sec {
-      border-top: 1px solid var(--line);
-      padding-top: 44px;
+    .page-band {
+      width: 100%;
+      padding: 68px 24px;
+      background: transparent;
+    }
+    .page-band.band-alt {
+      background: var(--bg-alt);
+    }
+    .page-band.band-hero {
+      padding: 20px 24px 36px;
+    }
+    .page-band.band-footer {
+      padding: 36px 24px 48px;
+    }
+    .band-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      .page-band { padding: 52px 18px; }
+      .page-band.band-hero { padding: 14px 18px 28px; }
+      .page-band.band-footer { padding: 30px 18px 42px; }
     }
 
     /* ── Hero Profile (Open Non-Card First-Screen Editorial) ── */
@@ -605,7 +646,7 @@
     .work-card::after {
       content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
       border-radius: inherit;
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 35%), rgba(251, 191, 36, .16), transparent 62%);
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 35%), rgba(91, 76, 230, .14), transparent 62%);
       opacity: 0; transition: opacity .3s ease;
     }
     .works-grid.has-focus .work-card:not(.is-focused) {
@@ -617,12 +658,12 @@
     .work-card:hover {
       border-color: var(--accent);
       transform: translateY(-5px) scale(1.015);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, .11), 0 0 0 1px var(--accent-border);
+      box-shadow: 0 12px 26px rgba(19, 22, 36, .11), 0 0 0 1px var(--accent-border);
       z-index: 2;
     }
     [data-theme="dark"] .work-card.is-focused,
     [data-theme="dark"] .work-card:hover {
-      box-shadow: 0 14px 32px rgba(0, 0, 0, .48), 0 0 22px rgba(251, 191, 36, .14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .50), 0 0 22px rgba(129, 140, 248, .16);
     }
     .work-card.is-focused::after,
     .work-card:hover::after { opacity: 1; }
@@ -772,9 +813,16 @@
     }
 
     .cal-day-detail {
-      margin-top: 10px; padding: 16px 0 4px;
+      margin-top: 12px; padding: 18px 0 4px;
       border-top: 1px solid var(--line);
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .cal-detail-cta {
+      display: flex; justify-content: center; padding-top: 6px;
+    }
+    .cal-detail-cta .btn {
+      height: 46px; padding: 0 34px; font-size: 15px;
+      box-shadow: 0 8px 22px rgba(19, 22, 36, .14);
     }
     .cal-detail-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -900,12 +948,11 @@
 
     footer {
       text-align: center; font-size: 12.5px; color: var(--muted);
-      padding-top: 26px; border-top: 1px solid var(--line);
     }
 
     /* Toast */
     .toast {
-      position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%) translateY(16px);
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
       background: #18181b; color: #f8fafc; border: 1px solid rgba(255,255,255,.15);
       padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
       opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100;
@@ -1060,105 +1107,111 @@
   </header>
 
   <main class="wrap" id="top">
-    <!-- 1. Open Editorial Hero (First Screen: Avatar + Name/Role Side-by-Side, Bio Below, Animated Down Arrow) -->
-    <section class="hero reveal">
-      <div class="hero-head-row">
-        <div class="hero-avatar" id="heroAvatar">AC</div>
-        <div class="hero-head-meta">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <h1 class="hero-name" id="heroName"></h1>
-            <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">编辑简介</button>
+    <!-- 1. Hero Band (Base BG) -->
+    <div class="page-band band-hero">
+      <section class="band-inner hero reveal">
+        <div class="hero-head-row">
+          <div class="hero-avatar" id="heroAvatar">AC</div>
+          <div class="hero-head-meta">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h1 class="hero-name" id="heroName"></h1>
+              <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">编辑简介</button>
+            </div>
+            <div class="hero-role" id="heroRole"></div>
           </div>
-          <div class="hero-role" id="heroRole"></div>
         </div>
-      </div>
-      <p class="hero-bio" id="heroBio"></p>
+        <p class="hero-bio" id="heroBio"></p>
 
-      <!-- Animated Down-Arrow Scroll Cue (Fades out on scroll) -->
-      <a href="#works" class="scroll-cue" id="scrollCue" aria-label="Scroll down">
-        <svg class="ui-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </a>
-    </section>
+        <!-- Animated Down-Arrow Scroll Cue (Fades out on scroll) -->
+        <a href="#works" class="scroll-cue" id="scrollCue" aria-label="Scroll down">
+          <svg class="ui-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+      </section>
+    </div>
 
-    <!-- 2. Portfolio / Spotlight Focus Cards -->
-    <section id="works" class="editorial-sec reveal">
-      <div class="sec-head">
-        <div>
-          <div class="sec-kicker">SHOWREEL & WORKS</div>
-          <h2 class="sec-title" id="worksTitle"></h2>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div class="filter-row" id="workFilters"></div>
-          <button type="button" class="filter-btn magnetic" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
-        </div>
-      </div>
-      <!-- Admin-only: Unified List Manager for Published Works + GCS Bucket Files -->
-      <div class="admin-mgr" id="adminWorksManager">
-        <div class="admin-mgr-head">
-          <div class="admin-mgr-tabs">
-            <button type="button" class="filter-btn active" id="mgrTabWorks">📋 已上线样片列表</button>
-            <button type="button" class="filter-btn" id="mgrTabGcs">☁️ GCS 存储桶文件</button>
-          </div>
-          <button type="button" class="filter-btn" id="mgrRefreshBtn">🔄 刷新列表</button>
-        </div>
-        <div class="admin-list" id="adminWorksList"></div>
-      </div>
-
-      <div class="works-grid" id="worksGrid"></div>
-    </section>
-
-    <!-- 3. Schedule (Open Non-Card Google Calendar) -->
-    <section id="schedule" class="editorial-sec reveal">
-      <div class="sec-head">
-        <div>
-          <div class="sec-kicker">AVAILABILITY</div>
-          <h2 class="sec-title" id="scheduleTitle"></h2>
-        </div>
-        <div class="cal-switch" id="calViewSwitch">
-          <span class="cal-switch-slider" id="calSwitchSlider" aria-hidden="true"></span>
-          <button type="button" class="cal-switch-btn active" data-mode="MONTH" id="calMonthBtn"></button>
-          <button type="button" class="cal-switch-btn" data-mode="AGENDA" id="calAgendaBtn"></button>
-        </div>
-      </div>
-
-      <div class="cal-card">
-        <div class="cal-toolbar">
-          <div class="cal-legend">
-            <span><i class="legend-dot" style="background:var(--emerald);"></i><span id="legendOpen"></span></span>
-            <span><i class="legend-dot" style="background:#ef4444;"></i><span id="legendBusy"></span></span>
-          </div>
-          <a id="calOpenLink" href="#" target="_blank" rel="noopener" class="work-ext"></a>
-        </div>
-        <div id="calendarMount"></div>
-      </div>
-    </section>
-
-    <!-- 4. Studio Tool Dock (Open Editorial List Rows) -->
-    <section id="tools" class="editorial-sec reveal">
-      <div class="tools-card">
-        <div class="sec-head" style="margin-bottom:0;">
+    <!-- 2. Portfolio Band (Alt BG) -->
+    <div class="page-band band-alt">
+      <section id="works" class="band-inner reveal">
+        <div class="sec-head">
           <div>
-            <div class="sec-kicker">ON-SET WORKFLOW</div>
-            <h2 class="sec-title" style="font-size:19px;" id="toolsTitle"></h2>
-            <p class="sec-sub" id="toolsSub"></p>
+            <div class="sec-kicker">SHOWREEL & WORKS</div>
+            <h2 class="sec-title" id="worksTitle"></h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="filter-row" id="workFilters"></div>
+            <button type="button" class="filter-btn magnetic" id="addWorkBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">＋ 添加样片</button>
           </div>
         </div>
-        <div class="tools-grid" id="toolsGrid"></div>
-      </div>
-    </section>
+        <!-- Admin-only: Unified List Manager for Published Works + GCS Bucket Files -->
+        <div class="admin-mgr" id="adminWorksManager">
+          <div class="admin-mgr-head">
+            <div class="admin-mgr-tabs">
+              <button type="button" class="filter-btn active" id="mgrTabWorks">📋 已上线样片列表</button>
+              <button type="button" class="filter-btn" id="mgrTabGcs">☁️ GCS 存储桶文件</button>
+            </div>
+            <button type="button" class="filter-btn" id="mgrRefreshBtn">🔄 刷新列表</button>
+          </div>
+          <div class="admin-list" id="adminWorksList"></div>
+        </div>
 
-    <footer class="reveal" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-      <span id="footerText"></span>
-      <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
-    </footer>
+        <div class="works-grid" id="worksGrid"></div>
+      </section>
+    </div>
+
+    <!-- 3. Schedule Band (Base BG) -->
+    <div class="page-band">
+      <section id="schedule" class="band-inner reveal">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">AVAILABILITY</div>
+            <h2 class="sec-title" id="scheduleTitle"></h2>
+          </div>
+          <div class="cal-switch" id="calViewSwitch">
+            <span class="cal-switch-slider" id="calSwitchSlider" aria-hidden="true"></span>
+            <button type="button" class="cal-switch-btn active" data-mode="MONTH" id="calMonthBtn"></button>
+            <button type="button" class="cal-switch-btn" data-mode="AGENDA" id="calAgendaBtn"></button>
+          </div>
+        </div>
+
+        <div class="cal-card">
+          <div class="cal-toolbar">
+            <div class="cal-legend">
+              <span><i class="legend-dot" style="background:var(--emerald);"></i><span id="legendOpen"></span></span>
+              <span><i class="legend-dot" style="background:#ef4444;"></i><span id="legendBusy"></span></span>
+            </div>
+            <a id="calOpenLink" href="#" target="_blank" rel="noopener" class="work-ext"></a>
+          </div>
+          <div id="calendarMount"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. Studio Tool Dock Band (Alt BG) -->
+    <div class="page-band band-alt">
+      <section id="tools" class="band-inner reveal">
+        <div class="tools-card">
+          <div class="sec-head" style="margin-bottom:0;">
+            <div>
+              <div class="sec-kicker">ON-SET WORKFLOW</div>
+              <h2 class="sec-title" style="font-size:22px;" id="toolsTitle"></h2>
+              <p class="sec-sub" id="toolsSub"></p>
+            </div>
+          </div>
+          <div class="tools-grid" id="toolsGrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5. Footer Band (Base BG) -->
+    <div class="page-band band-footer">
+      <footer class="band-inner reveal" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <span id="footerText"></span>
+        <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
+      </footer>
+    </div>
   </main>
 
-  <!-- Fixed Bottom-Center Schedule CTA (Always Accessible While Scrolling) -->
-  <div class="floating-cta-wrap">
-    <a href="#schedule" class="btn btn-primary magnetic floating-cta-btn" id="btnViewSchedule"></a>
-  </div>
-
-  <!-- Top-Right Slide-Over Glass Menu Drawer (Tools + Equipment + Booking Guide + Temporary Booking Form) -->
+  <!-- Top-Right Slide-Over Glass Menu Drawer (Expandable Tools + Equipment + Booking Guide + Provisional Booking Form) -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="menuDrawer" aria-hidden="true">
     <div class="drawer-head">
@@ -1169,11 +1222,18 @@
       </div>
       <div class="drawer-head-right">
         <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
-        <button type="button" class="icon-circle" id="langToggleBtn" title="Switch Language">日</button>
-        <button type="button" class="icon-circle" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
-        <a href="/monitor.html" class="icon-circle" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
-          <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
-        </a>
+        <div class="drawer-expand-bar" id="drawerExpandBar">
+          <div class="drawer-expand-items">
+            <button type="button" class="icon-circle" id="langToggleBtn" title="Switch Language">日</button>
+            <button type="button" class="icon-circle" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
+            <a href="/monitor.html" class="icon-circle" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
+              <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
+            </a>
+          </div>
+          <button type="button" class="drawer-expand-toggle" id="drawerExpandToggle" aria-expanded="false" aria-label="Tools" title="语言 / 主题 / 提词器">
+            <svg class="ui-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+        </div>
         <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
       </div>
     </div>
@@ -1223,10 +1283,10 @@
         </div>
       </div>
 
-      <!-- Pane 2: Temporary Booking Inquiry Form -->
+      <!-- Pane 2: Provisional Booking Inquiry Form -->
       <div class="drawer-pane" id="drawerPaneInquiry">
         <div class="info-card" id="inquiryCard" style="border-top:none;padding-top:4px;">
-          <h3 id="inquiryTitle"></h3>
+          <h3 id="inquiryTitle" style="font-size:24px;font-weight:800;letter-spacing:-.02em;"></h3>
           <p style="font-size:13px;color:var(--muted);" id="inquirySub"></p>
           <form id="inquiryForm" class="inquiry-grid">
             <div class="inquiry-field">
@@ -1572,7 +1632,7 @@
           pageTitle: 'Accelr · 东京录舞作品集与档期预约',
           navBrand: 'Accelr · 东京录舞',
           navWorks: '过往样片',
-          navSchedule: '预约档期',
+          navSchedule: '预约',
           navBooking: '预约说明',
           navCue: '提词器',
           langSwitchLabel: '日本語',
@@ -1593,8 +1653,8 @@
           playPlaceholderHint: '填入 BV号、Google Drive 链接或上传视频即可预览',
           openExternal: '原站打开 ↗',
           viewChannel: 'Bilibili ↗',
-          inquiryTitle: '临时预约',
-          inquirySub: '填写以下信息后点击提交，系统会自动整理并发送到我的邮箱（accelr233@gmail.com）',
+          inquiryTitle: '意向预约',
+          inquirySub: '暂定预约登记（仮予約），提交后将自动发送至我的邮箱，沟通确认细节后再正式锁档',
           lblBkDance: '舞蹈名字 *',
           phBkDance: '例：Love Live! / NMIXX - ...',
           lblBkTime: '预约日期与时段 *',
@@ -1611,9 +1671,9 @@
           phBkRefLink: '粘贴参考舞蹈或参考运镜视频链接（B站 / YouTube）',
           lblBkStoryboard: '分镜要求（选填）',
           phBkStoryboard: '如有特定切镜、特写、走位要求可写在这里',
-          bkSubmitBtn: '提交临时预约',
+          bkSubmitBtn: '提交意向预约',
           bkSubmitting: '发送中…',
-          scheduleTitle: '预约档期',
+          scheduleTitle: '预约',
           scheduleSub: '东京时间 (GMT+9) 实时同步，空白时段通常可约，具体请私信确认',
           calMonth: '月视图',
           calAgenda: '日程列表',
@@ -1621,7 +1681,7 @@
           legendBusy: '已标注 = 已约满 / 不可约',
           calOpenLink: '在 Google 日历中打开 ↗',
           bookingTitle: '预约详细说明',
-          bookingSub: '约拍前请先阅读计费标准与注意事项，确认无误后联系微信 Accelr 或提交临时预约',
+          bookingSub: '约拍前请先阅读计费标准与注意事项，确认无误后联系微信 Accelr 或提交意向预约',
           equipTitle: '拍摄设备',
           equipItems: [
             { label: '相机', val: 'Sony A7M5，Sony A7M4（支持双机位同步录制）' },
@@ -1682,7 +1742,7 @@
           pageTitle: 'あくせ · 東京ダンス撮影ポートフォリオ＆予約',
           navBrand: 'あくせ · 撮影予約',
           navWorks: '作品サンプル',
-          navSchedule: '予約スケジュール',
+          navSchedule: '予約',
           navBooking: 'ご予約案内',
           navCue: 'モニター',
           langSwitchLabel: '中文',
@@ -1723,7 +1783,7 @@
           phBkStoryboard: '寄りカットやフォーメーションのご希望があればご記入ください',
           bkSubmitBtn: '仮予約を送信する',
           bkSubmitting: '送信中…',
-          scheduleTitle: '予約スケジュール',
+          scheduleTitle: '予約',
           scheduleSub: '日本時間 (JST) でリアルタイム更新しています。空いている日時は基本的にご予約可能です',
           calMonth: '月表示',
           calAgenda: 'リスト表示',
@@ -2608,7 +2668,7 @@
       document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : '');
       localStorage.setItem('site-theme', t);
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0c0e13' : '#f7f6f2');
+      if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0b0d18' : '#f5f6fb');
       $('themeToggleBtn').innerHTML = t === 'dark' ? UI_ICONS.sun : UI_ICONS.moon;
       $('themeToggleBtn').title = t === 'dark' ? '切换浅色风格 / ライトモード' : '切换深色风格 / ダークモード';
     }
@@ -3086,12 +3146,11 @@
       }
 
       const selEvents = getEventsForDate(calSelectedDate);
-      const bookBtnLabel = isJa ? 'この日を仮予約 →' : '预约这一天 →';
+      const bookBtnLabel = isJa ? 'この日を仮予約する' : '预约这一天';
       const detailHtml = `
         <div class="cal-day-detail">
           <div class="cal-detail-head">
             <span class="cal-detail-date">${esc(calSelectedDate)}</span>
-            <button type="button" class="filter-btn" id="calBookSelectedBtn" style="background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);">${esc(bookBtnLabel)}</button>
           </div>
           ${selEvents.length
             ? `<div class="cal-event-list">${selEvents.map(ev => `
@@ -3101,6 +3160,9 @@
                 </div>
               `).join('')}</div>`
             : `<div class="cal-empty-msg">${isJa ? 'この日は現在空きがあります' : '该日暂无已约日程，可预约'}</div>`}
+          <div class="cal-detail-cta">
+            <button type="button" class="btn btn-primary magnetic" id="calBookSelectedBtn"><span>${esc(bookBtnLabel)}</span></button>
+          </div>
         </div>
       `;
 
@@ -3173,7 +3235,7 @@
       $('langToggleBtn').title = currentLang === 'ja' ? '切换为中文' : '日本語に切替';
       $('navCueBtn').title = currentLang === 'ja' ? 'キューモニター' : '提词器';
       $('drawerTabGuide').textContent = currentLang === 'ja' ? '料金・案内' : '预约说明';
-      $('drawerTabInquiry').textContent = currentLang === 'ja' ? '仮予約' : '临时预约';
+      $('drawerTabInquiry').textContent = currentLang === 'ja' ? '仮予約' : '意向预约';
       $('drawerLinkWorks').textContent = t.navWorks;
       $('drawerLinkSchedule').textContent = t.navSchedule;
       $('drawerLinkCue').textContent = currentLang === 'ja' ? 'キューモニター' : '提词器';
@@ -3181,7 +3243,6 @@
       $('heroName').textContent = prof.name;
       $('heroRole').textContent = prof.role;
       $('heroBio').textContent = prof.bio;
-      $('btnViewSchedule').innerHTML = `<span>${esc(t.btnViewSchedule)}</span>`;
 
       const avatarSrc = (profileOverrides && profileOverrides.avatarUrl) || PROFILE_CONFIG.avatarUrl;
       if (avatarSrc) {
@@ -3351,10 +3412,26 @@
       if (e.key === 'Escape' && menuDrawer.classList.contains('open')) closeMenuDrawer();
     });
 
+    // ── Expandable Pure-Icon Toolbar inside Drawer Header ──
+    const drawerExpandBar = $('drawerExpandBar');
+    const drawerExpandToggle = $('drawerExpandToggle');
+    drawerExpandToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = drawerExpandBar.classList.toggle('open');
+      drawerExpandToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (drawerExpandBar.classList.contains('open') && !drawerExpandBar.contains(e.target)) {
+        drawerExpandBar.classList.remove('open');
+        drawerExpandToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
     // ── Scroll-Triggered Breathing Orb Nav + Down-Arrow Fade-Out ──
     const topNav = $('topNav');
     const scrollCue = $('scrollCue');
     let navManualExpanded = false;
+    let navExpandedAtY = 0;
 
     function updateNavAndCueOnScroll() {
       const y = window.scrollY;
@@ -3367,13 +3444,20 @@
       if (y < threshold * 0.72) {
         navManualExpanded = false;
         topNav.classList.remove('is-collapsed');
-      } else if (y > threshold && !navManualExpanded) {
+      } else if (navManualExpanded) {
+        // After manually tapping the orb to expand, scrolling >80px again automatically re-collapses it
+        if (Math.abs(y - navExpandedAtY) > 80) {
+          navManualExpanded = false;
+          topNav.classList.add('is-collapsed');
+        }
+      } else if (y > threshold) {
         topNav.classList.add('is-collapsed');
       }
     }
 
     $('navOrbBtn').addEventListener('click', () => {
       navManualExpanded = true;
+      navExpandedAtY = window.scrollY;
       topNav.classList.remove('is-collapsed');
     });
 
