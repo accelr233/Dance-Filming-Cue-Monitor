@@ -203,22 +203,39 @@
     /* ── Scroll-Reveal Story Animations ─────────────── */
     .reveal {
       opacity: 0;
-      transform: translateY(34px) scale(.985);
-      filter: blur(4px);
+      transform: translateY(52px);
       transition:
-        opacity .78s cubic-bezier(.22, 1, .36, 1),
-        transform .78s cubic-bezier(.22, 1, .36, 1),
-        filter .68s cubic-bezier(.22, 1, .36, 1);
-      will-change: opacity, transform, filter;
+        opacity .85s cubic-bezier(.16, 1, .3, 1),
+        transform .85s cubic-bezier(.16, 1, .3, 1);
+      will-change: opacity, transform;
     }
     .reveal.in-view {
       opacity: 1;
-      transform: translateY(0) scale(1);
-      filter: blur(0);
+      transform: translateY(0);
     }
-    .reveal-delay-1 { transition-delay: .08s; }
-    .reveal-delay-2 { transition-delay: .16s; }
-    .reveal-delay-3 { transition-delay: .24s; }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+
+    /* ── Floating Fixed Bottom-Center Schedule CTA ──── */
+    .floating-cta-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, calc(10px + env(safe-area-inset-bottom)));
+      transform: translateX(-50%);
+      z-index: 44;
+      pointer-events: none;
+    }
+    .floating-cta-btn {
+      pointer-events: auto;
+      height: 46px;
+      padding: 0 26px;
+      white-space: nowrap;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .20);
+    }
+    [data-theme="dark"] .floating-cta-btn {
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
+    }
 
     /* ── Magnetic Button Physics ────────────────────── */
     .magnetic {
@@ -259,18 +276,27 @@
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     }
     .drawer-tabs {
+      position: relative;
       display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
       background: var(--surface-2); border: 1px solid var(--line);
     }
+    .drawer-tab-slider {
+      position: absolute; top: 4px; bottom: 4px; left: 0;
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .09);
+      transition: transform .38s cubic-bezier(.22, 1, .36, 1), width .38s cubic-bezier(.22, 1, .36, 1);
+      pointer-events: none; z-index: 0;
+    }
     .drawer-tab {
-      padding: 7px 14px; border-radius: 999px; border: none;
+      position: relative; z-index: 1;
+      padding: 7px 16px; border-radius: 999px; border: none;
       background: transparent; color: var(--muted);
       font-size: 13px; font-weight: 700; cursor: pointer;
-      transition: background .2s, color .2s, box-shadow .2s;
+      transition: color .25s ease;
     }
     .drawer-tab.active {
-      background: var(--surface); color: var(--text);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+      background: transparent; color: var(--text); box-shadow: none;
     }
     .drawer-close {
       margin-left: auto; width: 34px; height: 34px; border-radius: 50%;
@@ -298,10 +324,10 @@
     /* ── Main Editorial Container (Non-Card Open Flow) ── */
     .wrap {
       max-width: 1080px; margin: 0 auto;
-      padding: 40px 24px 96px;
-      display: flex; flex-direction: column; gap: 96px;
+      padding: 24px 24px 120px;
+      display: flex; flex-direction: column; gap: 84px;
     }
-    @media (max-width: 640px) { .wrap { padding: 28px 18px 72px; gap: 68px; } }
+    @media (max-width: 640px) { .wrap { padding: 16px 18px 110px; gap: 64px; } }
 
     /* Open Editorial Section Divider */
     .editorial-sec {
@@ -309,30 +335,12 @@
       padding-top: 44px;
     }
 
-    /* ── Giant Dennis-Style Hero Marquee ────────────── */
-    .marquee-wrap {
-      width: 100%; overflow: hidden;
-      margin: 18px 0 8px;
-      mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-    }
-    .marquee-track {
-      display: flex; width: max-content; gap: 48px;
-      font-size: clamp(44px, 9vw, 108px);
-      font-weight: 800; letter-spacing: -.04em; line-height: 1.05;
-      color: var(--text); opacity: .10;
-      user-select: none; white-space: nowrap;
-      animation: marqueeScroll 28s linear infinite;
-    }
-    @keyframes marqueeScroll {
-      from { transform: translateX(0); }
-      to { transform: translateX(-50%); }
-    }
-
-    /* ── Hero Profile (Open Non-Card Editorial) ─────── */
+    /* ── Hero Profile (Open Non-Card First-Screen Editorial) ── */
     .hero {
-      display: flex; flex-direction: column; gap: 36px;
-      padding-top: 10px;
+      min-height: calc(76svh - 68px);
+      display: flex; flex-direction: column; justify-content: center;
+      gap: 28px;
+      padding: 24px 0 18px;
     }
     .hero-top {
       display: grid; grid-template-columns: auto 1fr; gap: 36px;
@@ -340,8 +348,8 @@
     }
     .hero-equip {
       border-top: 1px solid var(--line);
-      padding-top: 28px;
-      display: flex; flex-direction: column; gap: 16px;
+      padding-top: 22px;
+      display: flex; flex-direction: column; gap: 12px;
     }
     .hero-equip-title {
       font-size: 12px; font-weight: 800; color: var(--muted);
@@ -349,6 +357,7 @@
       display: flex; align-items: center; gap: 8px;
     }
     @media (max-width: 640px) {
+      .hero { min-height: calc(74svh - 60px); padding: 18px 0 12px; }
       .hero-top { grid-template-columns: 1fr; text-align: left; gap: 20px; }
     }
     .hero-avatar {
@@ -434,6 +443,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
       transition: padding-left .32s cubic-bezier(.22,1,.36,1), border-color .25s;
     }
+    .tool-tile:last-child { border-bottom: none; }
     .tool-tile:hover { padding-left: 16px; border-bottom-color: var(--text); }
     .tool-tile-left { display: flex; flex-direction: column; gap: 4px; }
     .tool-tile-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -481,7 +491,10 @@
       text-transform: uppercase; color: var(--emerald); margin-bottom: 4px;
     }
     .sec-title {
-      font-size: 22px; font-weight: 800; letter-spacing: -.02em;
+      font-size: clamp(26px, 4.2vw, 36px); font-weight: 800; letter-spacing: -.03em; line-height: 1.15;
+    }
+    #scheduleTitle {
+      font-size: clamp(30px, 5vw, 42px);
     }
     .sec-sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
 
@@ -498,21 +511,23 @@
     }
 
     .works-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
+      padding: 8px 4px 16px;
     }
     @media (max-width: 680px) {
       .works-grid {
         display: flex;
         overflow-x: auto;
         scroll-snap-type: x mandatory;
-        gap: 14px;
-        padding: 2px 2px 10px;
+        gap: 16px;
+        margin: -14px -18px -28px;
+        padding: 22px 24px 40px;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
       }
       .works-grid::-webkit-scrollbar { display: none; }
       .works-grid .work-card {
-        flex: 0 0 86%;
+        flex: 0 0 85%;
         scroll-snap-align: center;
       }
     }
@@ -591,16 +606,20 @@
       font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
       background: rgba(24, 24, 27, .75); color: #f8fafc;
     }
-    .work-body { padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 5px; }
-    .work-title { font-size: 15.5px; font-weight: 800; line-height: 1.35; }
-    .work-meta { font-size: 12.5px; color: var(--muted); }
+    .work-body { padding: 14px 16px 15px; display: flex; flex-direction: column; gap: 8px; }
+    .work-title { font-size: 20px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
+    .work-meta { font-size: 13px; color: var(--muted); }
     .work-foot {
-      padding-top: 4px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 2px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
-    .work-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .work-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .work-cat-tag {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: var(--emerald-soft); border: 1px solid var(--emerald-border); color: var(--emerald);
+    }
     .work-tag {
-      font-size: 11px; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
       background: var(--surface-2); color: var(--muted); font-weight: 600;
     }
     .work-ext { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
@@ -621,19 +640,21 @@
     @media (max-width: 600px) { .cal-frame-wrap { height: 460px; } }
     .cal-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
 
-    /* ── Booking Details ────────────────────────────── */
+    /* ── Booking Details (Open Editorial Non-Card Style inside Drawer) ── */
     .booking-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
     }
     @media (max-width: 680px) { .booking-grid { grid-template-columns: 1fr; } }
     .info-card {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 22px;
-      box-shadow: var(--shadow-sm);
-      display: flex; flex-direction: column; gap: 13px;
+      background: transparent; border: none;
+      border-top: 1px solid var(--line);
+      border-radius: 0; padding: 22px 0 4px;
+      box-shadow: none;
+      display: flex; flex-direction: column; gap: 14px;
     }
     .info-card h3 {
-      font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;
+      font-size: 17px; font-weight: 800; letter-spacing: -.015em;
+      display: flex; align-items: center; gap: 8px;
     }
     .step-list { list-style: none; display: flex; flex-direction: column; gap: 11px; }
     .step-list li {
@@ -644,10 +665,10 @@
       background: var(--accent-soft); color: var(--accent);
       font-size: 12px; font-weight: 800; display: grid; place-items: center; margin-top: 1px;
     }
-    .price-list { display: flex; flex-direction: column; gap: 10px; }
+    .price-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
     .price-item {
-      padding: 12px 14px; border-radius: 12px;
-      background: var(--surface-2); border: 1px solid var(--line);
+      padding: 13px 0; border-radius: 0;
+      background: transparent; border: none; border-bottom: 1px solid var(--line);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     .price-name { font-size: 14px; font-weight: 700; color: var(--text); }
@@ -667,53 +688,53 @@
     .rate-table-wrap { width: 100%; overflow-x: auto; }
     .rate-table {
       width: 100%; border-collapse: collapse; font-size: 13.5px;
-      border-radius: 11px; overflow: hidden; border: 1px solid var(--line);
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
     }
     .rate-table th, .rate-table td {
-      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line);
+      padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--line);
     }
     .rate-table th {
-      background: var(--surface-2); font-weight: 800; font-size: 12.5px; color: var(--muted);
+      background: transparent; font-weight: 800; font-size: 12px; color: var(--muted);
     }
     .rate-table tr:last-child td { border-bottom: none; }
     .rate-table td:last-child { font-weight: 800; color: var(--accent); }
     .sub-note-box {
-      padding: 14px 16px; border-radius: 12px;
-      background: var(--surface-2); border: 1px solid var(--line);
+      padding: 12px 0; border-top: 1px solid var(--line);
       font-size: 13px; color: var(--text-soft); line-height: 1.7;
       display: flex; flex-direction: column; gap: 10px;
     }
 
-    /* Temporary Booking Inquiry Form */
+    /* Temporary Booking Inquiry Form (Open Editorial Underlined Inputs) */
     .inquiry-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px;
     }
     @media (max-width: 640px) { .inquiry-grid { grid-template-columns: 1fr; } }
     .inquiry-field { display: flex; flex-direction: column; gap: 5px; }
     .inquiry-field.full { grid-column: 1 / -1; }
-    .inquiry-field label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .inquiry-field label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
     .inquiry-field input, .inquiry-field select, .inquiry-field textarea {
-      width: 100%; border-radius: 10px; border: 1px solid var(--line-strong);
-      background: var(--surface-2); color: var(--text);
-      font-family: inherit; font-size: 14px; outline: none;
-      padding: 9px 12px; transition: border-color .15s;
+      width: 100%; border: none; border-bottom: 1.5px solid var(--line-strong);
+      border-radius: 0; background: transparent; color: var(--text);
+      font-family: inherit; font-size: 14.5px; outline: none;
+      padding: 9px 2px; transition: border-color .2s;
     }
+    .inquiry-field select option { background: var(--surface); color: var(--text); }
     .inquiry-field input:focus, .inquiry-field select:focus, .inquiry-field textarea:focus {
-      border-color: var(--accent);
+      border-bottom-color: var(--accent);
     }
-    .inquiry-field textarea { min-height: 82px; resize: vertical; }
+    .inquiry-field textarea { min-height: 78px; resize: vertical; }
     .inquiry-status { font-size: 13px; font-weight: 600; min-height: 18px; }
     .inquiry-status.ok { color: var(--emerald); }
     .inquiry-status.err { color: #dc2626; }
 
     footer {
       text-align: center; font-size: 12.5px; color: var(--muted);
-      padding-top: 22px; border-top: 1px solid var(--line);
+      padding-top: 26px; border-top: 1px solid var(--line);
     }
 
     /* Toast */
     .toast {
-      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+      position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%) translateY(16px);
       background: #18181b; color: #f8fafc; border: 1px solid rgba(255,255,255,.15);
       padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
       opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100;
@@ -876,7 +897,7 @@
   </header>
 
   <main class="wrap" id="top">
-    <!-- 1. Open Editorial Hero + Marquee + Hairline Equipment -->
+    <!-- 1. Open Editorial Hero (First Screen: Personal Intro Only) -->
     <section class="hero reveal">
       <div class="hero-top">
         <div class="hero-avatar" id="heroAvatar">AC</div>
@@ -887,23 +908,7 @@
           </div>
           <div class="hero-role" id="heroRole"></div>
           <p class="hero-bio" id="heroBio"></p>
-          <div class="hero-actions">
-            <a href="#schedule" class="btn btn-primary magnetic" id="btnViewSchedule"></a>
-            <button type="button" class="btn btn-secondary magnetic" id="btnQuickBook"></button>
-            <button type="button" class="btn btn-secondary magnetic" id="btnOpenGuide"></button>
-          </div>
         </div>
-      </div>
-
-      <!-- Subtle Dennis-Style Kinetic Marquee -->
-      <div class="marquee-wrap" aria-hidden="true">
-        <div class="marquee-track" id="heroMarquee"></div>
-      </div>
-
-      <!-- Equipment Hairline Grid -->
-      <div class="hero-equip reveal reveal-delay-1">
-        <div class="hero-equip-title" id="equipTitle"></div>
-        <div class="equip-grid" id="equipGrid"></div>
       </div>
     </section>
 
@@ -940,7 +945,6 @@
         <div>
           <div class="sec-kicker">AVAILABILITY</div>
           <h2 class="sec-title" id="scheduleTitle"></h2>
-          <p class="sec-sub" id="scheduleSub"></p>
         </div>
         <div class="filter-row" id="calViewSwitch">
           <button type="button" class="filter-btn active magnetic" data-mode="MONTH" id="calMonthBtn"></button>
@@ -980,11 +984,17 @@
     </footer>
   </main>
 
-  <!-- Top-Right Slide-Over Glass Menu Drawer (Booking Guide + Temporary Booking Form) -->
+  <!-- Fixed Bottom-Center Schedule CTA (Always Accessible While Scrolling) -->
+  <div class="floating-cta-wrap">
+    <a href="#schedule" class="btn btn-primary magnetic floating-cta-btn" id="btnViewSchedule"></a>
+  </div>
+
+  <!-- Top-Right Slide-Over Glass Menu Drawer (Equipment + Booking Guide + Temporary Booking Form) -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="menuDrawer" aria-hidden="true">
     <div class="drawer-head">
-      <div class="drawer-tabs">
+      <div class="drawer-tabs" id="drawerTabs">
+        <span class="drawer-tab-slider" id="drawerTabSlider" aria-hidden="true"></span>
         <button type="button" class="drawer-tab active" id="drawerTabGuide" data-pane="guide"></button>
         <button type="button" class="drawer-tab" id="drawerTabInquiry" data-pane="inquiry"></button>
       </div>
@@ -993,12 +1003,17 @@
     </div>
 
     <div class="drawer-body">
-      <!-- Pane 1: Booking Guide & Rates -->
+      <!-- Pane 1: Equipment + Booking Guide & Rates (Open Non-Card Editorial Style) -->
       <div class="drawer-pane active" id="drawerPaneGuide">
         <div>
           <div class="sec-kicker">BOOKING GUIDE</div>
-          <h2 class="sec-title" id="bookingTitle" style="font-size:20px;"></h2>
+          <h2 class="sec-title" id="bookingTitle" style="font-size:24px;"></h2>
           <p class="sec-sub" id="bookingSub"></p>
+        </div>
+
+        <div class="info-card">
+          <h3 id="equipTitle"></h3>
+          <div class="equip-grid" id="equipGrid"></div>
         </div>
 
         <div class="info-card">
@@ -1032,7 +1047,7 @@
 
       <!-- Pane 2: Temporary Booking Inquiry Form -->
       <div class="drawer-pane" id="drawerPaneInquiry">
-        <div class="info-card" id="inquiryCard">
+        <div class="info-card" id="inquiryCard" style="border-top:none;padding-top:4px;">
           <h3 id="inquiryTitle"></h3>
           <p style="font-size:13px;color:var(--muted);" id="inquirySub"></p>
           <form id="inquiryForm" class="inquiry-grid">
@@ -2349,56 +2364,137 @@
       });
     }
 
-    // Mobile scroll-to-center auto-play observer for uploaded MP4 videos
+    // Mobile scroll-to-center auto-play + 30s auto-rotation for works showcase
     let mobileAutoPlayObserver = null;
+    let workRotateTimer = null;
+    let currentWorkIdx = 0;
+    const WORK_ROTATE_MS = 30000;
     const isTouchDevice = () => window.matchMedia('(hover: none)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    function clearWorkRotateTimer() {
+      if (workRotateTimer) {
+        clearTimeout(workRotateTimer);
+        workRotateTimer = null;
+      }
+    }
+
+    function isWorksSectionVisible() {
+      const sec = $('works');
+      if (!sec) return false;
+      const r = sec.getBoundingClientRect();
+      return r.bottom > 80 && r.top < window.innerHeight - 60;
+    }
+
+    function activateWorkCard(idx, shouldScrollHorizontal) {
+      const grid = $('worksGrid');
+      if (!grid) return;
+      const cards = Array.from(grid.querySelectorAll('.work-card'));
+      if (!cards.length) return;
+      const targetIdx = ((idx % cards.length) + cards.length) % cards.length;
+      currentWorkIdx = targetIdx;
+
+      grid.classList.add('has-focus');
+      cards.forEach((c, i) => {
+        const m = c.querySelector('.work-media');
+        const v = m ? m.querySelector('video') : null;
+        if (i === targetIdx) {
+          c.classList.add('is-focused');
+          if (m && v && m.dataset.activePlay !== '1') {
+            m.classList.add('previewing');
+            v.muted = true;
+            try { v.currentTime = 0; } catch {}
+            v.play().catch(() => {});
+          }
+        } else {
+          c.classList.remove('is-focused');
+          if (m && v && m.dataset.activePlay !== '1') {
+            m.classList.remove('previewing');
+            v.pause();
+          }
+        }
+      });
+
+      if (shouldScrollHorizontal && grid.scrollWidth > grid.clientWidth + 10) {
+        const targetCard = cards[targetIdx];
+        const left = targetCard.offsetLeft - (grid.clientWidth - targetCard.offsetWidth) / 2;
+        grid.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+
+      scheduleNextWorkRotation();
+    }
+
+    function scheduleNextWorkRotation() {
+      clearWorkRotateTimer();
+      const grid = $('worksGrid');
+      if (!grid) return;
+      const cards = grid.querySelectorAll('.work-card');
+      if (cards.length <= 1) return;
+      // Pause rotation if user manually started full-sound playback
+      if (grid.querySelector('.work-media[data-active-play="1"]')) return;
+
+      workRotateTimer = setTimeout(() => {
+        if (!isWorksSectionVisible() || menuDrawer.classList.contains('open')) {
+          scheduleNextWorkRotation();
+          return;
+        }
+        activateWorkCard(currentWorkIdx + 1, true);
+      }, WORK_ROTATE_MS);
+    }
 
     function setupMobileScrollAutoPlay() {
       if (mobileAutoPlayObserver) {
         mobileAutoPlayObserver.disconnect();
         mobileAutoPlayObserver = null;
       }
-      if (!isTouchDevice() || !('IntersectionObserver' in window)) return;
+      clearWorkRotateTimer();
+      const grid = $('worksGrid');
+      const cards = grid ? Array.from(grid.querySelectorAll('.work-card')) : [];
+      if (!cards.length) return;
 
-      mobileAutoPlayObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          const media = entry.target;
-          const video = media.querySelector('video');
-          if (!video || media.dataset.activePlay === '1') return;
+      if (isTouchDevice() && 'IntersectionObserver' in window) {
+        mobileAutoPlayObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            const media = entry.target;
+            const video = media.querySelector('video');
+            if (!video || media.dataset.activePlay === '1') return;
 
-          if (entry.isIntersecting) {
-            // Pause any other previewing videos & move spotlight focus to centered card
-            const gridEl = $('worksGrid');
             const cardEl = media.closest('.work-card');
-            if (gridEl && cardEl) {
-              gridEl.classList.add('has-focus');
-              gridEl.querySelectorAll('.work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
-              cardEl.classList.add('is-focused');
-            }
-            document.querySelectorAll('#worksGrid .work-media.previewing').forEach(other => {
-              if (other !== media && other.dataset.activePlay !== '1') {
-                other.classList.remove('previewing');
-                other.querySelector('video')?.pause();
+            if (entry.isIntersecting) {
+              if (grid && cardEl) {
+                grid.classList.add('has-focus');
+                grid.querySelectorAll('.work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
+                cardEl.classList.add('is-focused');
+                const idx = cards.indexOf(cardEl);
+                if (idx >= 0) currentWorkIdx = idx;
               }
-            });
-            media.classList.add('previewing');
-            video.muted = true;
-            video.play().catch(() => {});
-          } else {
-            media.classList.remove('previewing');
-            media.closest('.work-card')?.classList.remove('is-focused');
-            video.pause();
-          }
+              document.querySelectorAll('#worksGrid .work-media.previewing').forEach(other => {
+                if (other !== media && other.dataset.activePlay !== '1') {
+                  other.classList.remove('previewing');
+                  other.querySelector('video')?.pause();
+                }
+              });
+              media.classList.add('previewing');
+              video.muted = true;
+              video.play().catch(() => {});
+              scheduleNextWorkRotation();
+            } else {
+              media.classList.remove('previewing');
+              cardEl?.classList.remove('is-focused');
+              video.pause();
+            }
+          });
+        }, {
+          rootMargin: '-18% -15% -18% -15%',
+          threshold: 0.45
         });
-      }, {
-        // Trigger when card enters the center area (works for both vertical scroll and horizontal swipe carousel)
-        rootMargin: '-18% -15% -18% -15%',
-        threshold: 0.45
-      });
 
-      document.querySelectorAll('#worksGrid .work-media[data-has-video="1"]').forEach(el => {
-        mobileAutoPlayObserver.observe(el);
-      });
+        document.querySelectorAll('#worksGrid .work-media[data-has-video="1"]').forEach(el => {
+          mobileAutoPlayObserver.observe(el);
+        });
+      }
+
+      // Start 30s auto-rotation cycle
+      scheduleNextWorkRotation();
     }
 
     function renderWorks() {
@@ -2436,11 +2532,7 @@
 
           const overlay = document.createElement('div');
           overlay.className = 'work-video-overlay';
-          overlay.innerHTML = `
-            <span class="work-badge">${esc(w.category === 'Studio' ? t.filterStudio : w.category)}</span>
-            <div class="work-play-btn">▶</div>
-            <span class="work-preview-pill">${esc(t.playHoverPill)}</span>
-          `;
+          overlay.innerHTML = `<div class="work-play-btn">▶</div>`;
 
           media.appendChild(video);
           media.appendChild(overlay);
@@ -2448,9 +2540,11 @@
           // Desktop hover: start silent preview; mouseleave: pause & reset
           media.addEventListener('mouseenter', () => {
             if (isTouchDevice() || media.dataset.activePlay === '1') return;
+            currentWorkIdx = idx;
             media.classList.add('previewing');
             video.muted = true;
             video.play().catch(() => {});
+            scheduleNextWorkRotation();
           });
           media.addEventListener('mouseleave', () => {
             if (isTouchDevice() || media.dataset.activePlay === '1') return;
@@ -2461,6 +2555,7 @@
 
           // Click / Tap: switch to full playback with sound & native controls
           overlay.addEventListener('click', () => {
+            clearWorkRotateTimer();
             document.querySelectorAll('#worksGrid video').forEach(v => {
               if (v !== video) v.pause();
             });
@@ -2476,17 +2571,15 @@
           const posterBg = w.posterUrl
             ? `background-image:url('${esc(w.posterUrl)}')`
             : `background:${w.posterGradient || FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length]}`;
-          const badgeText = w.bilibiliBvid ? 'Bilibili' : (w.category === 'Studio' ? t.filterStudio : w.category);
 
           media.innerHTML = `
             <div class="work-poster" style="${posterBg}">
-              <span class="work-badge">${esc(badgeText)}</span>
               <div class="work-play-btn">▶</div>
-              <span class="work-play-hint">${esc(hasInlineMedia ? t.playInlineHint : t.playPlaceholderHint)}</span>
             </div>
           `;
 
           media.querySelector('.work-poster').addEventListener('click', () => {
+            clearWorkRotateTimer();
             // Note: Bilibili blocks mobile web iframe embeds on iOS Safari ("视频链接失效"), so open directly on mobile
             if (w.bilibiliBvid && !isTouchDevice()) {
               media.innerHTML = `<iframe src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(w.bilibiliBvid)}&high_quality=1&danmaku=0&autoplay=1" referrerpolicy="no-referrer" allowfullscreen></iframe>`;
@@ -2500,19 +2593,22 @@
         body.className = 'work-body';
         const titleText = currentLang === 'ja' ? (w.titleJa || w.titleZh) : w.titleZh;
         const creditText = currentLang === 'ja' ? (w.creditJa || w.creditZh) : w.creditZh;
-        const tags = currentLang === 'ja' ? ((w.tagsJa && w.tagsJa.length) ? w.tagsJa : (w.tagsZh || [])) : (w.tagsZh || []);
+        const catLabel = w.category === 'Studio' ? t.filterStudio : (w.category || '');
+        const rawTags = currentLang === 'ja' ? ((w.tagsJa && w.tagsJa.length) ? w.tagsJa : (w.tagsZh || [])) : (w.tagsZh || []);
+        const extraTags = rawTags.filter(tg => tg && tg !== catLabel);
 
         const externalUrl = (w.url && !/storage\.googleapis\.com|^\/api\/works\//i.test(w.url)) ? w.url : '';
-        const hasFoot = tags.length > 0 || Boolean(externalUrl);
 
         body.innerHTML = `
           <div class="work-title">${esc(titleText)}</div>
           ${creditText ? `<div class="work-meta">${esc(creditText)}</div>` : ''}
-          ${hasFoot ? `
           <div class="work-foot">
-            <div class="work-tags">${tags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}</div>
+            <div class="work-tags">
+              ${catLabel ? `<span class="work-cat-tag">${esc(catLabel)}</span>` : ''}
+              ${extraTags.map(tag => `<span class="work-tag">${esc(tag)}</span>`).join('')}
+            </div>
             ${externalUrl ? `<a class="work-ext" href="${esc(externalUrl)}" target="_blank" rel="noopener">${esc(hasInlineMedia ? t.openExternal : t.viewChannel)}</a>` : ''}
-          </div>` : ''}
+          </div>
         `;
 
         if (isAdmin && !w.isDemo && w._id) {
@@ -2612,14 +2708,6 @@
       $('heroRole').textContent = prof.role;
       $('heroBio').textContent = prof.bio;
       $('btnViewSchedule').innerHTML = `<span>${esc(t.btnViewSchedule)}</span>`;
-      $('btnQuickBook').innerHTML = `<span>${esc(t.btnQuickBook)}</span>`;
-      $('btnOpenGuide').innerHTML = `<span>${esc(currentLang === 'ja' ? '料金・ご予約案内' : '预约详细说明')}</span>`;
-
-      // Kinetic Marquee text
-      const mqItem = currentLang === 'ja'
-        ? `${prof.name} — 東京ダンス撮影 — `
-        : `${prof.name} — Tokyo Dance Filmmaker — `;
-      $('heroMarquee').innerHTML = `<span>${esc(mqItem.repeat(3))}</span><span>${esc(mqItem.repeat(3))}</span>`;
 
       if (PROFILE_CONFIG.avatarUrl) {
         $('heroAvatar').innerHTML = `<img src="${esc(PROFILE_CONFIG.avatarUrl)}" alt="${esc(prof.name)}">`;
@@ -2645,7 +2733,6 @@
       renderWorks();
 
       $('scheduleTitle').textContent = t.scheduleTitle;
-      $('scheduleSub').textContent = t.scheduleSub;
       $('calMonthBtn').textContent = t.calMonth;
       $('calAgendaBtn').textContent = t.calAgenda;
       $('legendOpen').textContent = t.legendOpen;
@@ -2729,6 +2816,7 @@
         `).join('');
 
       $('footerText').textContent = `© ${new Date().getFullYear()} ${t.name} · ${t.footerSuffix}`;
+      updateDrawerTabSlider();
     }
 
     // ── Expandable Top Toolbar ───────────────────────
@@ -2750,12 +2838,21 @@
     const menuDrawer = $('menuDrawer');
     const drawerBackdrop = $('drawerBackdrop');
 
+    function updateDrawerTabSlider() {
+      const slider = $('drawerTabSlider');
+      const activeBtn = document.querySelector('#drawerTabs .drawer-tab.active');
+      if (!slider || !activeBtn || !activeBtn.offsetWidth) return;
+      slider.style.width = activeBtn.offsetWidth + 'px';
+      slider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+
     function setDrawerPane(pane) {
       const isInquiry = pane === 'inquiry';
       $('drawerTabGuide').classList.toggle('active', !isInquiry);
       $('drawerTabInquiry').classList.toggle('active', isInquiry);
       $('drawerPaneGuide').classList.toggle('active', !isInquiry);
       $('drawerPaneInquiry').classList.toggle('active', isInquiry);
+      requestAnimationFrame(updateDrawerTabSlider);
     }
 
     function openMenuDrawer(pane = 'guide') {
@@ -2765,6 +2862,7 @@
       $('menuDrawerBtn').classList.add('active');
       menuDrawer.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => requestAnimationFrame(updateDrawerTabSlider));
     }
 
     function closeMenuDrawer() {
@@ -2779,14 +2877,13 @@
       if (menuDrawer.classList.contains('open')) closeMenuDrawer();
       else openMenuDrawer('guide');
     });
-    $('btnOpenGuide').addEventListener('click', () => openMenuDrawer('guide'));
-    $('btnQuickBook').addEventListener('click', () => openMenuDrawer('inquiry'));
     $('drawerCloseBtn').addEventListener('click', closeMenuDrawer);
     drawerBackdrop.addEventListener('click', closeMenuDrawer);
     $('drawerTabGuide').addEventListener('click', () => setDrawerPane('guide'));
     $('drawerTabInquiry').addEventListener('click', () => setDrawerPane('inquiry'));
     $('drawerLinkWorks').addEventListener('click', closeMenuDrawer);
     $('drawerLinkSchedule').addEventListener('click', closeMenuDrawer);
+    window.addEventListener('resize', updateDrawerTabSlider);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && menuDrawer.classList.contains('open')) closeMenuDrawer();
     });
@@ -2807,9 +2904,15 @@
               revealObserver.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+        }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
       }
-      els.forEach(el => revealObserver.observe(el));
+      els.forEach(el => {
+        if (el.classList.contains('hero')) {
+          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in-view')));
+        } else {
+          revealObserver.observe(el);
+        }
+      });
     }
 
     window.addEventListener('scroll', () => {
