@@ -270,68 +270,96 @@
       transition: transform .08s linear, box-shadow .2s;
     }
 
-    /* ── Slide-Over Glass Menu Drawer (Booking + Inquiry) ── */
+    /* ── Full-Screen Glass Menu Drawer (Booking + Inquiry) ── */
     .drawer-backdrop {
       position: fixed; inset: 0; z-index: 90;
-      background: rgba(9, 11, 15, .52);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      background: rgba(9, 11, 15, .42);
       opacity: 0; pointer-events: none;
       transition: opacity .32s ease;
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .drawer-panel {
-      position: fixed; top: 0; right: 0; bottom: 0; z-index: 95;
-      width: min(600px, 95vw);
+      position: fixed; inset: 0; z-index: 95;
+      width: 100%;
       background: var(--bg);
-      border-left: 1px solid var(--line-strong);
+      border-left: none;
       box-shadow: none;
       transform: translateX(102%);
-      transition: transform .44s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease;
+      transition: transform .44s cubic-bezier(.22, 1, .36, 1);
       display: flex; flex-direction: column;
       overflow: hidden;
     }
     .drawer-panel.open {
       transform: translateX(0);
-      box-shadow: -20px 0 60px rgba(0, 0, 0, .26);
     }
     .drawer-head {
-      padding: 14px 18px;
+      padding: max(14px, env(safe-area-inset-top)) 18px 14px;
       border-bottom: 1px solid var(--line);
       background: var(--nav-bg);
       backdrop-filter: blur(14px);
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      position: relative; z-index: 8; overflow: visible;
+    }
+    .drawer-head-inner {
+      max-width: 680px; margin: 0 auto; width: 100%;
+      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
     }
     .drawer-head-right {
       margin-left: auto;
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
     }
-    /* Expandable Pure-Icon Toolbar inside Drawer Header (next to Close button) */
+    /* Downward-Extending Pure-Icon Settings Dropdown inside Drawer Header */
     .drawer-expand-bar {
-      display: inline-flex; align-items: center;
-      padding: 2px; border-radius: 999px;
-      border: 1px solid var(--line); background: var(--surface-2);
-      transition: border-color .25s;
-    }
-    .drawer-expand-bar.open { border-color: var(--line-strong); }
-    .drawer-expand-items {
-      display: inline-flex; align-items: center; gap: 4px;
-      max-width: 0; opacity: 0; overflow: hidden;
-      transition: max-width .4s cubic-bezier(.22,1,.36,1), opacity .25s ease, margin .32s ease;
-    }
-    .drawer-expand-bar.open .drawer-expand-items {
-      max-width: 126px; opacity: 1; margin-right: 4px; margin-left: 2px;
-    }
-    .drawer-expand-items .icon-circle {
-      width: 28px; height: 28px; background: var(--surface); border-color: transparent;
-      font-size: 11px; font-weight: 800;
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .drawer-expand-toggle {
-      width: 30px; height: 30px; border-radius: 50%;
-      border: none; background: var(--surface); color: var(--text);
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
       cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
-      transition: transform .36s cubic-bezier(.22,1,.36,1);
+      transition: transform .36s cubic-bezier(.22,1,.36,1), background .18s, border-color .18s;
     }
-    .drawer-expand-bar.open .drawer-expand-toggle { transform: rotate(90deg); }
+    .drawer-expand-bar.open .drawer-expand-toggle {
+      transform: rotate(90deg);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .drawer-expand-items {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px) scale(.94);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 6px; border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 12px 30px rgba(19, 22, 36, .16);
+      opacity: 0; pointer-events: none;
+      transition: opacity .24s ease, transform .34s cubic-bezier(.22, 1, .36, 1);
+      z-index: 20;
+    }
+    [data-theme="dark"] .drawer-expand-items {
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .52);
+    }
+    .drawer-expand-bar.open .drawer-expand-items {
+      opacity: 1; pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    .drawer-expand-items .icon-circle {
+      width: 32px; height: 32px; background: var(--surface-2); border-color: transparent;
+      font-size: 11.5px; font-weight: 800;
+    }
+    .drawer-expand-sep {
+      width: 16px; height: 1px; background: var(--line); margin: 1px 0;
+    }
+    .drawer-admin-icon {
+      opacity: .42;
+      transition: opacity .2s, color .2s, background .2s;
+    }
+    .drawer-admin-icon:hover { opacity: .88; }
+    .drawer-admin-icon.is-active {
+      opacity: 1; color: var(--accent); background: var(--accent-soft);
+    }
     .drawer-tabs {
       position: relative;
       display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
@@ -350,7 +378,7 @@
       padding: 7px 14px; border-radius: 999px; border: none;
       background: transparent; color: var(--muted);
       font-size: 13px; font-weight: 700; cursor: pointer;
-      transition: color .25s ease;
+      transition: color .25s ease; white-space: nowrap;
     }
     .drawer-tab.active {
       background: transparent; color: var(--text); box-shadow: none;
@@ -382,13 +410,11 @@
     .drawer-pane {
       width: 50%; flex-shrink: 0; height: 100%;
       overflow-y: auto; -webkit-overflow-scrolling: touch;
-      padding: 20px 22px 28px;
+      padding: 22px 20px max(36px, env(safe-area-inset-bottom));
       display: flex; flex-direction: column; gap: 18px;
     }
-    .drawer-quick-links {
-      display: flex; flex-wrap: wrap; gap: 8px;
-      padding: 12px 22px 16px; border-top: 1px solid var(--line);
-      background: var(--bg); flex-shrink: 0;
+    .drawer-pane > * {
+      width: 100%; max-width: 680px; margin-left: auto; margin-right: auto;
     }
 
     /* ── Full-Screen Snap Color Bands (Each Block Fills 100% Viewport) ── */
@@ -414,11 +440,16 @@
         radial-gradient(920px 500px at 12% 0%, var(--bg-grad-1), transparent 60%),
         radial-gradient(840px 500px at 90% 12%, var(--bg-grad-2), transparent 60%),
         var(--bg);
-      padding: 82px 24px 68px;
+      justify-content: flex-start;
+      padding: clamp(118px, 17svh, 172px) 24px 72px;
+    }
+    .page-band.band-works {
+      justify-content: flex-start;
+      padding: clamp(92px, 11svh, 132px) 24px 48px;
     }
     .page-band.band-final {
       justify-content: space-between;
-      padding: 88px 24px 28px;
+      padding: 88px 24px max(28px, env(safe-area-inset-bottom));
     }
     .band-final-main {
       width: 100%;
@@ -431,8 +462,9 @@
     }
     @media (max-width: 640px) {
       .page-band { padding: 68px 18px 32px; }
-      .page-band.band-hero { padding: 68px 18px 64px; }
-      .page-band.band-final { padding: 72px 18px 24px; }
+      .page-band.band-hero { padding: clamp(104px, 14svh, 140px) 18px 68px; }
+      .page-band.band-works { padding: 84px 18px 42px; }
+      .page-band.band-final { padding: 72px 18px max(26px, env(safe-area-inset-bottom)); }
     }
 
     /* ── Hero Profile (Centered inside Full-Screen Block 1) ── */
@@ -1153,7 +1185,7 @@
     </section>
 
     <!-- 2. Full-Screen Portfolio Band (Alt BG fills 100% viewport) -->
-    <section id="works" class="page-band band-alt">
+    <section id="works" class="page-band band-alt band-works">
       <div class="band-inner">
         <div class="sec-head reveal">
           <div>
@@ -1224,37 +1256,43 @@
         </div>
       </div>
 
-      <footer class="band-inner reveal reveal-delay-2" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding-top:24px;">
+      <footer class="band-inner" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding-top:24px;">
         <span id="footerText"></span>
         <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
       </footer>
     </section>
   </main>
 
-  <!-- Top-Right Slide-Over Glass Menu Drawer (Expandable Tools + Equipment + Booking Guide + Provisional Booking Form) -->
+  <!-- Full-Screen Glass Menu Drawer (Downward Tools Dropdown + Equipment + Booking Guide + Provisional Booking Form) -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="menuDrawer" aria-hidden="true">
     <div class="drawer-head">
-      <div class="drawer-tabs" id="drawerTabs">
-        <span class="drawer-tab-slider" id="drawerTabSlider" aria-hidden="true"></span>
-        <button type="button" class="drawer-tab active" id="drawerTabGuide" data-pane="guide"></button>
-        <button type="button" class="drawer-tab" id="drawerTabInquiry" data-pane="inquiry"></button>
-      </div>
-      <div class="drawer-head-right">
-        <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
-        <div class="drawer-expand-bar" id="drawerExpandBar">
-          <div class="drawer-expand-items">
-            <button type="button" class="icon-circle" id="langToggleBtn" title="Switch Language">日</button>
-            <button type="button" class="icon-circle" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
-            <a href="/monitor.html" class="icon-circle" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
-              <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
-            </a>
-          </div>
-          <button type="button" class="drawer-expand-toggle" id="drawerExpandToggle" aria-expanded="false" aria-label="Tools" title="语言 / 主题 / 提词器">
-            <svg class="ui-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-          </button>
+      <div class="drawer-head-inner">
+        <div class="drawer-tabs" id="drawerTabs">
+          <span class="drawer-tab-slider" id="drawerTabSlider" aria-hidden="true"></span>
+          <button type="button" class="drawer-tab active" id="drawerTabGuide" data-pane="guide"></button>
+          <button type="button" class="drawer-tab" id="drawerTabInquiry" data-pane="inquiry"></button>
         </div>
-        <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
+        <div class="drawer-head-right">
+          <button type="button" class="filter-btn" id="editPricingBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:5px 10px;font-size:12px;">✏️ 编辑</button>
+          <div class="drawer-expand-bar" id="drawerExpandBar">
+            <button type="button" class="drawer-expand-toggle" id="drawerExpandToggle" aria-expanded="false" aria-label="Tools" title="设置">
+              <svg class="ui-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <div class="drawer-expand-items">
+              <button type="button" class="icon-circle" id="langToggleBtn" title="Switch Language">日</button>
+              <button type="button" class="icon-circle" id="themeToggleBtn" aria-label="Toggle Theme" title="切换深色/浅色"></button>
+              <a href="/monitor.html" class="icon-circle" id="navCueBtn" aria-label="Cue Monitor" title="提词器">
+                <svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
+              </a>
+              <span class="drawer-expand-sep" aria-hidden="true"></span>
+              <button type="button" class="icon-circle drawer-admin-icon" id="drawerAdminBtn" aria-label="Admin" title="管理模式">
+                <svg class="ui-svg" style="width:14px;height:14px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close">×</button>
+        </div>
       </div>
     </div>
 
@@ -1352,13 +1390,6 @@
         </div>
       </div>
         </div>
-      </div>
-
-      <!-- Drawer Quick Navigation -->
-      <div class="drawer-quick-links">
-        <a href="#works" class="filter-btn" id="drawerLinkWorks">过往样片</a>
-        <a href="#schedule" class="filter-btn" id="drawerLinkSchedule">预约档期</a>
-        <a href="/monitor.html" class="filter-btn" id="drawerLinkCue">提词器</a>
       </div>
     </div>
   </aside>
@@ -2134,6 +2165,8 @@
       document.documentElement.classList.toggle('admin-mode', isAdmin);
       $('worksAdminBtn').textContent = isAdmin ? '· 退出管理' : '· 管理';
       $('worksAdminBtn').style.opacity = isAdmin ? '1' : '.45';
+      $('drawerAdminBtn').classList.toggle('is-active', isAdmin);
+      $('drawerAdminBtn').title = isAdmin ? '退出管理模式' : '管理模式';
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editProfileBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editPricingBtn').style.display = isAdmin ? 'inline-block' : 'none';
@@ -2405,7 +2438,7 @@
       }
     });
 
-    $('worksAdminBtn').addEventListener('click', () => {
+    function toggleAdminAccess() {
       if (isAdmin) {
         isAdmin = false;
         adminKey = '';
@@ -2415,6 +2448,13 @@
         return;
       }
       openAdminLoginModal();
+    }
+
+    $('worksAdminBtn').addEventListener('click', toggleAdminAccess);
+    $('drawerAdminBtn').addEventListener('click', () => {
+      drawerExpandBar.classList.remove('open');
+      drawerExpandToggle.setAttribute('aria-expanded', 'false');
+      toggleAdminAccess();
     });
 
     function openWorkModal(work = null) {
@@ -3259,9 +3299,6 @@
       $('navCueBtn').title = currentLang === 'ja' ? 'キューモニター' : '提词器';
       $('drawerTabGuide').textContent = currentLang === 'ja' ? '料金・案内' : '预约说明';
       $('drawerTabInquiry').textContent = currentLang === 'ja' ? '仮予約' : '意向预约';
-      $('drawerLinkWorks').textContent = t.navWorks;
-      $('drawerLinkSchedule').textContent = t.navSchedule;
-      $('drawerLinkCue').textContent = currentLang === 'ja' ? 'キューモニター' : '提词器';
 
       $('heroName').textContent = prof.name;
       $('heroRole').textContent = prof.role;
@@ -3425,8 +3462,6 @@
     drawerBackdrop.addEventListener('click', closeMenuDrawer);
     $('drawerTabGuide').addEventListener('click', () => setDrawerPane('guide'));
     $('drawerTabInquiry').addEventListener('click', () => setDrawerPane('inquiry'));
-    $('drawerLinkWorks').addEventListener('click', closeMenuDrawer);
-    $('drawerLinkSchedule').addEventListener('click', closeMenuDrawer);
     window.addEventListener('resize', () => {
       updateDrawerTabSlider();
       updateCalSwitchSlider();
