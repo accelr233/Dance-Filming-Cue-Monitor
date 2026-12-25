@@ -73,27 +73,30 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; overflow-x: clip; }
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      scroll-snap-type: y mandatory;
+    }
+    html.admin-mode {
+      scroll-snap-type: y proximity;
+    }
     body {
-      background:
-        radial-gradient(920px 500px at 12% -8%, var(--bg-grad-1), transparent 60%),
-        radial-gradient(840px 500px at 90% 8%, var(--bg-grad-2), transparent 60%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       line-height: 1.65;
       min-height: 100svh;
       overflow-x: clip;
       -webkit-font-smoothing: antialiased;
-      transition: background-color .2s, color .2s;
+      transition: background-color .25s, color .2s;
     }
 
     a { color: inherit; text-decoration: none; }
-    section[id] { scroll-margin-top: 84px; }
 
-    /* ── Floating Glass Navbar + Scroll-to-Breathing-Orb Collapse ── */
+    /* ── Floating Fixed Glass Navbar + Scroll-to-Breathing-Orb Collapse ── */
     .nav {
-      position: sticky; top: 12px; z-index: 45;
-      max-width: 1080px; margin: 12px auto 0; padding: 0 20px;
+      position: fixed; top: 12px; left: 0; right: 0; z-index: 45;
+      max-width: 1080px; margin: 0 auto; padding: 0 20px;
       display: flex; justify-content: flex-end;
       pointer-events: none;
     }
@@ -220,22 +223,22 @@
       .nav-menu-btn { width: 36px; height: 36px; }
     }
 
-    /* ── Scroll-Reveal Story Animations ─────────────── */
+    /* ── Scroll-Reveal Story Animations (Slow & Graceful) ── */
     .reveal {
       opacity: 0;
-      transform: translateY(52px);
+      transform: translateY(58px);
       transition:
-        opacity .85s cubic-bezier(.16, 1, .3, 1),
-        transform .85s cubic-bezier(.16, 1, .3, 1);
+        opacity 1.35s cubic-bezier(.22, 1, .36, 1),
+        transform 1.35s cubic-bezier(.22, 1, .36, 1);
       will-change: opacity, transform;
     }
     .reveal.in-view {
       opacity: 1;
       transform: translateY(0);
     }
-    .reveal-delay-1 { transition-delay: .1s; }
-    .reveal-delay-2 { transition-delay: .2s; }
-    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-1 { transition-delay: .16s; }
+    .reveal-delay-2 { transition-delay: .30s; }
+    .reveal-delay-3 { transition-delay: .44s; }
 
     /* ── Floating Fixed Bottom-Center Schedule CTA ──── */
     .floating-cta-wrap {
@@ -388,42 +391,54 @@
       background: var(--bg); flex-shrink: 0;
     }
 
-    /* ── Full-Bleed Alternating Color Bands (Zero Section Divider Lines) ── */
+    /* ── Full-Screen Snap Color Bands (Each Block Fills 100% Viewport) ── */
     .wrap {
       width: 100%;
       display: flex; flex-direction: column;
     }
     .page-band {
       width: 100%;
-      padding: 68px 24px;
-      background: transparent;
+      min-height: 100svh;
+      padding: 82px 24px 42px;
+      background: var(--bg);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative;
     }
     .page-band.band-alt {
       background: var(--bg-alt);
     }
     .page-band.band-hero {
-      padding: 20px 24px 36px;
+      background:
+        radial-gradient(920px 500px at 12% 0%, var(--bg-grad-1), transparent 60%),
+        radial-gradient(840px 500px at 90% 12%, var(--bg-grad-2), transparent 60%),
+        var(--bg);
+      padding: 82px 24px 68px;
     }
-    .page-band.band-footer {
-      padding: 36px 24px 48px;
+    .page-band.band-final {
+      justify-content: space-between;
+      padding: 88px 24px 28px;
+    }
+    .band-final-main {
+      width: 100%;
+      margin: auto 0;
     }
     .band-inner {
+      width: 100%;
       max-width: 1040px;
       margin: 0 auto;
     }
     @media (max-width: 640px) {
-      .page-band { padding: 52px 18px; }
-      .page-band.band-hero { padding: 14px 18px 28px; }
-      .page-band.band-footer { padding: 30px 18px 42px; }
+      .page-band { padding: 68px 18px 32px; }
+      .page-band.band-hero { padding: 68px 18px 64px; }
+      .page-band.band-final { padding: 72px 18px 24px; }
     }
 
-    /* ── Hero Profile (Open Non-Card First-Screen Editorial) ── */
+    /* ── Hero Profile (Centered inside Full-Screen Block 1) ── */
     .hero {
-      min-height: calc(78svh - 68px);
       display: flex; flex-direction: column; justify-content: center;
       gap: 22px;
-      padding: 24px 0 12px;
-      position: relative;
     }
     .hero-head-row {
       display: flex; align-items: center; gap: 22px;
@@ -451,23 +466,25 @@
       color: var(--text-soft); font-size: 15.5px; max-width: 660px; line-height: 1.8;
     }
     @media (max-width: 640px) {
-      .hero { min-height: calc(76svh - 60px); padding: 16px 0 8px; gap: 20px; }
+      .hero { gap: 20px; }
       .hero-head-row { gap: 16px; }
       .hero-avatar { width: 82px; height: 82px; font-size: 26px; }
       .hero-role { font-size: 13.5px; margin-top: 5px; }
     }
 
-    /* Animated Down-Arrow Scroll Cue (Fades out on scroll) */
+    /* Animated Down-Arrow Scroll Cue (Anchored near bottom of First Screen) */
     .scroll-cue {
-      margin-top: 26px;
-      align-self: center;
+      position: absolute;
+      left: 50%;
+      bottom: max(24px, calc(12px + env(safe-area-inset-bottom)));
+      margin-left: -19px;
       width: 38px; height: 38px; border-radius: 50%;
       border: 1px solid var(--line);
       color: var(--muted);
       display: inline-grid; place-items: center;
       cursor: pointer; background: transparent;
-      transition: opacity .45s ease, transform .45s ease, border-color .2s, color .2s;
-      animation: cueBob 2s ease-in-out infinite;
+      transition: opacity .5s ease, transform .5s ease, border-color .2s, color .2s;
+      animation: cueBob 2.2s ease-in-out infinite;
     }
     .scroll-cue:hover { border-color: var(--line-strong); color: var(--text); }
     .scroll-cue.is-hidden {
@@ -643,6 +660,12 @@
         opacity .35s ease,
         filter .35s ease;
     }
+    /* Preserve slow 1.3s scroll-reveal entrance before switching to fast hover physics */
+    .work-card.reveal:not(.reveal-done) {
+      transition:
+        opacity 1.3s cubic-bezier(.22, 1, .36, 1),
+        transform 1.3s cubic-bezier(.22, 1, .36, 1);
+    }
     .work-card::after {
       content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
       border-radius: inherit;
@@ -774,9 +797,9 @@
       gap: 4px;
     }
     .cal-day {
-      min-height: 58px; padding: 6px 4px; border-radius: 12px;
+      min-height: 52px; padding: 5px 4px; border-radius: 12px;
       border: 1px solid transparent; background: transparent; color: var(--text);
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
       font-family: inherit; transition: background .18s, border-color .18s, transform .18s;
     }
     .cal-day:hover { background: var(--surface-2); }
@@ -808,7 +831,7 @@
       padding: 0 3px;
     }
     @media (max-width: 520px) {
-      .cal-day { min-height: 50px; padding: 5px 2px; }
+      .cal-day { min-height: 44px; padding: 4px 2px; }
       .cal-day-tag { display: none; }
     }
 
@@ -1106,10 +1129,10 @@
     </div>
   </header>
 
-  <main class="wrap" id="top">
-    <!-- 1. Hero Band (Base BG) -->
-    <div class="page-band band-hero">
-      <section class="band-inner hero reveal">
+  <main class="wrap">
+    <!-- 1. Full-Screen Hero Band (Base BG) -->
+    <section id="top" class="page-band band-hero">
+      <div class="band-inner hero reveal">
         <div class="hero-head-row">
           <div class="hero-avatar" id="heroAvatar">AC</div>
           <div class="hero-head-meta">
@@ -1121,18 +1144,18 @@
           </div>
         </div>
         <p class="hero-bio" id="heroBio"></p>
+      </div>
 
-        <!-- Animated Down-Arrow Scroll Cue (Fades out on scroll) -->
-        <a href="#works" class="scroll-cue" id="scrollCue" aria-label="Scroll down">
-          <svg class="ui-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-        </a>
-      </section>
-    </div>
+      <!-- Animated Down-Arrow Scroll Cue (Anchored near bottom of Block 1) -->
+      <a href="#works" class="scroll-cue" id="scrollCue" aria-label="Scroll down">
+        <svg class="ui-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </a>
+    </section>
 
-    <!-- 2. Portfolio Band (Alt BG) -->
-    <div class="page-band band-alt">
-      <section id="works" class="band-inner reveal">
-        <div class="sec-head">
+    <!-- 2. Full-Screen Portfolio Band (Alt BG fills 100% viewport) -->
+    <section id="works" class="page-band band-alt">
+      <div class="band-inner">
+        <div class="sec-head reveal">
           <div>
             <div class="sec-kicker">SHOWREEL & WORKS</div>
             <h2 class="sec-title" id="worksTitle"></h2>
@@ -1155,13 +1178,13 @@
         </div>
 
         <div class="works-grid" id="worksGrid"></div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <!-- 3. Schedule Band (Base BG) -->
-    <div class="page-band">
-      <section id="schedule" class="band-inner reveal">
-        <div class="sec-head">
+    <!-- 3. Full-Screen Schedule Band (Base BG fills 100% viewport) -->
+    <section id="schedule" class="page-band">
+      <div class="band-inner">
+        <div class="sec-head reveal">
           <div>
             <div class="sec-kicker">AVAILABILITY</div>
             <h2 class="sec-title" id="scheduleTitle"></h2>
@@ -1173,7 +1196,7 @@
           </div>
         </div>
 
-        <div class="cal-card">
+        <div class="cal-card reveal reveal-delay-1">
           <div class="cal-toolbar">
             <div class="cal-legend">
               <span><i class="legend-dot" style="background:var(--emerald);"></i><span id="legendOpen"></span></span>
@@ -1183,32 +1206,29 @@
           </div>
           <div id="calendarMount"></div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <!-- 4. Studio Tool Dock Band (Alt BG) -->
-    <div class="page-band band-alt">
-      <section id="tools" class="band-inner reveal">
-        <div class="tools-card">
-          <div class="sec-head" style="margin-bottom:0;">
+    <!-- 4. Full-Screen Studio Tool Dock + Footer Band (Alt BG fills 100% viewport) -->
+    <section id="tools" class="page-band band-alt band-final">
+      <div class="band-final-main">
+        <div class="band-inner tools-card">
+          <div class="sec-head reveal" style="margin-bottom:0;">
             <div>
               <div class="sec-kicker">ON-SET WORKFLOW</div>
               <h2 class="sec-title" style="font-size:22px;" id="toolsTitle"></h2>
               <p class="sec-sub" id="toolsSub"></p>
             </div>
           </div>
-          <div class="tools-grid" id="toolsGrid"></div>
+          <div class="tools-grid reveal reveal-delay-1" id="toolsGrid"></div>
         </div>
-      </section>
-    </div>
+      </div>
 
-    <!-- 5. Footer Band (Base BG) -->
-    <div class="page-band band-footer">
-      <footer class="band-inner reveal" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <footer class="band-inner reveal reveal-delay-2" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding-top:24px;">
         <span id="footerText"></span>
         <button type="button" id="worksAdminBtn" style="background:none;border:none;color:var(--muted);opacity:.45;font-size:12px;cursor:pointer;padding:2px 4px;font-family:inherit;">· 管理</button>
       </footer>
-    </div>
+    </section>
   </main>
 
   <!-- Top-Right Slide-Over Glass Menu Drawer (Expandable Tools + Equipment + Booking Guide + Provisional Booking Form) -->
@@ -2111,6 +2131,7 @@
     });
 
     function updateAdminUI() {
+      document.documentElement.classList.toggle('admin-mode', isAdmin);
       $('worksAdminBtn').textContent = isAdmin ? '· 退出管理' : '· 管理';
       $('worksAdminBtn').style.opacity = isAdmin ? '1' : '.45';
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
@@ -2987,7 +3008,7 @@
 
         // Spotlight Focus Highlight + Cursor Radial Glow on Desktop
         card.classList.add('reveal');
-        card.style.transitionDelay = `${Math.min(idx * 75, 240)}ms`;
+        card.style.transitionDelay = `${Math.min(140 + idx * 130, 560)}ms`;
         card.addEventListener('mouseenter', () => {
           if (isTouchDevice()) return;
           grid.classList.add('has-focus');
@@ -3108,13 +3129,15 @@
       const monthTitle = `${calViewYear}年${calViewMonth + 1}月`;
 
       const firstOfMonth = new Date(calViewYear, calViewMonth, 1);
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
       const startOffset = (firstOfMonth.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+      const totalCells = (startOffset + daysInMonth) <= 35 ? 35 : 42;
       const gridStart = new Date(calViewYear, calViewMonth, 1 - startOffset);
       const pad = n => String(n).padStart(2, '0');
       const toYmd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
       const cells = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < totalCells; i++) {
         const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
         const ymd = toYmd(d);
         const inMonth = d.getMonth() === calViewMonth;
@@ -3464,27 +3487,36 @@
     window.addEventListener('scroll', updateNavAndCueOnScroll, { passive: true });
     updateNavAndCueOnScroll();
 
-    // ── Scroll-Reveal Story Observer ──
+    // ── Scroll-Reveal Story Observer (Slow 1.35s Entrance + Handoff) ──
     let revealObserver = null;
+    function markRevealInView(el) {
+      el.classList.add('in-view');
+      const delayMs = parseFloat(el.style.transitionDelay || '0') || 0;
+      setTimeout(() => {
+        el.style.transitionDelay = '';
+        el.classList.add('reveal-done');
+      }, 1450 + delayMs);
+    }
+
     function observeReveals() {
       const els = document.querySelectorAll('.reveal:not(.in-view)');
       if (!('IntersectionObserver' in window)) {
-        els.forEach(el => el.classList.add('in-view'));
+        els.forEach(markRevealInView);
         return;
       }
       if (!revealObserver) {
         revealObserver = new IntersectionObserver((entries) => {
           entries.forEach(entry => {
             if (entry.isIntersecting) {
-              entry.target.classList.add('in-view');
+              markRevealInView(entry.target);
               revealObserver.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
+        }, { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
       }
       els.forEach(el => {
         if (el.classList.contains('hero')) {
-          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in-view')));
+          requestAnimationFrame(() => requestAnimationFrame(() => markRevealInView(el)));
         } else {
           revealObserver.observe(el);
         }
