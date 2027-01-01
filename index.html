@@ -511,11 +511,11 @@
       .hero-role { font-size: 13.5px; margin-top: 5px; }
     }
 
-    /* ── Behind-the-Scenes (BTS) Photo Marquee in Hero ── */
+    /* ── Behind-the-Scenes (BTS) Spotlight Focus Carousel in Hero (5s Auto-Switch) ── */
     .bts-wrap {
-      margin-top: clamp(28px, 4.5svh, 46px);
+      margin-top: clamp(24px, 4svh, 42px);
       width: 100%;
-      display: flex; flex-direction: column; gap: 12px;
+      display: flex; flex-direction: column; gap: 10px;
     }
     .bts-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -529,43 +529,51 @@
       width: 6px; height: 6px; border-radius: 50%; background: var(--emerald);
     }
     .bts-viewport {
-      width: 100vw;
-      margin-left: calc(50% - 50vw);
-      overflow: hidden;
-      padding: 6px 0 12px;
-      mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+      width: calc(100% + 48px);
+      margin-left: -24px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 14px 24px 26px;
     }
+    .bts-viewport::-webkit-scrollbar { display: none; }
     .bts-track {
-      display: flex; align-items: center; gap: 14px;
+      display: flex; align-items: center; gap: 16px;
       width: max-content;
-      will-change: transform;
-      animation: btsMarquee var(--bts-dur, 32s) linear infinite;
-    }
-    .bts-viewport:hover .bts-track,
-    .bts-viewport:active .bts-track {
-      animation-play-state: paused;
-    }
-    @keyframes btsMarquee {
-      from { transform: translateX(0); }
-      to   { transform: translateX(-50%); }
     }
     .bts-frame {
       flex: 0 0 auto;
-      width: 248px; height: 178px;
-      border-radius: 16px;
+      width: 280px; height: 196px;
+      border-radius: 18px;
       overflow: hidden;
       border: 1px solid var(--line);
       background: var(--surface);
       box-shadow: var(--shadow-sm);
       position: relative;
       cursor: pointer;
-      transition: transform .35s cubic-bezier(.22, 1, .36, 1), border-color .25s, box-shadow .35s;
+      scroll-snap-align: center;
+      transition:
+        transform .55s cubic-bezier(.22, 1, .36, 1),
+        opacity .48s ease,
+        filter .48s ease,
+        border-color .35s ease,
+        box-shadow .45s ease;
     }
-    .bts-frame:hover {
-      transform: translateY(-4px) scale(1.02);
-      border-color: var(--accent-border);
-      box-shadow: 0 14px 28px rgba(19, 22, 36, .12);
+    .bts-track.has-focus .bts-frame:not(.is-focused) {
+      opacity: .48;
+      transform: scale(.94);
+      filter: saturate(.68);
+    }
+    .bts-frame.is-focused {
+      opacity: 1;
+      transform: translateY(-4px) scale(1.03);
+      border-color: var(--accent);
+      box-shadow: 0 12px 26px rgba(19, 22, 36, .13), 0 0 0 1px var(--accent-border);
+      z-index: 2;
+    }
+    [data-theme="dark"] .bts-frame.is-focused {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .50), 0 0 22px rgba(129, 140, 248, .18);
     }
     .bts-frame img {
       width: 100%; height: 100%; object-fit: cover; display: block;
@@ -580,10 +588,24 @@
     .bts-placeholder span {
       font-size: 11px; font-weight: 700; letter-spacing: .12em; opacity: .7;
     }
+    .bts-dots {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin-top: -12px;
+    }
+    .bts-dot {
+      width: 6px; height: 6px; border-radius: 999px;
+      border: none; padding: 0; cursor: pointer;
+      background: var(--line-strong);
+      transition: width .35s cubic-bezier(.22, 1, .36, 1), background .25s ease;
+    }
+    .bts-dot.active {
+      width: 20px; background: var(--accent);
+    }
     @media (max-width: 640px) {
-      .bts-wrap { margin-top: 24px; }
-      .bts-track { gap: 11px; }
-      .bts-frame { width: 192px; height: 142px; border-radius: 14px; }
+      .bts-wrap { margin-top: 20px; }
+      .bts-viewport { width: calc(100% + 36px); margin-left: -18px; padding: 14px 28px 26px; }
+      .bts-track { gap: 14px; }
+      .bts-frame { width: 74vw; max-width: 290px; height: 176px; border-radius: 16px; }
     }
 
     /* BTS Full-Screen Photo Lightbox */
@@ -1322,6 +1344,7 @@
           <div class="bts-viewport" id="btsViewport">
             <div class="bts-track" id="btsTrack"></div>
           </div>
+          <div class="bts-dots" id="btsDots"></div>
         </div>
       </div>
 
@@ -3908,8 +3931,72 @@
       });
     }
 
-    // ── BTS Behind-the-Scenes Photo Marquee (GCS Synced + Lightbox + Multi-Upload) ──
+    // ── BTS Behind-the-Scenes Spotlight Focus Cards (5s Auto-Switch + Lightbox + Multi-Upload) ──
     let btsPhotos = [];
+    let btsActiveIdx = 0;
+    let btsSwitchTimer = null;
+    let btsHoverPaused = false;
+    let btsScrollSyncTimer = null;
+    const BTS_SWITCH_MS = 5000;
+
+    function clearBtsTimer() {
+      if (btsSwitchTimer) {
+        clearTimeout(btsSwitchTimer);
+        btsSwitchTimer = null;
+      }
+    }
+
+    function isHeroVisibleForBts() {
+      const heroBand = $('top');
+      if (!heroBand) return true;
+      const r = heroBand.getBoundingClientRect();
+      return r.bottom > 120 && r.top < window.innerHeight - 80;
+    }
+
+    function setBtsFocus(idx, shouldScroll = true) {
+      const viewport = $('btsViewport');
+      const track = $('btsTrack');
+      const dotsEl = $('btsDots');
+      if (!viewport || !track) return;
+      const frames = Array.from(track.querySelectorAll('.bts-frame'));
+      if (!frames.length) return;
+      const targetIdx = ((idx % frames.length) + frames.length) % frames.length;
+      btsActiveIdx = targetIdx;
+
+      track.classList.toggle('has-focus', frames.length > 1);
+      frames.forEach((f, i) => f.classList.toggle('is-focused', i === targetIdx));
+      if (dotsEl) {
+        dotsEl.querySelectorAll('.bts-dot').forEach((d, i) => d.classList.toggle('active', i === targetIdx));
+      }
+
+      if (shouldScroll && viewport.scrollWidth > viewport.clientWidth + 6) {
+        const card = frames[targetIdx];
+        const left = card.offsetLeft - (viewport.clientWidth - card.offsetWidth) / 2;
+        viewport.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+      scheduleBtsAutoSwitch();
+    }
+
+    function scheduleBtsAutoSwitch() {
+      clearBtsTimer();
+      const track = $('btsTrack');
+      if (!track) return;
+      const count = track.querySelectorAll('.bts-frame').length;
+      if (count <= 1) return;
+
+      btsSwitchTimer = setTimeout(() => {
+        const blocked = btsHoverPaused ||
+          $('btsLightbox').classList.contains('open') ||
+          $('btsModal').classList.contains('open') ||
+          menuDrawer.classList.contains('open') ||
+          !isHeroVisibleForBts();
+        if (blocked) {
+          scheduleBtsAutoSwitch();
+          return;
+        }
+        setBtsFocus(btsActiveIdx + 1, true);
+      }, BTS_SWITCH_MS);
+    }
 
     async function loadBtsPhotos() {
       try {
@@ -3926,9 +4013,11 @@
 
     function renderBtsMarquee() {
       const track = $('btsTrack');
+      const dotsEl = $('btsDots');
       if (!track) return;
+      clearBtsTimer();
       const hasReal = btsPhotos.length > 0;
-      let baseItems = hasReal
+      const items = hasReal
         ? btsPhotos
         : [
             { placeholder: '01 · TOKYO' },
@@ -3938,30 +4027,57 @@
             { placeholder: '05 · LIGHTING' }
           ];
 
-      // Ensure each half of the seamless marquee has at least 6 frames so ultrawide screens never show a gap
-      const half = [];
-      while (half.length < Math.max(6, baseItems.length)) {
-        for (const item of baseItems) half.push(item);
-      }
-      const doubled = [...half, ...half];
-      const durSec = Math.max(26, Math.round(half.length * 5.2));
-      track.style.setProperty('--bts-dur', durSec + 's');
-
       const camSvg = `<svg class="ui-svg" style="width:20px;height:20px;opacity:.45;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
-      track.innerHTML = doubled.map(item => {
+      track.innerHTML = items.map((item, i) => {
         if (item.url) {
-          return `<div class="bts-frame" data-bts-url="${esc(item.url)}"><img src="${esc(item.url)}" alt="${esc(item.caption || 'BTS')}" loading="lazy"></div>`;
+          return `<div class="bts-frame" data-bts-idx="${i}" data-bts-url="${esc(item.url)}"><img src="${esc(item.url)}" alt="${esc(item.caption || 'BTS')}" loading="lazy"></div>`;
         }
-        return `<div class="bts-frame"><div class="bts-placeholder">${camSvg}<span>${esc(item.placeholder)}</span></div></div>`;
+        return `<div class="bts-frame" data-bts-idx="${i}"><div class="bts-placeholder">${camSvg}<span>${esc(item.placeholder)}</span></div></div>`;
       }).join('');
 
-      track.querySelectorAll('.bts-frame[data-bts-url]').forEach(el => {
+      if (dotsEl) {
+        dotsEl.innerHTML = items.length > 1
+          ? items.map((_, i) => `<button type="button" class="bts-dot${i === 0 ? ' active' : ''}" data-bts-dot="${i}" aria-label="Photo ${i + 1}"></button>`).join('')
+          : '';
+        dotsEl.querySelectorAll('.bts-dot').forEach(dot => {
+          dot.addEventListener('click', () => setBtsFocus(Number(dot.dataset.btsDot), true));
+        });
+      }
+
+      track.querySelectorAll('.bts-frame').forEach(el => {
         el.addEventListener('click', () => {
-          $('btsLightboxImg').src = el.dataset.btsUrl;
-          $('btsLightbox').classList.add('open');
+          const idx = Number(el.dataset.btsIdx);
+          if (idx !== btsActiveIdx) {
+            setBtsFocus(idx, true);
+          } else if (el.dataset.btsUrl) {
+            $('btsLightboxImg').src = el.dataset.btsUrl;
+            $('btsLightbox').classList.add('open');
+          }
         });
       });
+
+      btsActiveIdx = Math.min(btsActiveIdx, items.length - 1);
+      setBtsFocus(btsActiveIdx, false);
     }
+
+    $('btsViewport').addEventListener('mouseenter', () => { btsHoverPaused = true; });
+    $('btsViewport').addEventListener('mouseleave', () => { btsHoverPaused = false; scheduleBtsAutoSwitch(); });
+    $('btsViewport').addEventListener('scroll', () => {
+      clearTimeout(btsScrollSyncTimer);
+      btsScrollSyncTimer = setTimeout(() => {
+        const vp = $('btsViewport');
+        const frames = Array.from($('btsTrack').querySelectorAll('.bts-frame'));
+        if (!frames.length) return;
+        const vpCenter = vp.scrollLeft + vp.clientWidth / 2;
+        let bestIdx = btsActiveIdx;
+        let bestDist = Infinity;
+        frames.forEach((f, i) => {
+          const dist = Math.abs((f.offsetLeft + f.offsetWidth / 2) - vpCenter);
+          if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+        });
+        if (bestIdx !== btsActiveIdx) setBtsFocus(bestIdx, false);
+      }, 120);
+    }, { passive: true });
 
     $('btsLightbox').addEventListener('click', () => {
       $('btsLightbox').classList.remove('open');
