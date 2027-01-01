@@ -350,16 +350,128 @@ function resolveVideoFps(requested) {
   return 2;
 }
 
+// ── AI Access Key Quota Guard (default 10 uses per key, Admin unlimited) ────
+let aiKeysMemory = [];
+const inFlightAiKeys = new Set();
+
+function isValidAdminHeader(req) {
+  const expected = process.env.ADMIN_KEY;
+  return Boolean(expected && req.headers['x-admin-key'] === expected);
+}
+
+function generateAiKeyCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const seg = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `ACC-${seg(4)}-${seg(4)}`;
+}
+
+async function readAiKeys() {
+  try {
+    if (getGcsBucket()) {
+      const list = await gcsReadJson('data/ai-keys.json', []);
+      if (Array.isArray(list)) {
+        aiKeysMemory = list;
+        return list;
+      }
+    }
+    if (mongoose.connection.readyState === 1) {
+      const doc = await mongoose.connection.db.collection('configs').findOne({ key: 'ai-keys' });
+      if (Array.isArray(doc?.items)) {
+        aiKeysMemory = doc.items;
+        return doc.items;
+      }
+    }
+  } catch (e) {
+    console.warn('readAiKeys:', e.message);
+  }
+  return aiKeysMemory;
+}
+
+async function writeAiKeys(list) {
+  aiKeysMemory = list;
+  if (getGcsBucket()) {
+    await gcsWriteJson('data/ai-keys.json', list);
+    return;
+  }
+  if (mongoose.connection.readyState === 1) {
+    await mongoose.connection.db.collection('configs').updateOne(
+      { key: 'ai-keys' },
+      { $set: { key: 'ai-keys', items: list, updatedAt: new Date() } },
+      { upsert: true }
+    );
+  }
+}
+
+async function verifyAndLockAiAccess(req) {
+  if (isValidAdminHeader(req)) {
+    return { ok: true, isAdmin: true };
+  }
+  const rawCode = String(req.headers['x-ai-key'] || req.body?.aiKey || req.query?.aiKey || '').trim().toUpperCase();
+  if (!rawCode) {
+    return {
+      ok: false,
+      status: 401,
+      error: '请先输入 AI 体验码（请联系 Accelr 获取，每个体验码可用 10 次）'
+    };
+  }
+  const keys = await readAiKeys();
+  const entry = keys.find(k => String(k.code || '').toUpperCase() === rawCode);
+  if (!entry) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'AI 体验码无效，请核对后重试或联系 Accelr 获取'
+    };
+  }
+  const maxUses = Math.max(1, Number(entry.maxUses) || 10);
+  const usedCount = Math.max(0, Number(entry.usedCount) || 0);
+  if (usedCount >= maxUses) {
+    return {
+      ok: false,
+      status: 429,
+      error: `该 AI 体验码的 ${maxUses} 次额度已用完，请联系 Accelr 获取新码`
+    };
+  }
+  if (inFlightAiKeys.has(entry.code)) {
+    return {
+      ok: false,
+      status: 429,
+      error: '该体验码正在分析中，请等待本次完成后再试'
+    };
+  }
+  inFlightAiKeys.add(entry.code);
+  return { ok: true, isAdmin: false, code: entry.code, maxUses, usedCount };
+}
+
+async function consumeAiKeyUse(code) {
+  const keys = await readAiKeys();
+  const idx = keys.findIndex(k => k.code === code);
+  if (idx < 0) return { remainingUses: 0, maxUses: 10, usedCount: 10 };
+  const cur = keys[idx];
+  const maxUses = Math.max(1, Number(cur.maxUses) || 10);
+  const usedCount = Math.min(maxUses, (Number(cur.usedCount) || 0) + 1);
+  keys[idx] = { ...cur, maxUses, usedCount, lastUsedAt: new Date().toISOString() };
+  await writeAiKeys(keys);
+  return { remainingUses: Math.max(0, maxUses - usedCount), maxUses, usedCount };
+}
+
 // POST /api/video/analyze-url  { url, model?, fps? } -> Gemini direct YouTube URL analysis (zero download!)
 app.post('/api/video/analyze-url', async (req, res) => {
+  const auth = await verifyAndLockAiAccess(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
   const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
   if (!apiKey) {
+    if (auth.code) inFlightAiKeys.delete(auth.code);
     return res.status(503).json({
       error: '服务器未配置 GEMINI_API_KEY 环境变量'
     });
   }
   const rawUrl = String(req.body?.url || '').trim();
-  if (!rawUrl) return res.status(400).json({ error: '缺少视频链接' });
+  if (!rawUrl) {
+    if (auth.code) inFlightAiKeys.delete(auth.code);
+    return res.status(400).json({ error: '缺少视频链接' });
+  }
 
   const model = resolveGeminiModel(req.body?.model);
   const fps = resolveVideoFps(req.body?.fps);
@@ -393,19 +505,29 @@ app.post('/api/video/analyze-url', async (req, res) => {
     }
     const genJson = await genRes.json();
     const shots = parseGeminiShots(genJson);
-    res.json({ shots });
+    let quota = { isAdmin: true };
+    if (!auth.isAdmin && auth.code) {
+      quota = { isAdmin: false, ...(await consumeAiKeyUse(auth.code)) };
+    }
+    res.json({ shots, ...quota });
   } catch (e) {
     res.status(502).json({ error: e.message || 'AI 分镜分析失败' });
+  } finally {
+    if (auth.code) inFlightAiKeys.delete(auth.code);
   }
 });
 
-// POST /api/video/analyze  (raw video/* body) -> Gemini 2.5 Flash storyboard JSON
+// POST /api/video/analyze  (raw video/* body) -> Gemini storyboard JSON
 app.post(
   '/api/video/analyze',
   express.raw({ type: ['video/*', 'application/octet-stream'], limit: '80mb' }),
   async (req, res) => {
+    const auth = await verifyAndLockAiAccess(req);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
     const apiKey = (process.env.GEMINI_API_KEY || req.headers['x-gemini-key'] || '').trim();
     if (!apiKey) {
+      if (auth.code) inFlightAiKeys.delete(auth.code);
       return res.status(503).json({
         error: '服务器未配置 GEMINI_API_KEY 环境变量（请在 Cloud Run 环境变量中配置你的 Gemini API Key）'
       });
@@ -413,6 +535,7 @@ app.post(
 
     const videoBuf = req.body;
     if (!Buffer.isBuffer(videoBuf) || !videoBuf.length) {
+      if (auth.code) inFlightAiKeys.delete(auth.code);
       return res.status(400).json({ error: '未收到视频数据' });
     }
 
@@ -507,10 +630,15 @@ app.post(
 
       const genJson = await genRes.json();
       const shots = parseGeminiShots(genJson);
-      res.json({ shots });
+      let quota = { isAdmin: true };
+      if (!auth.isAdmin && auth.code) {
+        quota = { isAdmin: false, ...(await consumeAiKeyUse(auth.code)) };
+      }
+      res.json({ shots, ...quota });
     } catch (e) {
       res.status(502).json({ error: e.message || 'AI 分镜分析失败' });
     } finally {
+      if (auth.code) inFlightAiKeys.delete(auth.code);
       if (uploadedFileName) {
         fetch(
           `https://generativelanguage.googleapis.com/v1beta/${uploadedFileName}?key=${encodeURIComponent(apiKey)}`,
@@ -614,6 +742,101 @@ function adminOnly(req, res, next) {
   if (key !== expected) return res.status(401).json({ error: '管理员密钥不正确' });
   next();
 }
+
+// ── AI Access Keys Management API (10 uses per guest key) ───────────────────
+app.get('/api/ai-keys/check', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  if (isValidAdminHeader(req)) {
+    return res.json({ valid: true, isAdmin: true, unlimited: true });
+  }
+  const code = String(req.query.code || req.headers['x-ai-key'] || '').trim().toUpperCase();
+  if (!code) return res.status(400).json({ valid: false, error: '请输入体验码' });
+  const keys = await readAiKeys();
+  const entry = keys.find(k => String(k.code || '').toUpperCase() === code);
+  if (!entry) return res.status(404).json({ valid: false, error: '体验码无效' });
+  const maxUses = Math.max(1, Number(entry.maxUses) || 10);
+  const usedCount = Math.max(0, Number(entry.usedCount) || 0);
+  res.json({
+    valid: true,
+    isAdmin: false,
+    code: entry.code,
+    label: entry.label || '',
+    usedCount,
+    maxUses,
+    remaining: Math.max(0, maxUses - usedCount)
+  });
+});
+
+app.get('/api/ai-keys', adminOnly, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const keys = await readAiKeys();
+  const sorted = [...keys].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  res.json(sorted);
+});
+
+app.post('/api/ai-keys', adminOnly, async (req, res) => {
+  try {
+    const label = String(req.body?.label || '').trim().slice(0, 60);
+    const maxUses = Math.min(1000, Math.max(1, parseInt(req.body?.maxUses, 10) || 10));
+    const customCode = String(req.body?.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    const keys = await readAiKeys();
+
+    let code = customCode || generateAiKeyCode();
+    while (!customCode && keys.some(k => k.code === code)) {
+      code = generateAiKeyCode();
+    }
+    if (keys.some(k => String(k.code || '').toUpperCase() === code)) {
+      return res.status(409).json({ error: '该体验码已存在，请换一个' });
+    }
+
+    const item = {
+      code,
+      label,
+      maxUses,
+      usedCount: 0,
+      createdAt: new Date().toISOString(),
+      lastUsedAt: ''
+    };
+    const next = [item, ...keys];
+    await writeAiKeys(next);
+    res.json({ ok: true, item, items: next });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '生成体验码失败' });
+  }
+});
+
+app.patch('/api/ai-keys/:code', adminOnly, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const keys = await readAiKeys();
+    const idx = keys.findIndex(k => String(k.code || '').toUpperCase() === code);
+    if (idx < 0) return res.status(404).json({ error: '体验码不存在' });
+
+    const cur = { ...keys[idx] };
+    if (req.body?.reset) cur.usedCount = 0;
+    if (Number.isFinite(Number(req.body?.addUses))) {
+      cur.maxUses = Math.min(1000, Math.max(1, (Number(cur.maxUses) || 10) + Number(req.body.addUses)));
+    }
+    if (req.body?.label !== undefined) cur.label = String(req.body.label).trim().slice(0, 60);
+    keys[idx] = cur;
+    await writeAiKeys(keys);
+    res.json({ ok: true, item: cur, items: keys });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '更新失败' });
+  }
+});
+
+app.delete('/api/ai-keys/:code', adminOnly, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const keys = await readAiKeys();
+    const next = keys.filter(k => String(k.code || '').toUpperCase() !== code);
+    await writeAiKeys(next);
+    res.json({ ok: true, items: next });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '删除失败' });
+  }
+});
 
 function dbRequired(req, res, next) {
   if (mongoose.connection.readyState !== 1) {

@@ -1329,6 +1329,7 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <h1 class="hero-name" id="heroName"></h1>
               <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">编辑简介</button>
+              <button type="button" class="filter-btn" id="manageAiKeysBtn" style="display:none;background:var(--emerald-soft);border-color:var(--emerald-border);color:var(--emerald);padding:4px 11px;font-size:12px;">AI 体验码</button>
             </div>
             <div class="hero-role" id="heroRole"></div>
           </div>
@@ -1585,6 +1586,23 @@
         <span class="upload-video-status" id="btsUploadStatus">自动压缩并存入 GCS，实时在主页走马灯循环展示</span>
       </div>
       <div class="bts-admin-grid" id="btsAdminGrid"></div>
+    </div>
+  </div>
+
+  <!-- AI Access Keys Manager Modal (Admin: generate 10-use keys for guests) -->
+  <div class="modal-overlay" id="aiKeysModal">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:17px;font-weight:800;">AI 分镜体验码管理</h3>
+        <button type="button" id="aiKeysModalClose" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1;">×</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:-4px;">生成后发给舞者，在「制作提示词 → AI 分镜」输入即可使用（默认每个码 10 次；你本人输入管理员密钥不限次）。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="aiKeyLabelInput" placeholder="备注（例：给 XX 舞团）" autocomplete="off" style="flex:1;min-width:140px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;outline:none;">
+        <input type="number" id="aiKeyMaxInput" value="10" min="1" max="1000" title="可用次数" style="width:74px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;text-align:center;outline:none;">
+        <button type="button" class="upload-video-btn" id="aiKeyCreateBtn" style="height:38px;padding:0 14px;">生成体验码</button>
+      </div>
+      <div class="admin-list" id="aiKeysList" style="max-height:52vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -2361,6 +2379,7 @@
       $('drawerAdminBtn').title = isAdmin ? '退出管理模式' : '管理模式';
       $('addWorkBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editProfileBtn').style.display = isAdmin ? 'inline-block' : 'none';
+      $('manageAiKeysBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('manageBtsBtn').style.display = isAdmin ? 'inline-block' : 'none';
       $('editPricingBtn').style.display = isAdmin ? 'inline-block' : 'none';
       renderAdminManager();
@@ -4176,6 +4195,139 @@
       } finally {
         btn.disabled = false;
         e.target.value = '';
+      }
+    });
+
+    // ── Admin AI Access Keys Manager (10-use guest codes) ──
+    let aiKeysCache = [];
+
+    function renderAiKeysList() {
+      const listEl = $('aiKeysList');
+      if (!listEl) return;
+      if (!aiKeysCache.length) {
+        listEl.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:10px 4px;">暂无体验码，填好备注后点「生成体验码」即可创建一个 10 次额度的 Key。</p>';
+        return;
+      }
+      listEl.innerHTML = aiKeysCache.map(k => {
+        const used = Number(k.usedCount) || 0;
+        const max = Number(k.maxUses) || 10;
+        const rem = Math.max(0, max - used);
+        const exhausted = rem === 0;
+        return `
+          <div class="admin-row">
+            <div class="admin-row-main">
+              <div class="admin-row-title" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;">${esc(k.code)}</div>
+              <div class="admin-row-meta">
+                ${k.label ? `<span>${esc(k.label)}</span>` : ''}
+                <span class="${exhausted ? 'badge-warn' : 'badge-ok'}">已用 ${used} / ${max} · 剩 ${rem} 次</span>
+              </div>
+            </div>
+            <div class="admin-row-actions">
+              <button type="button" class="work-admin-btn" data-copy-aikey="${esc(k.code)}">复制</button>
+              <button type="button" class="work-admin-btn" data-add-aikey="${esc(k.code)}" title="增加 10 次额度">+10次</button>
+              <button type="button" class="work-admin-btn danger" data-del-aikey="${esc(k.code)}">吊销</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-copy-aikey]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = btn.dataset.copyAikey;
+          navigator.clipboard?.writeText(code)
+            .then(() => showToast(`已复制体验码：${code}`))
+            .catch(() => showToast(code));
+        });
+      });
+
+      listEl.querySelectorAll('[data-add-aikey]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.dataset.addAikey;
+          try {
+            const res = await fetch(`/api/ai-keys/${encodeURIComponent(code)}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+              body: JSON.stringify({ addUses: 10 })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || '更新失败');
+            if (Array.isArray(data.items)) aiKeysCache = data.items;
+            renderAiKeysList();
+            showToast(`已为 ${code} 增加 10 次额度`);
+          } catch (e) {
+            showToast(e.message || '操作失败');
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-aikey]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.dataset.delAikey;
+          if (!confirm(`确定吊销体验码「${code}」？吊销后将无法继续使用。`)) return;
+          try {
+            const res = await fetch(`/api/ai-keys/${encodeURIComponent(code)}`, {
+              method: 'DELETE',
+              headers: { 'X-Admin-Key': adminKey }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || '吊销失败');
+            if (Array.isArray(data.items)) aiKeysCache = data.items;
+            renderAiKeysList();
+            showToast(`已吊销 ${code}`);
+          } catch (e) {
+            showToast(e.message || '吊销失败');
+          }
+        });
+      });
+    }
+
+    async function loadAiKeys() {
+      if (!isAdmin) return;
+      try {
+        const res = await fetch(`/api/ai-keys?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'X-Admin-Key': adminKey }
+        });
+        const data = await res.json().catch(() => []);
+        if (res.ok && Array.isArray(data)) {
+          aiKeysCache = data;
+          renderAiKeysList();
+        }
+      } catch {}
+    }
+
+    $('manageAiKeysBtn').addEventListener('click', () => {
+      $('aiKeysModal').classList.add('open');
+      renderAiKeysList();
+      loadAiKeys();
+    });
+    $('aiKeysModalClose').addEventListener('click', () => $('aiKeysModal').classList.remove('open'));
+    $('aiKeysModal').addEventListener('click', e => { if (e.target === $('aiKeysModal')) $('aiKeysModal').classList.remove('open'); });
+
+    $('aiKeyCreateBtn').addEventListener('click', async () => {
+      const btn = $('aiKeyCreateBtn');
+      const label = $('aiKeyLabelInput').value.trim();
+      const maxUses = Math.max(1, parseInt($('aiKeyMaxInput').value, 10) || 10);
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/ai-keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+          body: JSON.stringify({ label, maxUses })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || '生成失败');
+        if (Array.isArray(data.items)) aiKeysCache = data.items;
+        $('aiKeyLabelInput').value = '';
+        renderAiKeysList();
+        if (data.item?.code) {
+          navigator.clipboard?.writeText(data.item.code).catch(() => {});
+          showToast(`已生成并复制体验码：${data.item.code}（${maxUses}次）`);
+        }
+      } catch (e) {
+        showToast(e.message || '生成失败');
+      } finally {
+        btn.disabled = false;
       }
     });
 

@@ -827,6 +827,12 @@
             <option value="1">标准 1fps（更省额度 · 适合慢歌）</option>
           </select>
         </div>
+        <div class="ai-model-row" style="flex-wrap:wrap;gap:6px;">
+          <span>体验码</span>
+          <input type="text" id="aiAccessKeyInput" class="text-input" placeholder="输入 AI 体验码（联系 Accelr 获取）" autocomplete="off" style="flex:1;min-width:150px;height:36px;padding:0 11px;font-size:13px;">
+          <button type="button" class="lrc-nudge-btn" id="aiKeyCheckBtn" style="height:36px;padding:0 12px;">验证</button>
+          <span id="aiQuotaBadge" style="width:100%;font-size:12px;color:var(--muted);padding-left:2px;">每个体验码可用 10 次（分析失败不扣次）</span>
+        </div>
         <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button">
           <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
           <span>AI 自动分析分镜与运镜</span>
@@ -1921,11 +1927,93 @@ aiFpsSelect.addEventListener('change', () => {
   try { localStorage.setItem('dcm_gemini_fps', aiFpsSelect.value); } catch {}
 });
 
+// ── AI Access Key (10 uses per guest key; Admin unlimited) ──
+const aiAccessKeyInput = $('aiAccessKeyInput');
+const aiKeyCheckBtn = $('aiKeyCheckBtn');
+const aiQuotaBadge = $('aiQuotaBadge');
+
+try {
+  const savedKey = localStorage.getItem('dcm_ai_access_key') || '';
+  if (savedKey) aiAccessKeyInput.value = savedKey;
+} catch {}
+
+function buildAiAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  const typed = (aiAccessKeyInput?.value || '').trim();
+  const sessAdmin = sessionStorage.getItem('adminKey') || '';
+  if (typed) {
+    headers['X-Ai-Key'] = typed;
+    // Allow Accelr to also enter their own ADMIN_KEY directly in the same field
+    headers['X-Admin-Key'] = sessAdmin || typed;
+  } else if (sessAdmin) {
+    headers['X-Admin-Key'] = sessAdmin;
+  }
+  return headers;
+}
+
+async function checkAiKeyQuota(silent = false) {
+  const typed = (aiAccessKeyInput?.value || '').trim();
+  try { localStorage.setItem('dcm_ai_access_key', typed); } catch {}
+  const sessAdmin = sessionStorage.getItem('adminKey') || '';
+  if (!typed && !sessAdmin) {
+    aiQuotaBadge.style.color = 'var(--muted)';
+    aiQuotaBadge.textContent = '每个体验码可用 10 次（联系 Accelr 获取，失败不扣次）';
+    return;
+  }
+  if (!silent) {
+    aiQuotaBadge.style.color = 'var(--muted)';
+    aiQuotaBadge.textContent = '正在校验体验码额度…';
+  }
+  try {
+    const res = await fetch(`/api/ai-keys/check?code=${encodeURIComponent(typed)}&t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: buildAiAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.valid) {
+      if (data.isAdmin || data.unlimited) {
+        aiQuotaBadge.style.color = 'var(--accent-2)';
+        aiQuotaBadge.textContent = '管理员权限：AI 分镜不限次数';
+      } else if (data.remaining > 0) {
+        aiQuotaBadge.style.color = 'var(--accent-2)';
+        const lbl = data.label ? `（${data.label}）` : '';
+        aiQuotaBadge.textContent = `体验码有效${lbl} · 剩余 ${data.remaining} / ${data.maxUses} 次`;
+      } else {
+        aiQuotaBadge.style.color = 'var(--danger)';
+        aiQuotaBadge.textContent = `该体验码的 ${data.maxUses} 次额度已用完，请联系 Accelr 获取新码`;
+      }
+    } else if (!silent) {
+      aiQuotaBadge.style.color = 'var(--danger)';
+      aiQuotaBadge.textContent = data.error || '体验码无效，请核对后重试';
+    }
+  } catch {
+    if (!silent) {
+      aiQuotaBadge.style.color = 'var(--danger)';
+      aiQuotaBadge.textContent = '网络异常，无法校验体验码';
+    }
+  }
+}
+
+aiKeyCheckBtn.addEventListener('click', () => checkAiKeyQuota(false));
+aiAccessKeyInput.addEventListener('change', () => checkAiKeyQuota(false));
+checkAiKeyQuota(true);
+
 aiAnalyzeBtn.addEventListener('click', async () => {
   if (!currentYoutubeUrl && (!currentMediaBlob || isAudioMode)) {
     alert('请先提取或上传视频文件');
     return;
   }
+  const typedKey = (aiAccessKeyInput?.value || '').trim();
+  const sessAdmin = sessionStorage.getItem('adminKey') || '';
+  if (!typedKey && !sessAdmin) {
+    aiAnalyzeStatus.style.display = 'block';
+    aiAnalyzeStatus.className = 'fetch-status err';
+    aiAnalyzeStatus.textContent = '请先输入 AI 体验码（请联系 Accelr 获取，每个体验码可用 10 次）';
+    aiAccessKeyInput.focus();
+    return;
+  }
+  try { localStorage.setItem('dcm_ai_access_key', typedKey); } catch {}
+
   const selectedModel = aiModelSelect.value || 'gemini-4-hydrogen';
   const selectedFps = Number(aiFpsSelect.value) === 1 ? 1 : 2;
   const selectedLabel = aiModelSelect.options[aiModelSelect.selectedIndex]?.text.split('（')[0] || selectedModel;
@@ -1933,7 +2021,7 @@ aiAnalyzeBtn.addEventListener('click', async () => {
   aiAnalyzeBtn.disabled = true;
   aiModelSelect.disabled = true;
   aiFpsSelect.disabled = true;
-  aiAnalyzeBtn.innerHTML = '<span>⏳</span> AI 正在观看视频分析分镜与运镜…';
+  aiAnalyzeBtn.innerHTML = '<span>AI 正在观看视频分析分镜与运镜…</span>';
   aiAnalyzeStatus.style.display = 'block';
   aiAnalyzeStatus.className = 'fetch-status';
   aiAnalyzeStatus.textContent = currentYoutubeUrl
@@ -1944,18 +2032,28 @@ aiAnalyzeBtn.addEventListener('click', async () => {
     const res = currentYoutubeUrl
       ? await fetch('/api/video/analyze-url', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildAiAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ url: currentYoutubeUrl, model: selectedModel, fps: selectedFps })
         })
       : await fetch(`/api/video/analyze?model=${encodeURIComponent(selectedModel)}&fps=${selectedFps}`, {
           method: 'POST',
-          headers: { 'Content-Type': currentMediaBlob.type || 'video/mp4' },
+          headers: buildAiAuthHeaders({ 'Content-Type': currentMediaBlob.type || 'video/mp4' }),
           body: currentMediaBlob
         });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `分析失败 (HTTP ${res.status})`);
     const shots = Array.isArray(data.shots) ? data.shots : [];
     if (!shots.length) throw new Error('未识别出分镜结果，请重试');
+
+    if (data.isAdmin) {
+      aiQuotaBadge.style.color = 'var(--accent-2)';
+      aiQuotaBadge.textContent = '管理员权限：AI 分镜不限次数';
+    } else if (typeof data.remainingUses === 'number') {
+      aiQuotaBadge.style.color = data.remainingUses > 0 ? 'var(--accent-2)' : 'var(--danger)';
+      aiQuotaBadge.textContent = data.remainingUses > 0
+        ? `本次分析完成 · 该体验码剩余 ${data.remainingUses} / ${data.maxUses || 10} 次`
+        : `该体验码的 ${data.maxUses || 10} 次额度已用完，请联系 Accelr 获取新码`;
+    }
 
     shotItems = shots.map(s => ({
       id: shotNextId++,
@@ -1970,7 +2068,10 @@ aiAnalyzeBtn.addEventListener('click', async () => {
     expandedShotId = shotItems[0]?.id || null;
 
     aiAnalyzeStatus.className = 'fetch-status ok';
-    aiAnalyzeStatus.textContent = `✓ 分析完成，共识别出 ${shotItems.length} 个分镜！请点开每行填入对应翻跳舞者名字。`;
+    const remNote = (!data.isAdmin && typeof data.remainingUses === 'number')
+      ? `（剩余 ${data.remainingUses}/${data.maxUses || 10} 次）`
+      : '';
+    aiAnalyzeStatus.textContent = `分析完成，共识别出 ${shotItems.length} 个分镜${remNote}！请点开每行填入对应翻跳舞者名字。`;
 
     renderShotPanel();
     updateOutput();
