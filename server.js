@@ -1392,6 +1392,127 @@ app.post(
   }
 );
 
+// ── BTS Behind-the-Scenes Photo Marquee API (GCS primary, zero cold start) ──
+app.get('/api/bts', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    if (getGcsBucket()) {
+      const list = await gcsReadJson('data/bts.json', []);
+      return res.json(Array.isArray(list) ? list : []);
+    }
+    if (mongoose.connection.readyState === 1) {
+      const doc = await mongoose.connection.db.collection('configs').findOne({ key: 'bts-photos' });
+      return res.json(Array.isArray(doc?.items) ? doc.items : []);
+    }
+    res.json([]);
+  } catch {
+    res.json([]);
+  }
+});
+
+app.post(
+  '/api/bts/upload',
+  adminOnly,
+  express.raw({ type: ['image/*', 'application/octet-stream'], limit: '8mb' }),
+  async (req, res) => {
+    try {
+      const buf = req.body;
+      if (!Buffer.isBuffer(buf) || !buf.length) {
+        return res.status(400).json({ error: '未收到图片数据' });
+      }
+      const rawType = (req.headers['content-type'] || 'image/jpeg').split(';')[0].trim().toLowerCase();
+      const mimeType = /^image\/(jpeg|jpg|png|webp|gif)$/.test(rawType) ? rawType : 'image/jpeg';
+      const ext = mimeType === 'image/png' ? 'png' : (mimeType === 'image/webp' ? 'webp' : 'jpg');
+      const caption = decodeURIComponent(String(req.headers['x-caption'] || '')).trim().slice(0, 60);
+      const id = `bts_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const bucket = getGcsBucket();
+
+      let url = '';
+      let objectName = '';
+      if (bucket) {
+        const token = await getGcpAccessToken();
+        objectName = `bts/${id}.${ext}`;
+        const upUrl = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+        const upRes = await fetch(upUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': mimeType,
+            'Cache-Control': 'public, max-age=31536000'
+          },
+          body: buf
+        });
+        if (!upRes.ok) {
+          const txt = await upRes.text();
+          throw new Error(`GCS 花絮上传失败 (${upRes.status}): ${txt.slice(0, 140)}`);
+        }
+        url = `https://storage.googleapis.com/${encodeURIComponent(bucket)}/${objectName}`;
+        const prev = await gcsReadJson('data/bts.json', []);
+        const next = [...(Array.isArray(prev) ? prev : []), { id, url, objectName, caption, createdAt: new Date().toISOString() }];
+        await gcsWriteJson('data/bts.json', next);
+        return res.json({ ok: true, items: next });
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
+      }
+      url = `data:${mimeType};base64,${buf.toString('base64')}`;
+      const doc = await mongoose.connection.db.collection('configs').findOne({ key: 'bts-photos' });
+      const prev = Array.isArray(doc?.items) ? doc.items : [];
+      const next = [...prev, { id, url, objectName: '', caption, createdAt: new Date().toISOString() }];
+      await mongoose.connection.db.collection('configs').updateOne(
+        { key: 'bts-photos' },
+        { $set: { key: 'bts-photos', items: next, updatedAt: new Date() } },
+        { upsert: true }
+      );
+      res.json({ ok: true, items: next });
+    } catch (e) {
+      res.status(500).json({ error: e.message || '花絮上传失败' });
+    }
+  }
+);
+
+app.delete('/api/bts/:id', adminOnly, async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  if (!id) return res.status(400).json({ error: '缺少照片 ID' });
+  try {
+    const bucket = getGcsBucket();
+    if (bucket) {
+      const prev = await gcsReadJson('data/bts.json', []);
+      const list = Array.isArray(prev) ? prev : [];
+      const target = list.find(x => x.id === id);
+      const next = list.filter(x => x.id !== id);
+      await gcsWriteJson('data/bts.json', next);
+
+      // Clean up underlying GCS image object if present
+      if (target?.objectName) {
+        try {
+          const token = await getGcpAccessToken();
+          await fetch(
+            `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(target.objectName)}`,
+            { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
+          );
+        } catch {}
+      }
+      return res.json({ ok: true, items: next });
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: '请配置 GCS_BUCKET 或 MONGODB_URI' });
+    }
+    const doc = await mongoose.connection.db.collection('configs').findOne({ key: 'bts-photos' });
+    const prev = Array.isArray(doc?.items) ? doc.items : [];
+    const next = prev.filter(x => x.id !== id);
+    await mongoose.connection.db.collection('configs').updateOne(
+      { key: 'bts-photos' },
+      { $set: { key: 'bts-photos', items: next, updatedAt: new Date() } },
+      { upsert: true }
+    );
+    res.json({ ok: true, items: next });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '删除失败' });
+  }
+});
+
 // ── Google Calendar Public ICS Sync API (custom styled calendar on homepage) ─
 const CALENDAR_ICS_URL = (process.env.GOOGLE_CALENDAR_ICS_URL || 'https://calendar.google.com/calendar/ical/accelr233%40gmail.com/public/basic.ics').trim();
 let calendarCache = { ts: 0, events: [] };

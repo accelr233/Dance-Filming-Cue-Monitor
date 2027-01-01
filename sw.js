@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cue-monitor-v36';
+const CACHE_VERSION = 'cue-monitor-v37';
 const API_CACHE = 'cue-monitor-api-v2';
 
 const APP_SHELL = [
@@ -67,6 +67,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/api/profile') ||
     url.pathname.startsWith('/api/booking') ||
     url.pathname.startsWith('/api/calendar') ||
+    url.pathname.startsWith('/api/bts') ||
     url.pathname.startsWith('/api/admin')
   ) return;
   if (url.pathname.startsWith('/socket.io/') && url.pathname !== '/socket.io/socket.io.js') {
