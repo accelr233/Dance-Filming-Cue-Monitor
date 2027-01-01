@@ -448,7 +448,7 @@
     }
     .page-band.band-works {
       justify-content: flex-start;
-      padding: clamp(92px, 11svh, 132px) 24px 64px;
+      padding: clamp(46px, 5.5svh, 68px) 24px 64px;
     }
     .works-bottom-snap {
       position: absolute; left: 0; right: 0; bottom: 0;
@@ -470,7 +470,7 @@
     @media (max-width: 640px) {
       .page-band { padding: 68px 18px 32px; }
       .page-band.band-hero { padding: clamp(104px, 14svh, 140px) 18px 68px; }
-      .page-band.band-works { padding: 84px 18px 42px; }
+      .page-band.band-works { padding: 34px 18px 48px; }
       .page-band.band-final { padding: 72px 18px max(26px, env(safe-area-inset-bottom)); }
     }
 
@@ -2791,10 +2791,7 @@
       const labelOf = c => c === 'Studio' ? t.filterStudio : c;
 
       $('workFilters').innerHTML = cats
-        .map((cat, i) => {
-          const cnt = all.filter(w => w.category === cat).length;
-          return `<button type="button" class="filter-btn" data-cat-idx="${i}" data-cat="${esc(cat)}">${esc(labelOf(cat))} (${cnt})</button>`;
-        })
+        .map((cat, i) => `<button type="button" class="filter-btn" data-cat-idx="${i}" data-cat="${esc(cat)}">${esc(labelOf(cat))}</button>`)
         .join('');
       $('workFilters').querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3004,10 +3001,7 @@
 
         const head = document.createElement('div');
         head.className = 'work-cat-head';
-        head.innerHTML = `
-          <h3 class="work-cat-title">${esc(labelOf(cat))}</h3>
-          <span class="work-cat-count">${String(list.length).padStart(2, '0')}</span>
-        `;
+        head.innerHTML = `<h3 class="work-cat-title">${esc(labelOf(cat))}</h3>`;
 
         const row = document.createElement('div');
         row.className = 'works-row';
