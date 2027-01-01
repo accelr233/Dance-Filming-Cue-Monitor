@@ -3908,11 +3908,6 @@
       });
     }
 
-    applyTheme(currentTheme);
-    renderAll();
-    updateAdminUI();
-    observeReveals();
-    setupMagneticButtons();
     // ── BTS Behind-the-Scenes Photo Marquee (GCS Synced + Lightbox + Multi-Upload) ──
     let btsPhotos = [];
 
@@ -4068,6 +4063,11 @@
       }
     });
 
+    applyTheme(currentTheme);
+    renderAll();
+    updateAdminUI();
+    observeReveals();
+    setupMagneticButtons();
     loadProfileFromApi();
     loadBookingConfigFromApi();
     loadWorksFromApi();
