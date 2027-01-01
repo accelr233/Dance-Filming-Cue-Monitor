@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0e131a">
+  <meta name="theme-color" content="#f5f6fb">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Cue Monitor">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>歌曲提示词库 — Dance Filming Cue Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>(function(){if(localStorage.getItem('site-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}());</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -207,42 +208,162 @@
     .divider { border: none; border-top: 1px solid var(--border); }
     .hint { font-size: 13px; color: var(--muted); }
 
-    /* ── Unified slate accent polish ───────────── */
-    .admin-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(251,191,36,.1); }
-    .admin-toolbar { background: rgba(251,191,36,.07); border-color: rgba(251,191,36,.22); border-radius: 10px; }
-    .admin-toolbar span { color: var(--accent); }
-    .btn-add-song { border-radius: 8px; background: var(--accent); color: #0e131a; }
-    .ver-count { background: rgba(52,211,153,.12); color: var(--accent-2); border-color: rgba(52,211,153,.24); }
-    .tag.choreo { border-color: rgba(251,191,36,.3); color: var(--accent); background: rgba(251,191,36,.08); }
-    .tag.label  { border-color: rgba(52,211,153,.3); color: var(--accent-2); background: rgba(52,211,153,.08); }
-    .btn { border-radius: 8px; border-color: var(--border); }
-    .btn.green { border-color: rgba(52,211,153,.4); color: var(--accent-2); background: rgba(52,211,153,.08); }
-    .btn.green:hover { background: rgba(52,211,153,.16); }
-    .btn.red { border-color: rgba(248,113,113,.3); color: var(--danger); background: rgba(248,113,113,.07); }
-    .btn.red:hover { background: rgba(248,113,113,.14); }
-    .btn.yellow { border-color: rgba(251,191,36,.3); color: var(--accent); background: rgba(251,191,36,.08); }
+    /* ── Unified Homepage Palette D (Cool Frost & Indigo Violet — Light Default + Dark Override) ── */
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fb;
+      --bg-alt: #eaedf7;
+      --surface: #ffffff;
+      --surface2: #e7eaf6;
+      --nav-bg: rgba(245, 246, 251, .86);
+      --border: rgba(19, 22, 36, .10);
+      --line-strong: rgba(19, 22, 36, .18);
+      --text: #131624;
+      --muted: #666d87;
+      --accent: #5b4ce6;
+      --accent-soft: rgba(91, 76, 230, .10);
+      --accent-border: rgba(91, 76, 230, .35);
+      --accent-2: #0ea5a4;
+      --emerald-soft: rgba(14, 165, 164, .11);
+      --emerald-border: rgba(14, 165, 164, .32);
+      --danger: #dc2626;
+      --shadow: 0 10px 28px rgba(19, 22, 36, .06);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0d18;
+      --bg-alt: #111526;
+      --surface: #141829;
+      --surface2: #1c2238;
+      --nav-bg: rgba(11, 13, 24, .84);
+      --border: rgba(255, 255, 255, .10);
+      --line-strong: rgba(255, 255, 255, .18);
+      --text: #f1f3fa;
+      --muted: #949bb8;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, .15);
+      --accent-border: rgba(129, 140, 248, .42);
+      --accent-2: #2dd4bf;
+      --emerald-soft: rgba(45, 212, 191, .13);
+      --emerald-border: rgba(45, 212, 191, .34);
+      --danger: #f87171;
+      --shadow: 0 16px 40px rgba(0, 0, 0, .48);
+    }
+    html, body {
+      background:
+        radial-gradient(860px 440px at 14% -8%, var(--accent-soft), transparent 60%),
+        radial-gradient(780px 440px at 88% 10%, var(--emerald-soft), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ui-svg {
+      width: 16px; height: 16px; display: inline-block; vertical-align: -2px; flex-shrink: 0;
+      stroke: currentColor; fill: none; stroke-width: 1.75;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .page {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    }
+    .topbar {
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      gap: 8px;
+    }
+    .topbar h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+    .icon-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); cursor: pointer; text-decoration: none;
+      display: inline-grid; place-items: center; flex-shrink: 0;
+      transition: background .18s, border-color .18s, color .18s;
+    }
+    .icon-circle:hover { background: var(--surface2); border-color: var(--line-strong); }
+    .icon-circle.active { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .search-input {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; box-shadow: var(--shadow);
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-icon { display: inline-grid; place-items: center; color: var(--muted); opacity: .85; }
+    .admin-toolbar { background: var(--accent-soft); border-color: var(--accent-border); border-radius: 14px; }
+    .admin-toolbar span { color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+    .btn-add-song { border-radius: 999px; background: var(--text); color: var(--bg); }
+    .song-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); }
+    .song-header:hover { background: var(--surface2); }
+    .ver-count { background: var(--emerald-soft); color: var(--accent-2); border-color: var(--emerald-border); }
+    .song-admin-row { background: var(--accent-soft); }
+    .tag { background: var(--surface2); border-color: var(--border); color: var(--muted); }
+    .tag.choreo { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .tag.label  { border-color: var(--emerald-border); color: var(--accent-2); background: var(--emerald-soft); }
+    .cue-preview { background: var(--surface2); color: var(--text); border-radius: 12px; }
+    .cue-preview-fade { background: linear-gradient(transparent, var(--surface2)); }
+    .btn { border-radius: 999px; border-color: var(--border); background: var(--surface2); color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { border-color: var(--line-strong); }
+    .btn.green { border-color: var(--emerald-border); color: var(--accent-2); background: var(--emerald-soft); }
+    .btn.green:hover { background: var(--accent-2); color: #fff; }
+    .btn.red { border-color: rgba(220,38,38,.28); color: var(--danger); background: rgba(220,38,38,.06); }
+    .btn.red:hover { background: rgba(220,38,38,.14); }
+    .btn.yellow { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .modal { background: var(--surface); border-color: var(--line-strong); border-radius: 22px; box-shadow: var(--shadow); }
+    .modal input, .modal textarea { background: var(--surface2); border-color: var(--border); color: var(--text); border-radius: 12px; }
+    .modal input:focus, .modal textarea:focus { border-color: var(--accent); background: var(--surface); }
+    .modal-actions .btn-cancel { border-radius: 999px; background: var(--surface2); color: var(--muted); }
+    .modal-actions .btn-save { border-radius: 999px; background: var(--text); color: var(--bg); }
+    .toast { background: var(--text); color: var(--bg); border-radius: 999px; }
+    .status-icon { width: 42px; height: 42px; border-radius: 50%; background: var(--surface2); color: var(--muted); display: inline-grid; place-items: center; margin: 0 auto 10px; }
   </style>
 </head>
 <body>
 <div class="page">
   <div class="topbar">
-    <a href="/monitor.html" class="back-btn">← 返回</a>
-    <h1>🎵 歌曲提示词库</h1>
-    <button class="admin-btn" id="adminBtn">🔐 管理</button>
+    <a href="/monitor.html" class="icon-circle" aria-label="Back" title="返回提词器">
+      <svg class="ui-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <h1>歌曲提示词库</h1>
+    <button type="button" class="icon-circle" id="libThemeBtn" aria-label="Toggle Theme" title="切换浅色/深色"></button>
+    <button type="button" class="icon-circle" id="adminBtn" aria-label="Admin" title="管理员模式">
+      <svg class="ui-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </button>
   </div>
 
   <div class="search-wrap">
-    <span class="search-icon">🔍</span>
+    <span class="search-icon"><svg class="ui-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
     <input type="search" class="search-input" id="searchInput" placeholder="搜索歌名、歌手…（中日文均可）" autocomplete="off" autocorrect="off">
     <button class="search-clear" id="searchClear">×</button>
   </div>
 
   <div class="admin-toolbar" id="adminToolbar">
-    <span>🔑 管理员模式</span>
+    <span><svg class="ui-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>管理员模式</span>
     <button class="btn-add-song" id="addSongBtn">＋ 新建歌曲</button>
   </div>
 
   <div id="songList"></div>
+</div>
+
+<!-- Admin Password Modal -->
+<div class="modal-overlay" id="adminLoginModal">
+  <div class="modal" style="max-width:360px;">
+    <h2>管理员验证</h2>
+    <form id="adminLoginForm" style="display:grid;gap:12px;">
+      <div>
+        <label for="adminKeyInput">管理员密钥</label>
+        <input type="password" id="adminKeyInput" placeholder="请输入管理员密码" autocomplete="current-password" required>
+      </div>
+      <div class="error-msg" id="adminLoginError"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="adminLoginCancel">取消</button>
+        <button type="submit" class="btn-save" id="adminLoginSubmit">进入管理</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- Add/Edit Song Modal -->
@@ -327,25 +448,25 @@ async function api(method, path, body) {
   return data;
 }
 
-// ── Admin ─────────────────────────────────────────
+// ── Admin (Masked Password Modal) ─────────────────
 const adminBtn = document.getElementById('adminBtn');
 const adminToolbar = document.getElementById('adminToolbar');
+const adminLoginModal = document.getElementById('adminLoginModal');
+const adminKeyInput = document.getElementById('adminKeyInput');
+const adminLoginError = document.getElementById('adminLoginError');
 
-adminBtn.addEventListener('click', async () => {
-  if (isAdmin) {
-    // Log out
-    isAdmin = false;
-    adminKey = '';
-    sessionStorage.removeItem('adminKey');
-    adminBtn.classList.remove('active');
-    adminBtn.textContent = '🔐 管理';
-    adminToolbar.classList.remove('visible');
-    renderSongs();
-    return;
-  }
-  const key = prompt('请输入管理员密钥：');
-  if (!key) return;
-  const trimmed = key.trim();
+function closeAdminLogin() {
+  adminLoginModal.classList.remove('open');
+  adminKeyInput.value = '';
+  adminLoginError.textContent = '';
+}
+
+document.getElementById('adminLoginCancel').addEventListener('click', closeAdminLogin);
+document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const trimmed = adminKeyInput.value.trim();
+  if (!trimmed) return;
+  adminLoginError.textContent = '';
   try {
     const res = await fetch('/api/admin/verify', {
       method: 'POST',
@@ -353,27 +474,46 @@ adminBtn.addEventListener('click', async () => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      showToast('❌ ' + (data.error || '管理员密钥不正确'), 2600);
+      adminLoginError.textContent = data.error || '管理员密钥不正确';
       return;
     }
     adminKey = trimmed;
     sessionStorage.setItem('adminKey', trimmed);
     isAdmin = true;
     adminBtn.classList.add('active');
-    adminBtn.textContent = '✓ 管理中';
+    adminBtn.title = '退出管理模式';
     adminToolbar.classList.add('visible');
+    closeAdminLogin();
     renderSongs();
-    showToast('✓ 已进入管理员模式');
+    showToast('已进入管理员模式');
   } catch {
-    showToast('❌ 网络异常，无法验证密钥', 2600);
+    adminLoginError.textContent = '网络异常，无法验证密钥';
   }
+});
+
+adminBtn.addEventListener('click', () => {
+  if (isAdmin) {
+    isAdmin = false;
+    adminKey = '';
+    sessionStorage.removeItem('adminKey');
+    adminBtn.classList.remove('active');
+    adminBtn.title = '管理员模式';
+    adminToolbar.classList.remove('visible');
+    renderSongs();
+    showToast('已退出管理员模式');
+    return;
+  }
+  adminKeyInput.value = '';
+  adminLoginError.textContent = '';
+  adminLoginModal.classList.add('open');
+  setTimeout(() => adminKeyInput.focus(), 40);
 });
 
 // Auto-restore admin session
 if (adminKey) {
   isAdmin = true;
   adminBtn.classList.add('active');
-  adminBtn.textContent = '✓ 管理中';
+  adminBtn.title = '退出管理模式';
   adminToolbar.classList.add('visible');
 }
 
@@ -397,13 +537,13 @@ searchClear.addEventListener('click', () => {
 // ── Load songs ────────────────────────────────────
 async function loadSongs(q = '') {
   const list = document.getElementById('songList');
-  list.innerHTML = '<p class="status-msg"><span class="emoji">⏳</span>加载中…</p>';
+  list.innerHTML = '<p class="status-msg">加载中…</p>';
   try {
     const qs = q ? `?q=${encodeURIComponent(q)}` : '';
     songs = await api('GET', `/api/songs${qs}`);
     renderSongs();
   } catch (e) {
-    list.innerHTML = `<p class="status-msg"><span class="emoji">❌</span>${e.message}</p>`;
+    list.innerHTML = `<p class="status-msg">${esc(e.message)}</p>`;
   }
 }
 
@@ -412,7 +552,10 @@ function renderSongs() {
   const list = document.getElementById('songList');
   if (!songs.length) {
     const q = searchInput.value.trim();
-    list.innerHTML = `<p class="status-msg"><span class="emoji">${q ? '🔍' : '🎵'}</span>${q ? `没有找到「${q}」的结果` : '暂无歌曲，管理员可添加'}</p>`;
+    const iconSvg = q
+      ? '<svg class="ui-svg" style="width:20px;height:20px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+      : '<svg class="ui-svg" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+    list.innerHTML = `<div class="status-msg"><div class="status-icon">${iconSvg}</div><div>${q ? `没有找到「${esc(q)}」的结果` : '暂无歌曲，管理员可添加'}</div></div>`;
     return;
   }
   list.innerHTML = '';
@@ -474,7 +617,7 @@ function buildSongCard(song) {
 
     el.addEventListener('click', () => {
       if (action === 'copy') {
-        navigator.clipboard.writeText(ver.cues || '').then(() => showToast('✓ 已复制到剪贴板'));
+        navigator.clipboard.writeText(ver.cues || '').then(() => showToast('已复制到剪贴板'));
       }
       if (action === 'expand') {
         const preview = card.querySelector(`[data-preview="${vid}"]`);
@@ -543,7 +686,7 @@ function buildVersionHTML(songId, v) {
       </div>
       <div class="cue-preview" data-preview="${v._id}">${esc(preview)}${needsExpand ? '<div class="cue-preview-fade" data-fade="' + v._id + '"></div>' : ''}</div>
       <div class="version-actions">
-        <button class="btn green" data-vid="${v._id}" data-vaction="copy">📋 复制提示词</button>
+        <button class="btn green" data-vid="${v._id}" data-vaction="copy"><svg class="ui-svg" style="width:14px;height:14px;" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>复制提示词</span></button>
         ${needsExpand ? `<button class="btn" data-vid="${v._id}" data-vaction="expand">展开全部</button>` : ''}
         ${isAdmin ? `
           <button class="btn yellow sm" data-vid="${v._id}" data-vaction="edit-ver">编辑</button>
@@ -594,10 +737,10 @@ document.getElementById('songModalSave').addEventListener('click', async () => {
   try {
     if (editingSongId) {
       await api('PATCH', `/api/songs/${editingSongId}`, { title, artist });
-      showToast('✓ 歌曲已更新');
+      showToast('歌曲已更新');
     } else {
       await api('POST', '/api/songs', { title, artist });
-      showToast('✓ 歌曲已创建');
+      showToast('歌曲已创建');
     }
     document.getElementById('songModal').classList.remove('open');
     loadSongs(searchInput.value);
@@ -610,7 +753,7 @@ async function deleteSong(id, title) {
     await api('DELETE', `/api/songs/${id}`);
     showToast('已删除');
     loadSongs(searchInput.value);
-  } catch (e) { showToast('❌ ' + e.message, 3000); }
+  } catch (e) { showToast(e.message, 3000); }
 }
 
 // ── Version Modal ─────────────────────────────────
@@ -654,10 +797,10 @@ document.getElementById('verModalSave').addEventListener('click', async () => {
   try {
     if (editingVersionId) {
       await api('PATCH', `/api/songs/${editingVersionSongId}/versions/${editingVersionId}`, { label, choreographer, cues });
-      showToast('✓ 版本已更新');
+      showToast('版本已更新');
     } else {
       await api('POST', `/api/songs/${editingVersionSongId}/versions`, { label, choreographer, cues });
-      showToast('✓ 版本已添加');
+      showToast('版本已添加');
     }
     document.getElementById('verModal').classList.remove('open');
     loadSongs(searchInput.value);
@@ -670,8 +813,26 @@ async function deleteVersion(songId, vid, songTitle) {
     await api('DELETE', `/api/songs/${songId}/versions/${vid}`);
     showToast('已删除');
     loadSongs(searchInput.value);
-  } catch (e) { showToast('❌ ' + e.message, 3000); }
+  } catch (e) { showToast(e.message, 3000); }
 }
+
+// ── Light / Dark Theme Switcher (Palette D, synced with homepage) ──
+(function() {
+  let cur = localStorage.getItem('site-theme') || 'light';
+  const btn = document.getElementById('libThemeBtn');
+  const SUN_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const MOON_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  function apply(t) {
+    cur = t;
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : '');
+    localStorage.setItem('site-theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0b0d18' : '#f5f6fb');
+    if (btn) btn.innerHTML = t === 'dark' ? SUN_SVG : MOON_SVG;
+  }
+  if (btn) btn.addEventListener('click', () => apply(cur === 'dark' ? 'light' : 'dark'));
+  apply(cur);
+})();
 
 // Close modals on overlay click
 document.querySelectorAll('.modal-overlay').forEach(overlay => {

@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e131a">
+  <meta name="theme-color" content="#f5f6fb">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Cue Monitor">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>Dance Filming Cue Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <script>(function(){if(localStorage.getItem('site-theme')==='light')document.documentElement.setAttribute('data-theme','light');}());</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>(function(){if(localStorage.getItem('site-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}());</script>
   <style>
     :root {
       color-scheme: dark;
@@ -816,108 +816,262 @@
       background: linear-gradient(150deg, rgba(251,191,36,.10), var(--panel) 65%);
     }
 
-    /* Unified monitor accent polish */
-    .hero {
+    /* ── Unified Homepage Palette D (Cool Frost & Indigo Violet — Light Default + Dark Override) ── */
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fb;
+      --bg-alt: #eaedf7;
+      --panel: #ffffff;
+      --panel-2: #e7eaf6;
+      --nav-bg: rgba(245, 246, 251, .86);
+      --text: #131624;
+      --text-soft: #3c4259;
+      --muted: #666d87;
+      --line: rgba(19, 22, 36, .09);
+      --line-strong: rgba(19, 22, 36, .18);
+      --accent: #5b4ce6;
+      --accent-soft: rgba(91, 76, 230, .10);
+      --accent-border: rgba(91, 76, 230, .35);
+      --accent-2: #0ea5a4;
+      --emerald-soft: rgba(14, 165, 164, .11);
+      --emerald-border: rgba(14, 165, 164, .30);
+      --danger: #dc2626;
+      --blue: #5b4ce6;
+      --shadow: 0 10px 28px rgba(19, 22, 36, .06);
+      font-family: 'Inter', 'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0d18;
+      --bg-alt: #111526;
+      --panel: #141829;
+      --panel-2: #1c2238;
+      --nav-bg: rgba(11, 13, 24, .84);
+      --text: #f1f3fa;
+      --text-soft: #cbd2ea;
+      --muted: #949bb8;
+      --line: rgba(255, 255, 255, .09);
+      --line-strong: rgba(255, 255, 255, .18);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, .15);
+      --accent-border: rgba(129, 140, 248, .42);
+      --accent-2: #2dd4bf;
+      --emerald-soft: rgba(45, 212, 191, .13);
+      --emerald-border: rgba(45, 212, 191, .32);
+      --danger: #f87171;
+      --blue: #818cf8;
+      --shadow: 0 16px 40px rgba(0, 0, 0, .48);
+    }
+
+    body, .lobby {
       background:
-        linear-gradient(155deg, rgba(251,191,36,.10), transparent 44%),
-        var(--panel);
+        radial-gradient(860px 460px at 14% -8%, var(--accent-soft), transparent 60%),
+        radial-gradient(780px 460px at 88% 10%, var(--emerald-soft), transparent 60%),
+        var(--bg) !important;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ui-svg {
+      width: 16px; height: 16px; display: block; flex-shrink: 0;
+      stroke: currentColor; fill: none; stroke-width: 1.75;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    /* Homepage-Style Floating Glass Pill Topbar (Single Line, Zero Squished Text) */
+    .topbar {
+      padding: 7px 8px 7px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      background: var(--nav-bg);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(19, 22, 36, .06);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+      position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 40;
+    }
+    [data-theme="dark"] .topbar { box-shadow: 0 10px 30px rgba(0, 0, 0, .42); }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-width: 0; flex-shrink: 1;
+    }
+    .brand-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--text); flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .icon-row {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 34px; height: 34px; min-width: 34px;
+      border-radius: 50%;
+      color: var(--text); background: var(--panel);
+      border: 1px solid var(--line);
+      display: inline-grid; place-items: center;
+      text-decoration: none;
+      transition: background .18s, border-color .18s, color .18s;
+    }
+    .icon-btn:hover { background: var(--panel-2); border-color: var(--line-strong); }
+    .icon-btn.active {
+      background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);
+    }
+    .small-btn {
+      height: 34px; min-width: 44px; padding: 0 12px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      color: var(--text); background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .small-btn:hover { background: var(--panel-2); border-color: var(--line-strong); }
+    .client-badge {
+      height: 34px; padding: 0 10px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--line);
+      color: var(--muted); font-size: 12px; font-weight: 700;
+    }
+
+    /* Lobby Matching Homepage Style */
+    .lobby-top-pill {
+      width: 100%;
+      padding: 6px 8px 6px 14px;
+      border-radius: 999px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .lobby-back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--text); text-decoration: none;
+      font-size: 13.5px; font-weight: 700;
+    }
+    .lobby-logo {
+      width: 56px; height: 56px; margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--panel);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: grid; place-items: center;
+      box-shadow: var(--shadow);
+    }
+    .lobby-card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 20px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .lobby-fields input {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .lobby-fields input:focus { border-color: var(--accent); background: var(--panel); }
+    .role-buttons .primary {
+      background: var(--text); color: var(--bg);
+      border-radius: 999px; box-shadow: 0 8px 22px rgba(19, 22, 36, .14);
+    }
+    .role-buttons .secondary {
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: var(--accent); border-radius: 999px;
+    }
+    .role-buttons .secondary:hover { background: var(--accent); color: #fff; }
+
+    .maker-link {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 16px; box-shadow: var(--shadow);
+    }
+    .maker-link:hover { background: var(--panel-2); border-color: var(--line-strong); }
+    .maker-link .tool-icon {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--panel-2); color: var(--accent);
+      display: inline-grid; place-items: center; margin-bottom: 4px;
+    }
+    .maker-link.tool-ai {
+      background: var(--panel); border-color: var(--accent-border);
+    }
+    .maker-link.tool-ai .tool-icon { background: var(--accent-soft); color: var(--accent); }
+    .maker-link.tool-lib {
+      background: var(--panel); border-color: var(--emerald-border);
+    }
+    .maker-link.tool-lib .tool-icon { background: var(--emerald-soft); color: var(--accent-2); }
+
+    /* Monitor Main Stage & Controls — Clean Palette D */
+    .hero {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .pill {
+      background: var(--panel-2); border: 1px solid var(--line); color: var(--text-soft);
+      font-weight: 700;
     }
     .now-playing {
-      background: rgba(52,211,153,.12);
-      border-color: rgba(52,211,153,.32);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
       border-radius: 14px;
     }
-    .now-playing-dot { box-shadow: 0 0 8px rgba(52,211,153,.7); }
+    .now-playing-dot { background: var(--accent-2); box-shadow: 0 0 8px var(--emerald-border); }
     .now-playing-label, .now-playing-text { color: var(--accent-2); }
-    .now-playing-elapsed, .now-playing-shot { color: rgba(52,211,153,.78); }
-    .now-playing.idle { background: rgba(148,163,184,.07); border-color: var(--line); }
+    .now-playing-elapsed, .now-playing-shot { color: var(--text-soft); }
+    .now-playing.idle { background: var(--panel-2); border-color: var(--line); }
     .now-playing.idle .now-playing-dot { background: var(--muted); box-shadow: none; }
     .now-playing.idle .now-playing-label,
     .now-playing.idle .now-playing-text { color: var(--muted); }
     .countdown {
-      color: var(--accent);
-      font-weight: 800;
-      text-shadow: 0 10px 28px rgba(251,191,36,.18);
+      color: var(--accent); font-weight: 900; text-shadow: none;
     }
-    .primary { color: #0e131a; background: var(--accent); }
-    .secondary.blue { border-color: rgba(96,165,250,.48); color: #dbeafe; }
-    .secondary.active { border-color: rgba(52,211,153,.68); color: var(--accent-2); }
-    .cue-item.active { border-color: rgba(52,211,153,.62); background: rgba(52,211,153,.09); }
-    .cue-item.next { border-color: rgba(251,191,36,.62); }
+    .mini-panel, .fingerprint-panel {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+    }
+    .section {
+      border-top: 1px solid var(--line);
+      background: transparent;
+      padding-top: 18px;
+    }
+    .primary {
+      background: var(--text); color: var(--bg); border-radius: 999px;
+    }
+    .secondary {
+      background: var(--panel); color: var(--text); border: 1px solid var(--line-strong);
+      border-radius: 999px;
+    }
+    .secondary.blue { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .secondary.active { border-color: var(--emerald-border); color: var(--accent-2); background: var(--emerald-soft); }
+    .cue-item {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    }
+    .cue-item.active { border-color: var(--accent-2); background: var(--emerald-soft); }
+    .cue-item.next { border-color: var(--accent); background: var(--accent-soft); }
     .cue-time { color: var(--accent); font-weight: 800; }
-    .cue-item.done { opacity: .45; border-color: rgba(52,211,153,.32); }
+    .cue-item.done { opacity: .45; border-color: var(--emerald-border); }
     .cue-item.done .cue-time { color: var(--accent-2); }
-    .client-dot { box-shadow: 0 0 6px var(--accent-2); }
-    .online-user-dot.host { background: var(--accent); box-shadow: 0 0 5px rgba(251,191,36,.5); }
-    .online-user-dot.client { box-shadow: 0 0 5px rgba(52,211,153,.5); }
-    .progress-fill { background: linear-gradient(90deg, var(--blue), var(--accent-2)); }
-    .play-btn { background: var(--accent); color: #0e131a; }
-
-    /* ── Light Studio Theme Override (toggleable) ── */
-    [data-theme="light"] {
-      color-scheme: light;
-      --bg: #f7f6f2;
-      --panel: #ffffff;
-      --panel-2: #f1efe9;
-      --text: #18181b;
-      --muted: #71717a;
-      --line: rgba(24, 24, 27, .10);
-      --accent: #d97706;
-      --accent-2: #059669;
-      --danger: #dc2626;
-      --blue: #2563eb;
-      --shadow: 0 12px 32px rgba(24, 24, 27, .08);
+    input, textarea {
+      background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px;
     }
-    [data-theme="light"] body,
-    [data-theme="light"] .lobby {
-      background:
-        radial-gradient(800px 440px at 15% -10%, rgba(217, 119, 6, .08), transparent 60%),
-        radial-gradient(760px 440px at 88% 12%, rgba(5, 150, 105, .07), transparent 60%),
-        var(--bg) !important;
-      color: var(--text);
-    }
-    [data-theme="light"] .lobby-card,
-    [data-theme="light"] .maker-link,
-    [data-theme="light"] .hero,
-    [data-theme="light"] .section,
-    [data-theme="light"] .topbar {
-      background: var(--panel) !important;
-      border-color: var(--line) !important;
-      box-shadow: var(--shadow);
-    }
-    [data-theme="light"] .lobby-fields input,
-    [data-theme="light"] input,
-    [data-theme="light"] textarea,
-    [data-theme="light"] .mini-panel,
-    [data-theme="light"] .pill,
-    [data-theme="light"] .icon-btn,
-    [data-theme="light"] .small-btn,
-    [data-theme="light"] .cue-item {
-      background: var(--panel-2) !important;
-      color: var(--text) !important;
-      border-color: var(--line) !important;
-    }
-    [data-theme="light"] .secondary.blue { color: #1d4ed8; border-color: rgba(37, 99, 235, .35); }
-    [data-theme="light"] .countdown { text-shadow: none; }
-    [data-theme="light"] .now-playing {
-      background: rgba(5, 150, 105, .09);
-      border-color: rgba(5, 150, 105, .28);
-    }
-    [data-theme="light"] .now-playing.idle {
-      background: var(--panel-2);
-      border-color: var(--line);
-    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    .online-user { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+    .online-user-dot.host { background: var(--accent); }
+    .online-user-dot.client { background: var(--accent-2); }
+    .progress-track { background: var(--panel-2); }
+    .progress-fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .play-btn { background: var(--text); color: var(--bg); }
+    .done-badge { background: var(--emerald-soft); color: var(--accent-2); border-color: var(--emerald-border); }
   </style>
 </head>
 <body>
   <div id="lobby" class="lobby">
     <div class="lobby-shell">
-      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <a href="/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:13px;font-weight:600;transition:background .15s;">← 返回个人主页</a>
-        <button type="button" id="monitorThemeBtnLobby" style="padding:7px 13px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer;">☀️ 切换风格</button>
+      <div class="lobby-top-pill">
+        <a href="/" class="lobby-back-link">
+          <svg class="ui-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>个人主页</span>
+        </a>
+        <button type="button" class="icon-btn" id="monitorThemeBtnLobby" aria-label="Toggle Theme" title="切换浅色/深色风格"></button>
       </div>
       <div class="lobby-brand">
-        <div class="lobby-logo">🎥</div>
+        <div class="lobby-logo">
+          <svg class="ui-svg" style="width:24px;height:24px;" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/><polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/></svg>
+        </div>
         <h1>舞蹈跟拍监视器</h1>
         <p>多机位实时同步提词 · AI 智能分镜</p>
       </div>
@@ -935,12 +1089,12 @@
 
       <div class="lobby-tools">
         <a href="/maker.html" class="maker-link tool-ai">
-          <span class="tool-icon">🎬</span>
+          <span class="tool-icon"><svg class="ui-svg" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span>
           <span>制作提示词</span>
           <span class="tool-sub">AI 分析分镜 / 打点</span>
         </a>
         <a href="/library.html" class="maker-link tool-lib">
-          <span class="tool-icon">🎵</span>
+          <span class="tool-icon"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
           <span>歌曲提示词库</span>
           <span class="tool-sub">浏览与一键导入</span>
         </a>
@@ -953,15 +1107,21 @@
   <main class="app" id="app" style="display: none;">
     <header class="topbar">
       <div class="brand">
-        <h1>Dance Filming Cue Monitor</h1>
-        <p>手机屏幕提前提示下一个拍摄对象</p>
+        <span class="brand-dot"></span>
+        <h1>Cue Monitor</h1>
       </div>
       <div class="icon-row">
-        <a href="/" class="icon-btn" title="返回个人主页" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:auto;padding:0 10px;font-size:12px;">主页</a>
-        <button class="icon-btn" id="monitorThemeBtnApp" type="button" title="切换浅色/深色风格">☀️</button>
-        <span class="client-badge" id="clientBadge" title="已连接设备数"><span class="client-dot"></span><span id="clientCount">0</span> 在线</span>
-        <button class="icon-btn" id="fullscreenBtn" type="button" title="全屏">FS</button>
-        <button class="icon-btn" id="wakeBtn" type="button" title="保持亮屏">ON</button>
+        <a href="/" class="icon-btn" aria-label="Home" title="返回个人主页">
+          <svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </a>
+        <button class="icon-btn" id="monitorThemeBtnApp" type="button" aria-label="Toggle Theme" title="切换浅色/深色风格"></button>
+        <span class="client-badge" id="clientBadge" title="已连接设备数"><span class="client-dot"></span><span id="clientCount">0</span></span>
+        <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="全屏">
+          <svg class="ui-svg" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button class="icon-btn" id="wakeBtn" type="button" aria-label="Keep Awake" title="保持亮屏">
+          <svg class="ui-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1610,13 +1770,15 @@
         if (state.wakeLock) {
           await state.wakeLock.release();
           state.wakeLock = null;
-          $("#wakeBtn").textContent = "ON";
+          $("#wakeBtn").classList.remove("active");
+          $("#wakeBtn").title = "保持亮屏";
           return;
         }
         state.wakeLock = await navigator.wakeLock?.request("screen");
-        $("#wakeBtn").textContent = "LOCK";
+        $("#wakeBtn").classList.add("active");
+        $("#wakeBtn").title = "已锁定亮屏";
       } catch {
-        $("#wakeBtn").textContent = "!";
+        $("#wakeBtn").classList.remove("active");
       }
     });
 
@@ -1750,7 +1912,7 @@
 
       function updateStatus(cached) {
         if (!pwaEl) return;
-        const offlineText = !navigator.onLine ? '📡 当前离线（使用本地缓存）' : (cached ? '✓ 已支持离线缓存' : '');
+        const offlineText = !navigator.onLine ? '当前离线（使用本地缓存）' : (cached ? '已支持离线缓存' : '');
         const a2hsText = (isIOS && !isStandalone) ? 'Safari 点底部分享按钮 →「添加到主屏幕」即可像 App 一样离线打开' : '';
         pwaEl.innerHTML = [offlineText, a2hsText].filter(Boolean).join('<br>');
       }
@@ -1780,23 +1942,26 @@
       window.addEventListener('offline', () => updateStatus(true));
     })();
 
-    // ── Light / Dark Theme Switcher (synced with homepage) ──
+    // ── Light / Dark Theme Switcher (Palette D, synced with homepage) ──
     (function() {
-      let cur = localStorage.getItem('site-theme') || 'dark';
+      let cur = localStorage.getItem('site-theme') || 'light';
       const btnLobby = document.getElementById('monitorThemeBtnLobby');
       const btnApp = document.getElementById('monitorThemeBtnApp');
+      const SUN_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const MOON_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
       function apply(t) {
         cur = t;
-        document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : '');
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : '');
         localStorage.setItem('site-theme', t);
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', t === 'light' ? '#f7f6f2' : '#0e131a');
-        if (btnLobby) btnLobby.textContent = t === 'light' ? '🌙 深色风格' : '☀️ 浅色风格';
-        if (btnApp) btnApp.textContent = t === 'light' ? '🌙' : '☀️';
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#0b0d18' : '#f5f6fb');
+        const icon = t === 'dark' ? SUN_SVG : MOON_SVG;
+        if (btnLobby) btnLobby.innerHTML = icon;
+        if (btnApp) btnApp.innerHTML = icon;
       }
 
-      const toggle = () => apply(cur === 'light' ? 'dark' : 'light');
+      const toggle = () => apply(cur === 'dark' ? 'light' : 'dark');
       if (btnLobby) btnLobby.addEventListener('click', toggle);
       if (btnApp) btnApp.addEventListener('click', toggle);
       apply(cur);

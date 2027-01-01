@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0e131a">
+  <meta name="theme-color" content="#f5f6fb">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Cue Monitor">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>提示词制作 — Dance Filming Cue Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>(function(){if(localStorage.getItem('site-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}());</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -539,15 +540,173 @@
       border: 1px solid rgba(52,211,153,.35); background: rgba(52,211,153,.1);
       color: var(--accent-2); cursor: pointer; text-align: left;
     }
-    .batch-map-btn:hover { background: rgba(52,211,153,.18); }
+    .batch-map-btn:hover { background: var(--emerald-soft); }
+
+    /* ── Unified Homepage Palette D (Cool Frost & Indigo Violet — Light Default + Dark Override) ── */
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fb;
+      --bg-alt: #eaedf7;
+      --surface: #ffffff;
+      --surface2: #e7eaf6;
+      --nav-bg: rgba(245, 246, 251, .86);
+      --border: rgba(19, 22, 36, .10);
+      --line-strong: rgba(19, 22, 36, .18);
+      --text: #131624;
+      --muted: #666d87;
+      --accent: #5b4ce6;
+      --accent-soft: rgba(91, 76, 230, .10);
+      --accent-border: rgba(91, 76, 230, .35);
+      --accent-2: #0ea5a4;
+      --emerald-soft: rgba(14, 165, 164, .11);
+      --emerald-border: rgba(14, 165, 164, .32);
+      --danger: #dc2626;
+      --shadow: 0 10px 28px rgba(19, 22, 36, .06);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0d18;
+      --bg-alt: #111526;
+      --surface: #141829;
+      --surface2: #1c2238;
+      --nav-bg: rgba(11, 13, 24, .84);
+      --border: rgba(255, 255, 255, .10);
+      --line-strong: rgba(255, 255, 255, .18);
+      --text: #f1f3fa;
+      --muted: #949bb8;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, .15);
+      --accent-border: rgba(129, 140, 248, .42);
+      --accent-2: #2dd4bf;
+      --emerald-soft: rgba(45, 212, 191, .13);
+      --emerald-border: rgba(45, 212, 191, .34);
+      --danger: #f87171;
+      --shadow: 0 16px 40px rgba(0, 0, 0, .48);
+    }
+    html, body {
+      background:
+        radial-gradient(860px 440px at 14% -8%, var(--accent-soft), transparent 60%),
+        radial-gradient(780px 440px at 88% 10%, var(--emerald-soft), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ui-svg {
+      width: 16px; height: 16px; display: inline-block; vertical-align: -2px; flex-shrink: 0;
+      stroke: currentColor; fill: none; stroke-width: 1.75;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .page {
+      max-width: 620px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    }
+    /* Homepage-Style Floating Glass Pill Topbar */
+    .topbar {
+      padding: 6px 8px 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      gap: 8px;
+    }
+    .icon-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); cursor: pointer; text-decoration: none;
+      display: inline-grid; place-items: center; flex-shrink: 0;
+      transition: background .18s, border-color .18s;
+    }
+    .icon-circle:hover { background: var(--surface2); border-color: var(--line-strong); }
+    .topbar h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+    .step-pill {
+      font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; box-shadow: var(--shadow);
+    }
+    .card-title { display: flex; align-items: center; gap: 7px; }
+    input.text-input, textarea.text-output, .ai-model-select {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px;
+    }
+    input.text-input:focus, textarea.text-output:focus { border-color: var(--accent); background: var(--surface); }
+    .stepper { border-color: var(--border); border-radius: 999px; }
+    .stepper-btn { background: var(--surface2); color: var(--text); }
+    .stepper-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .stepper-val { color: var(--accent); }
+    .chip { background: var(--surface2); border-color: var(--border); color: var(--text); }
+    .chip.active { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--accent-2); }
+    .chip.name-chip.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .action-btn { border-radius: 999px; }
+    .action-btn.primary-yellow { background: var(--text); color: var(--bg); box-shadow: 0 8px 22px rgba(19, 22, 36, .14); }
+    .action-btn.primary-green { background: var(--accent); color: #fff; box-shadow: 0 8px 22px var(--accent-soft); }
+    .action-btn.secondary-btn { background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); }
+    .upload-zone { background: var(--surface); border-color: var(--line-strong); border-radius: 18px; }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .upload-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent);
+      display: inline-grid; place-items: center;
+    }
+    .audio-art {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .mode-switcher {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+    }
+    .mode-tab { border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .mode-tab[data-mode="ai"].active,
+    .mode-tab[data-mode="lyrics"].active,
+    .mode-tab[data-mode="manual"].active {
+      background: var(--surface); border-color: transparent; color: var(--text);
+      box-shadow: 0 2px 10px rgba(19, 22, 36, .08);
+    }
+    .ai-analyze-btn {
+      background: var(--text); color: var(--bg); border-radius: 999px;
+      border: none;
+    }
+    .lrc-trigger-btn {
+      background: var(--emerald-soft); border-color: var(--emerald-border);
+      color: var(--accent-2); border-radius: 999px;
+    }
+    .url-fetch-btn { background: var(--text); color: var(--bg); border-radius: 999px; }
+    .lrc-nudge-btn, .btn-copy, .btn-skip {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 999px;
+    }
+    .btn-add { background: var(--text); color: var(--bg); border-radius: 999px; }
+    .btn-clear { border-radius: 999px; }
+    .zone-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 14px;
+    }
+    .zone-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .marked-badge { background: var(--accent-soft); border-color: var(--accent-border); border-radius: 999px; }
+    .shot-camera-pill { background: var(--accent-soft); color: var(--accent); }
+    .shot-unassigned { color: var(--accent); }
+    .batch-map-btn { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--accent-2); border-radius: 10px; }
+    .lrc-row, .cache-item, .lrc-result-item { background: var(--surface2); border-color: var(--border); }
+    .lrc-modal-box { background: var(--surface); border-color: var(--line-strong); border-radius: 22px; }
+    .lrc-tab.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .lrc-search-btn { background: var(--text); color: var(--bg); border-radius: 999px; }
+    .mode-notice { background: var(--surface2); border-color: var(--border); }
   </style>
 </head>
 <body>
 <div class="page">
   <div class="topbar">
-    <a href="/monitor.html" class="back-btn">← 返回</a>
+    <a href="/monitor.html" class="icon-circle" aria-label="Back" title="返回提词器">
+      <svg class="ui-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
     <h1>提示词制作</h1>
     <span class="step-pill" id="stepPill">第一步：设置人员</span>
+    <button type="button" class="icon-circle" id="makerThemeBtn" aria-label="Toggle Theme" title="切换浅色/深色"></button>
   </div>
 
   <!-- ══ PHASE 1: Setup dancers ══ -->
@@ -582,7 +741,7 @@
   <div class="phase" id="phase2">
     <!-- Primary: Extract video from YouTube / Bilibili & cache locally -->
     <div class="card">
-      <div class="card-title">🔗 从 YouTube / B站 提取视频（离线缓存）</div>
+      <div class="card-title"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>从 YouTube / B站 提取视频（离线缓存）</span></div>
       <div class="url-fetch-row">
         <input type="url" id="videoUrlInput" class="text-input" placeholder="粘贴 YouTube 或 Bilibili 视频链接…" autocomplete="off">
         <button type="button" class="url-fetch-btn" id="fetchVideoBtn">提取</button>
@@ -592,20 +751,21 @@
 
     <!-- Local cached videos (IndexedDB) -->
     <div class="card" id="cachedVideosCard" style="display:none;">
-      <div class="card-title">📦 本机已缓存视频 <span class="hint" style="text-transform:none;letter-spacing:0;">（支持离线播放）</span></div>
+      <div class="card-title"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>本机已缓存视频</span> <span class="hint" style="text-transform:none;letter-spacing:0;">（支持离线播放）</span></div>
       <div class="cache-list" id="cachedVideosList"></div>
     </div>
 
     <!-- Fallback: Local file upload -->
     <div class="upload-zone" id="uploadZone" style="padding:22px 16px;">
-      <span class="upload-icon" style="font-size:26px;">🎬</span>
+      <span class="upload-icon"><svg class="ui-svg" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
       <strong>或上传本地视频 / 音频</strong>
       <p>支持 MP4 / MOV / MP3 / WAV 等格式</p>
       <input type="file" id="fileInput" accept=".mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav,.flac,video/*,audio/*">
     </div>
 
     <button class="lrc-trigger-btn" id="skipUploadToLyricsBtn" type="button" style="height:50px;">
-      🎵 不传视频，直接搜歌词打点
+      <svg class="ui-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>不传视频，直接搜歌词打点</span>
     </button>
     <button class="action-btn secondary-btn" id="backToSetupBtn">← 返回重新设置人员</button>
   </div>
@@ -620,7 +780,7 @@
       <iframe id="ytIframe" style="width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
     <div class="audio-container" id="audioContainer" style="display:none;">
-      <div class="audio-art" id="audioArt">🎵</div>
+      <div class="audio-art" id="audioArt"><svg class="ui-svg" style="width:28px;height:28px;" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
       <audio id="audioPlayer" controls loop x-webkit-airplay="allow"></audio>
     </div>
 
@@ -639,9 +799,9 @@
 
     <!-- 3-Mode Switcher: AI / Lyrics / Manual -->
     <div class="mode-switcher" id="modeSwitcher" role="tablist">
-      <button type="button" class="mode-tab active" data-mode="ai" role="tab">🤖 AI 分镜</button>
-      <button type="button" class="mode-tab" data-mode="lyrics" role="tab">🎵 歌词打点</button>
-      <button type="button" class="mode-tab" data-mode="manual" role="tab">✋ 手动打点</button>
+      <button type="button" class="mode-tab active" data-mode="ai" role="tab"><svg class="ui-svg" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><span>AI 分镜</span></button>
+      <button type="button" class="mode-tab" data-mode="lyrics" role="tab"><svg class="ui-svg" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>歌词打点</span></button>
+      <button type="button" class="mode-tab" data-mode="manual" role="tab"><svg class="ui-svg" style="width:14px;height:14px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><span>手动打点</span></button>
     </div>
 
     <!-- Mode 1: AI Storyboard -->
@@ -668,7 +828,8 @@
           </select>
         </div>
         <button class="ai-analyze-btn" id="aiAnalyzeBtn" type="button">
-          <span>🤖</span> AI 自动分析分镜与运镜
+          <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+          <span>AI 自动分析分镜与运镜</span>
         </button>
       </div>
       <p class="fetch-status" id="aiAnalyzeStatus" style="margin-top:-6px;display:none;"></p>
@@ -676,7 +837,7 @@
       <!-- AI Storyboard Timeline Panel -->
       <div class="card lrc-panel" id="shotPanel">
         <div class="row" style="gap:8px;">
-          <div class="card-title" style="margin:0;">🎬 AI 分镜时间轴 <span id="shotCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
+          <div class="card-title" style="margin:0;"><svg class="ui-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg><span>AI 分镜时间轴</span> <span id="shotCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
           <span class="spacer"></span>
           <button class="btn-clear" id="shotClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空分镜</button>
         </div>
@@ -697,12 +858,13 @@
     <!-- Mode 2: Lyrics Auto-Cue -->
     <div class="mode-pane" id="modePaneLyrics">
       <button class="lrc-trigger-btn" id="openLyricsModalBtn" type="button">
-        🔍 搜索歌词自动打点（LRCLIB / 网易云 / 粘贴 LRC）
+        <svg class="ui-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>搜索歌词自动打点（LRCLIB / 网易云 / 粘贴 LRC）</span>
       </button>
 
       <div class="card lrc-panel" id="lyricsPanel">
         <div class="row" style="gap:8px;">
-          <div class="card-title" style="margin:0;">🎵 歌词时间轴 <span id="lrcCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
+          <div class="card-title" style="margin:0;"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>歌词时间轴</span> <span id="lrcCountBadge" style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent-2);"></span></div>
           <span class="spacer"></span>
           <button class="btn-clear" id="lrcClearBtn" type="button" style="padding:4px 10px;font-size:12px;">清空歌词</button>
         </div>
@@ -746,7 +908,7 @@
       <div class="card" id="cueFormCard" style="display:none; gap:16px; flex-direction:column;">
         <div class="row" style="flex-wrap:wrap;gap:8px;">
           <div class="marked-badge">
-            <span style="font-size:13px;color:var(--muted);">📍</span>
+            <svg class="ui-svg" style="width:14px;height:14px;color:var(--accent);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
             <span class="marked-badge-time" id="markedTimeEl">00:00.0</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;" id="markTimeNudgeRow">
@@ -777,7 +939,7 @@
 
         <div class="form-actions">
           <button class="btn-skip" id="skipBtn">跳过</button>
-          <button class="btn-add" id="addBtn">✓ 添加这条</button>
+          <button class="btn-add" id="addBtn">添加这条</button>
         </div>
       </div>
 
@@ -801,14 +963,14 @@
       </div>
       <textarea class="text-output" id="outputArea" readonly placeholder="添加提示词后显示在这里…"></textarea>
       <p class="hint">默认输出标准分镜 JSON（与提词器「批量编辑」及外部剪辑/分镜项目完全互通），可点上方按钮切换旧版文本。</p>
-      <button class="action-btn secondary-btn" id="saveToLibraryBtn" style="height:52px;font-size:15px;border-color:rgba(66,211,165,.3);color:var(--accent-2);">🎵 保存到歌曲库</button>
+      <button class="action-btn secondary-btn" id="saveToLibraryBtn" style="height:52px;font-size:15px;border-color:var(--emerald-border);color:var(--accent-2);"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>保存到歌曲库</span></button>
     </div>
 
     <!-- Lyrics Search & Paste Modal -->
     <div class="lrc-modal" id="lyricsModal">
       <div class="lrc-modal-box">
         <div class="row">
-          <h2 style="font-size:17px;font-weight:800;">🔍 歌词自动打点</h2>
+          <h2 style="font-size:17px;font-weight:800;">歌词自动打点</h2>
           <span class="spacer"></span>
           <button type="button" id="lrcModalClose" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;">×</button>
         </div>
@@ -1273,7 +1435,7 @@ async function handleFetchVideoUrl() {
     loadFile(blob, title);
   } catch (e) {
     fetchStatus.className = 'fetch-status err';
-    fetchStatus.textContent = `❌ ${e.message || '视频提取失败'}`;
+    fetchStatus.textContent = e.message || '视频提取失败';
   } finally {
     fetchVideoBtn.disabled = false;
     fetchVideoBtn.textContent = '提取';
@@ -1815,12 +1977,12 @@ aiAnalyzeBtn.addEventListener('click', async () => {
     shotPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     aiAnalyzeStatus.className = 'fetch-status err';
-    aiAnalyzeStatus.textContent = `❌ ${e.message || 'AI 分镜分析失败'}`;
+    aiAnalyzeStatus.textContent = e.message || 'AI 分镜分析失败';
   } finally {
     aiAnalyzeBtn.disabled = false;
     aiModelSelect.disabled = false;
     aiFpsSelect.disabled = false;
-    aiAnalyzeBtn.innerHTML = '<span>🤖</span> AI 自动分析分镜与运镜';
+    aiAnalyzeBtn.innerHTML = '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><span>AI 自动分析分镜与运镜</span>';
   }
 });
 
@@ -1957,7 +2119,7 @@ function renderShotPanel() {
         const batchBtn = document.createElement('button');
         batchBtn.type = 'button';
         batchBtn.className = 'batch-map-btn';
-        batchBtn.textContent = `⚡ 将全部 ${sameCount} 处「${item.subject}」一键填入当前舞者名`;
+        batchBtn.textContent = `将全部 ${sameCount} 处「${item.subject}」一键填入当前舞者名`;
         batchBtn.addEventListener('click', () => {
           const val = nameInp.value.trim();
           if (!val) { alert('请先输入或选择舞者名字'); nameInp.focus(); return; }
@@ -2140,7 +2302,7 @@ async function runLyricsSearch() {
       lrcResults.appendChild(btn);
     });
   } catch (e) {
-    lrcResults.innerHTML = `<p class="hint" style="text-align:center;padding:24px 0;color:var(--danger);">❌ ${escHtml(e.message || '搜索失败')}</p>`;
+    lrcResults.innerHTML = `<p class="hint" style="text-align:center;padding:24px 0;color:var(--danger);">${escHtml(e.message || '搜索失败')}</p>`;
   }
 }
 
@@ -2420,13 +2582,31 @@ $('libSave').addEventListener('click', async () => {
     sessionStorage.setItem('adminKey', key);
     libModal.style.display = 'none';
     // Show success inline
-    $('saveToLibraryBtn').textContent = '✓ 已保存到歌曲库';
+    $('saveToLibraryBtn').textContent = '已保存到歌曲库';
     $('saveToLibraryBtn').style.color = 'var(--accent-2)';
-    setTimeout(() => { $('saveToLibraryBtn').textContent = '🎵 保存到歌曲库'; }, 3000);
+    setTimeout(() => { $('saveToLibraryBtn').innerHTML = '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>保存到歌曲库</span>'; }, 3000);
   } catch (e) {
     libError.textContent = e.message || '保存失败';
   }
 });
+
+// ── Light / Dark Theme Switcher (Palette D, synced with homepage) ──
+(function() {
+  let cur = localStorage.getItem('site-theme') || 'light';
+  const btn = document.getElementById('makerThemeBtn');
+  const SUN_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const MOON_SVG = '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  function apply(t) {
+    cur = t;
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : '');
+    localStorage.setItem('site-theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0b0d18' : '#f5f6fb');
+    if (btn) btn.innerHTML = t === 'dark' ? SUN_SVG : MOON_SVG;
+  }
+  if (btn) btn.addEventListener('click', () => apply(cur === 'dark' ? 'light' : 'dark'));
+  apply(cur);
+})();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

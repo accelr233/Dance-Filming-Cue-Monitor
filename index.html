@@ -2920,6 +2920,115 @@
       }, WORK_ROTATE_MS);
     }
 
+    let mobileSyncRaf = null;
+    let mobileScrollBound = false;
+
+    function syncMobileFocusedWork() {
+      if (!isTouchDevice()) return;
+      const container = $('worksGrid');
+      const worksEl = $('works');
+      if (!container || !worksEl) return;
+      // Do not interfere if user manually tapped a video for full-sound playback
+      if (container.querySelector('.work-media[data-active-play="1"]')) return;
+
+      const vh = window.innerHeight;
+      const wr = worksEl.getBoundingClientRect();
+      const worksInView = wr.bottom > 100 && wr.top < vh - 120;
+
+      let bestMedia = null;
+      if (worksInView) {
+        const rows = Array.from(container.querySelectorAll('.works-row'));
+        const firstRow = rows[0] || null;
+        const nearWorksTop = window.scrollY <= worksEl.offsetTop + 70;
+        const focalY = vh * 0.42;
+
+        const pickFromMedias = (medias) => {
+          let best = null;
+          let bestScore = Infinity;
+          medias.forEach(media => {
+            const row = media.closest('.works-row');
+            if (!row) return;
+            const mr = media.getBoundingClientRect();
+            const rr = row.getBoundingClientRect();
+            // Must be visible vertically & mostly inside its horizontal carousel row
+            if (mr.bottom < 70 || mr.top > vh - 70) return;
+            const cx = (mr.left + mr.right) / 2;
+            if (cx < rr.left + 10 || cx > rr.right - 10) return;
+            const cy = (mr.top + mr.bottom) / 2;
+            const rowCenterX = (rr.left + rr.right) / 2;
+            const score = Math.abs(cy - focalY) + Math.abs(cx - rowCenterX) * 0.8;
+            if (score < bestScore) {
+              bestScore = score;
+              best = media;
+            }
+          });
+          return best;
+        };
+
+        // When first arriving at the Works section, always start with the 1st category row
+        if (nearWorksTop && firstRow) {
+          bestMedia = pickFromMedias(Array.from(firstRow.querySelectorAll('.work-media[data-has-video="1"]')));
+        }
+        if (!bestMedia) {
+          bestMedia = pickFromMedias(Array.from(container.querySelectorAll('.work-media[data-has-video="1"]')));
+        }
+      }
+
+      if (!bestMedia) {
+        container.querySelectorAll('.works-row.has-focus').forEach(r => r.classList.remove('has-focus'));
+        container.querySelectorAll('.work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
+        container.querySelectorAll('.work-media.previewing').forEach(m => {
+          m.classList.remove('previewing');
+          m.querySelector('video')?.pause();
+        });
+        return;
+      }
+
+      const bestCard = bestMedia.closest('.work-card');
+      const bestRow = bestMedia.closest('.works-row');
+      const alreadyPlaying = bestMedia.classList.contains('previewing');
+
+      container.querySelectorAll('.works-row').forEach(r => {
+        r.classList.toggle('has-focus', r === bestRow);
+      });
+      container.querySelectorAll('.work-card.is-focused').forEach(c => {
+        if (c !== bestCard) c.classList.remove('is-focused');
+      });
+      bestCard?.classList.add('is-focused');
+
+      container.querySelectorAll('.work-media.previewing').forEach(other => {
+        if (other !== bestMedia && other.dataset.activePlay !== '1') {
+          other.classList.remove('previewing');
+          other.querySelector('video')?.pause();
+        }
+      });
+
+      if (bestRow && bestCard) {
+        activeWorkRow = bestRow;
+        const rowCards = Array.from(bestRow.querySelectorAll('.work-card'));
+        const idx = rowCards.indexOf(bestCard);
+        if (idx >= 0) currentWorkIdx = idx;
+      }
+
+      if (!alreadyPlaying) {
+        bestMedia.classList.add('previewing');
+        const video = bestMedia.querySelector('video');
+        if (video) {
+          video.muted = true;
+          video.play().catch(() => {});
+        }
+        scheduleNextWorkRotation();
+      }
+    }
+
+    function requestMobileFocusSync() {
+      if (mobileSyncRaf) return;
+      mobileSyncRaf = requestAnimationFrame(() => {
+        mobileSyncRaf = null;
+        syncMobileFocusedWork();
+      });
+    }
+
     function setupMobileScrollAutoPlay() {
       if (mobileAutoPlayObserver) {
         mobileAutoPlayObserver.disconnect();
@@ -2929,53 +3038,24 @@
       const container = $('worksGrid');
       if (!container || !container.querySelector('.work-card')) return;
 
-      if (isTouchDevice() && 'IntersectionObserver' in window) {
-        mobileAutoPlayObserver = new IntersectionObserver((entries) => {
-          entries.forEach(entry => {
-            const media = entry.target;
-            const video = media.querySelector('video');
-            if (!video || media.dataset.activePlay === '1') return;
+      if (isTouchDevice()) {
+        if ('IntersectionObserver' in window) {
+          mobileAutoPlayObserver = new IntersectionObserver(() => {
+            requestMobileFocusSync();
+          }, { threshold: [0, 0.25, 0.5, 0.75] });
 
-            const cardEl = media.closest('.work-card');
-            const rowEl = media.closest('.works-row');
-            if (entry.isIntersecting) {
-              if (rowEl && cardEl) {
-                document.querySelectorAll('#worksGrid .works-row').forEach(r => {
-                  if (r !== rowEl) r.classList.remove('has-focus');
-                });
-                rowEl.classList.add('has-focus');
-                document.querySelectorAll('#worksGrid .work-card.is-focused').forEach(c => c.classList.remove('is-focused'));
-                cardEl.classList.add('is-focused');
-                activeWorkRow = rowEl;
-                const rowCards = Array.from(rowEl.querySelectorAll('.work-card'));
-                const idx = rowCards.indexOf(cardEl);
-                if (idx >= 0) currentWorkIdx = idx;
-              }
-              document.querySelectorAll('#worksGrid .work-media.previewing').forEach(other => {
-                if (other !== media && other.dataset.activePlay !== '1') {
-                  other.classList.remove('previewing');
-                  other.querySelector('video')?.pause();
-                }
-              });
-              media.classList.add('previewing');
-              video.muted = true;
-              video.play().catch(() => {});
-              scheduleNextWorkRotation();
-            } else {
-              media.classList.remove('previewing');
-              cardEl?.classList.remove('is-focused');
-              if (rowEl && !rowEl.querySelector('.work-card.is-focused')) rowEl.classList.remove('has-focus');
-              video.pause();
-            }
+          container.querySelectorAll('.work-media[data-has-video="1"]').forEach(el => {
+            mobileAutoPlayObserver.observe(el);
           });
-        }, {
-          rootMargin: '-18% -15% -18% -15%',
-          threshold: 0.45
+        }
+        container.querySelectorAll('.works-row').forEach(row => {
+          row.addEventListener('scroll', requestMobileFocusSync, { passive: true });
         });
-
-        document.querySelectorAll('#worksGrid .work-media[data-has-video="1"]').forEach(el => {
-          mobileAutoPlayObserver.observe(el);
-        });
+        if (!mobileScrollBound) {
+          mobileScrollBound = true;
+          window.addEventListener('scroll', requestMobileFocusSync, { passive: true });
+        }
+        requestMobileFocusSync();
       }
 
       // Start 30s auto-rotation cycle
