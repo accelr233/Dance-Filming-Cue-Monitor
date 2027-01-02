@@ -1329,6 +1329,7 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <h1 class="hero-name" id="heroName"></h1>
               <button type="button" class="filter-btn" id="editProfileBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">编辑简介</button>
+              <button type="button" class="filter-btn" id="manageBtsBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">管理花絮</button>
               <button type="button" class="filter-btn" id="manageAiKeysBtn" style="display:none;background:var(--emerald-soft);border-color:var(--emerald-border);color:var(--emerald);padding:4px 11px;font-size:12px;">AI 体验码</button>
             </div>
             <div class="hero-role" id="heroRole"></div>
@@ -1336,12 +1337,8 @@
         </div>
         <p class="hero-bio" id="heroBio"></p>
 
-        <!-- Behind-the-Scenes Photo Marquee -->
+        <!-- Behind-the-Scenes Spotlight Photo Carousel -->
         <div class="bts-wrap">
-          <div class="bts-head">
-            <span class="bts-kicker"><span class="bts-kicker-dot"></span><span id="btsLabel">拍摄花絮 · BTS</span></span>
-            <button type="button" class="filter-btn" id="manageBtsBtn" style="display:none;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);padding:4px 11px;font-size:12px;">管理花絮</button>
-          </div>
           <div class="bts-viewport" id="btsViewport">
             <div class="bts-track" id="btsTrack"></div>
           </div>
@@ -3655,7 +3652,6 @@
       $('heroName').textContent = prof.name;
       $('heroRole').textContent = prof.role;
       $('heroBio').textContent = prof.bio;
-      $('btsLabel').textContent = currentLang === 'ja' ? '撮影オフショット · BTS' : '拍摄花絮 · BTS';
       renderBtsMarquee();
 
       const avatarSrc = (profileOverrides && profileOverrides.avatarUrl) || PROFILE_CONFIG.avatarUrl;
