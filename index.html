@@ -427,7 +427,8 @@
     }
     .page-band {
       width: 100%;
-      min-height: 100svh;
+      min-height: 100vh;
+      min-height: 100lvh;
       padding: 82px 24px 42px;
       background: var(--bg);
       scroll-snap-align: start;
@@ -439,6 +440,7 @@
       background: var(--bg-alt);
     }
     .page-band.band-hero {
+      min-height: 100svh;
       background:
         radial-gradient(920px 500px at 12% 0%, var(--bg-grad-1), transparent 60%),
         radial-gradient(840px 500px at 90% 12%, var(--bg-grad-2), transparent 60%),
@@ -448,7 +450,7 @@
     }
     .page-band.band-works {
       justify-content: flex-start;
-      padding: clamp(46px, 5.5svh, 68px) 24px 64px;
+      padding: clamp(46px, 5.5svh, 68px) 24px 36svh;
     }
     .works-bottom-snap {
       position: absolute; left: 0; right: 0; bottom: 0;
@@ -456,7 +458,7 @@
     }
     .page-band.band-final {
       justify-content: space-between;
-      padding: 88px 24px max(28px, env(safe-area-inset-bottom));
+      padding: 88px 24px max(40px, calc(16px + env(safe-area-inset-bottom)));
     }
     .band-final-main {
       width: 100%;
@@ -470,7 +472,7 @@
     @media (max-width: 640px) {
       .page-band { padding: 68px 18px 32px; }
       .page-band.band-hero { padding: clamp(104px, 14svh, 140px) 18px 68px; }
-      .page-band.band-works { padding: 34px 18px 48px; }
+      .page-band.band-works { padding: 34px 18px 36svh; }
       .page-band.band-final { padding: 72px 18px max(26px, env(safe-area-inset-bottom)); }
     }
 
